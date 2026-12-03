@@ -1,0 +1,39 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-04T00:30:00Z" },
+  "title": "Tempo — Tasarım Yönleri",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 720, "h": 844, "title": "A0 · Pusula — Marka" },
+    "PusulaHome.dc.html": { "x": 800, "y": 0, "w": 390, "h": 844, "title": "A1 · Pusula — Bugün", "is_interactive": true, "radius": 44 },
+    "PusulaGroup.dc.html": { "x": 1270, "y": 0, "w": 390, "h": 844, "title": "A2 · Pusula — Ortak harcama", "is_interactive": true, "radius": 44 },
+    "PusulaGoals.dc.html": { "x": 1740, "y": 0, "w": 390, "h": 844, "title": "A3 · Pusula — Hedefler", "is_interactive": true, "radius": 44 },
+    "PusulaQuickAdd.dc.html": { "x": 2210, "y": 0, "w": 390, "h": 844, "title": "A4 · Pusula — Hızlı ekleme", "is_interactive": true, "radius": 44 },
+    "PusulaCalendar.dc.html": { "x": 2680, "y": 0, "w": 390, "h": 844, "title": "A5 · Pusula — Finansal takvim", "is_interactive": true, "radius": 44 },
+    "MetronomBrand.dc.html": { "x": 0, "y": 1300, "w": 720, "h": 844, "title": "B0 · Metronom — Marka" },
+    "MetronomHome.dc.html": { "x": 800, "y": 1300, "w": 390, "h": 844, "title": "B1 · Metronom — Bugün", "is_interactive": true, "radius": 44 },
+    "MetronomGroup.dc.html": { "x": 1270, "y": 1300, "w": 390, "h": 844, "title": "B2 · Metronom — Ortak harcama", "is_interactive": true, "radius": 44 },
+    "MetronomGoals.dc.html": { "x": 1740, "y": 1300, "w": 390, "h": 844, "title": "B3 · Metronom — Hedefler", "is_interactive": true, "radius": 44 },
+    "MetronomQuickAdd.dc.html": { "x": 2210, "y": 1300, "w": 390, "h": 844, "title": "B4 · Metronom — Hızlı ekleme", "is_interactive": true, "radius": 44 },
+    "MetronomCalendar.dc.html": { "x": 2680, "y": 1300, "w": 390, "h": 844, "title": "B5 · Metronom — Finansal takvim", "is_interactive": true, "radius": 44 },
+    "GelgitBrand.dc.html": { "x": 0, "y": 2600, "w": 720, "h": 844, "title": "C0 · Gelgit — Marka" },
+    "GelgitHome.dc.html": { "x": 800, "y": 2600, "w": 390, "h": 844, "title": "C1 · Gelgit — Bugün", "is_interactive": true, "radius": 44 },
+    "GelgitGroup.dc.html": { "x": 1270, "y": 2600, "w": 390, "h": 844, "title": "C2 · Gelgit — Ortak harcama", "is_interactive": true, "radius": 44 },
+    "GelgitGoals.dc.html": { "x": 1740, "y": 2600, "w": 390, "h": 844, "title": "C3 · Gelgit — Hedefler", "is_interactive": true, "radius": 44 },
+    "GelgitQuickAdd.dc.html": { "x": 2210, "y": 2600, "w": 390, "h": 844, "title": "C4 · Gelgit — Hızlı ekleme", "is_interactive": true, "radius": 44 },
+    "GelgitCalendar.dc.html": { "x": 2680, "y": 2600, "w": 390, "h": 844, "title": "C5 · Gelgit — Finansal takvim", "is_interactive": true, "radius": 44 }
+  },
+  "order": [
+    "Main.dc.html", "PusulaHome.dc.html", "PusulaGroup.dc.html", "PusulaGoals.dc.html", "PusulaQuickAdd.dc.html", "PusulaCalendar.dc.html",
+    "MetronomBrand.dc.html", "MetronomHome.dc.html", "MetronomGroup.dc.html", "MetronomGoals.dc.html", "MetronomQuickAdd.dc.html", "MetronomCalendar.dc.html",
+    "GelgitBrand.dc.html", "GelgitHome.dc.html", "GelgitGroup.dc.html", "GelgitGoals.dc.html", "GelgitQuickAdd.dc.html", "GelgitCalendar.dc.html"
+  ],
+  "notes": {
+    "titleA": { "x": 0, "y": -280, "text": "A · Pusula — sakin, editoryal, güven veren", "kind": "title1", "maxW": 3070 },
+    "titleB": { "x": 0, "y": 1020, "text": "B · Metronom — cesur ritim, koyu zemin", "kind": "title1", "maxW": 3070 },
+    "titleC": { "x": 0, "y": 2320, "text": "C · Gelgit — yumuşak akış, düz renk alanları", "kind": "title1", "maxW": 3070 },
+    "scenario": { "x": -560, "y": 0, "w": 440, "size": "m", "fill": "gray", "text": "Üç yön de aynı sentetik senaryoyu gösterir: 3 Aralık 2026 Perşembe, maaş döngüsünün 12. günü. Tüm rakamlar finansal motordan hesaplanır ve packages/financial-engine/test/prototype-scenario.test.ts ile doğrulanır. Kişi adları kurgusaldır.\n\nPlay modunda alt sekmeler ve bağlantılar ekranlar arasında gezinir; takvimde bir güne dokununca o günün nakit tahmini görünür." }
+  },
+  "designSystems": []
+}

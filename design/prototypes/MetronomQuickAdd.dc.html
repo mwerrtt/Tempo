@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Metronom — Hızlı ekleme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Reddit+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F3F2EC;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #111210; color: #F3F2EC; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums">
+  <main style="box-sizing: border-box; padding: 54px 20px 0; display: flex; flex-direction: column; gap: 10px">
+    <header style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+      <a href="MetronomHome.dc.html" aria-label="Kapat" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </a>
+      <span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; color: #A09F97">YENİ KAYIT · BUGÜN</span>
+    </header>
+
+    <div role="group" aria-label="Kayıt türü" style="display: flex; gap: 20px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0.08em; border-bottom: 1px solid rgba(243,242,236,0.12)">
+      <button type="button" aria-pressed="true" style="height: 36px; padding: 0; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-weight: 600; box-shadow: inset 0 -2px 0 #FF5B3A">GİDER</button>
+      <button type="button" aria-pressed="false" style="height: 36px; padding: 0; border: 0; background: transparent; color: #A09F97; font: inherit">GELİR</button>
+      <button type="button" aria-pressed="false" style="height: 36px; padding: 0; border: 0; background: transparent; color: #A09F97; font: inherit">TRANSFER</button>
+    </div>
+
+    <div style="display: flex; align-items: baseline; gap: 6px; height: 88px">
+      <span style="font-size: 82px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.04em; line-height: 1">₺150</span>
+      <span aria-hidden="true" style="width: 3px; height: 62px; background: #FF5B3A; align-self: center"></span>
+    </div>
+
+    <div role="group" aria-label="Kategori" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.04em">
+      <button type="button" aria-pressed="true" style="height: 44px; border: 0; border-radius: 4px; background: #F3F2EC; color: #111210; font: inherit; font-weight: 600">YEME-İÇME</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">KAHVE</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">MARKET</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">ULAŞIM</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">ALIŞVERİŞ</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">EĞLENCE</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">SAĞLIK</button>
+      <button type="button" aria-pressed="false" style="height: 44px; border: 0; border-radius: 4px; background: #1B1C19; color: #D6D5CE; font: inherit">DİĞER</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.04em">
+      <button type="button" style="height: 40px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1px rgba(243,242,236,0.22); color: #F3F2EC; font: inherit; display: flex; align-items: center; justify-content: space-between">BANKA KARTI <span style="color: #A09F97">▾</span></button>
+      <button type="button" style="height: 40px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1px rgba(243,242,236,0.22); color: #F3F2EC; font: inherit; display: flex; align-items: center; justify-content: space-between">BUGÜN <span style="color: #A09F97">▾</span></button>
+    </div>
+
+    <section aria-label="Kaydın etkisi" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: #1B1C19; border-radius: 4px; font-size: 14px">
+      <div style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; color: #A09F97">KAYDEDERSEN</div>
+      <div style="display: flex; justify-content: space-between"><span style="color: #D6D5CE">Bugün kalan</span><span><span style="color: #A09F97">₺192,63 →</span> <strong>₺42,63</strong></span></div>
+      <div style="display: flex; justify-content: space-between"><span style="color: #D6D5CE">Yarından itibaren</span><span><span style="color: #A09F97">₺383,33 →</span> <strong>₺375,00</strong> <span style="color: #A09F97">/gün</span></span></div>
+      <div style="display: flex; justify-content: space-between; color: #FF5B3A"><span>Yeme-içme bütçesi</span><strong>₺55 aşılır</strong></div>
+    </section>
+
+    <div role="group" aria-label="Tuş takımı" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">1</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">2</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">3</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">4</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">5</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">6</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">7</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">8</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">9</button>
+      <button type="button" aria-label="Ondalık virgül" style="height: 48px; border: 0; background: transparent; color: #A09F97; font: inherit; font-size: 26px; font-weight: 600">,</button>
+      <button type="button" style="height: 48px; border: 0; background: transparent; color: #F3F2EC; font: inherit; font-size: 26px; font-weight: 600; font-stretch: 115%">0</button>
+      <button type="button" aria-label="Sil" style="height: 48px; border: 0; background: transparent; color: #A09F97; display: flex; align-items: center; justify-content: center">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="miter" stroke-linecap="square" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path></svg>
+      </button>
+    </div>
+
+    <a href="MetronomHome.dc.html" style="height: 54px; border-radius: 4px; background: #FF5B3A; color: #111210; font-size: 17px; font-weight: 800; font-stretch: 115%; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center">KAYDET</a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

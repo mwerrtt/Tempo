@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Metronom — Finansal takvim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=Reddit+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F3F2EC;text-decoration:none}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #111210; color: #F3F2EC; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums">
+  <main style="box-sizing: border-box; padding: 54px 20px 0; display: flex; flex-direction: column; gap: 12px">
+    <header style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+      <a href="MetronomHome.dc.html" aria-label="Geri" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </a>
+      <span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; color: #A09F97">DÖNGÜ 22 KAS – 21 ARA</span>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 800; font-stretch: 115%; letter-spacing: -0.02em; line-height: 1.05">Aralık 2026</h1>
+      <div style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; color: #A09F97">ÇUBUK = GÜN SONU TAHMİNİ NAKİT</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; color: #A09F97">DÖNEM SONU · 21 ARA</span><span style="font-size: 20px; font-weight: 800; font-stretch: 115%">₺1.240,06</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px; border-left: 1px solid rgba(243,242,236,0.12); padding-left: 12px"><span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.06em; color: #A09F97">KALAN FATURA</span><span style="font-size: 20px; font-weight: 800; font-stretch: 115%">₺3.100</span></div>
+    </div>
+
+    <section style="position: relative; height: 204px">
+      <span aria-hidden="true" style="position: absolute; left: 237px; top: 2px; height: 170px; border-left: 1px dashed #5A5A54"></span>
+      <span aria-hidden="true" style="position: absolute; left: 243px; top: 2px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.06em; color: #A09F97">22 · MAAŞ</span>
+      <span aria-hidden="true" style="position: absolute; left: 12px; top: 86px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: #F3F2EC">BUGÜN</span>
+      <div role="group" aria-label="Aralık nakit ritmi, gün seçmek için çubuğa dokun" style="position: absolute; left: 0; right: 0; top: 22px; height: 150px; display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); align-items: end">
+        <sc-for list="{{ cols }}" as="col" hint-placeholder-count="31">
+          <button type="button" aria-label="{{ col.aria }}" aria-pressed="{{ col.pressed }}" onClick="{{ col.pick }}" style="height: 150px; padding: 0 1.5px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: flex-end">
+            <span style="display: block; width: 100%; height: {{ col.h }}; background: {{ col.bg }}; box-shadow: {{ col.ring }}"></span>
+          </button>
+        </sc-for>
+      </div>
+      <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 172px; height: 1px; background: rgba(243,242,236,0.3)"></span>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 177px; display: grid; grid-template-columns: repeat(31, minmax(0, 1fr))">
+        <sc-for list="{{ cols }}" as="col" hint-placeholder-count="31">
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; height: 12px">
+            <sc-for list="{{ col.marks }}" as="m" hint-placeholder-count="1"><span style="width: 5px; height: 5px; box-sizing: border-box; border-radius: {{ m.r }}; background: {{ m.bg }}; border: {{ m.border }}"></span></sc-for>
+          </span>
+        </sc-for>
+      </div>
+      <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 191px; display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; color: #A09F97">
+        <sc-for list="{{ cols }}" as="col" hint-placeholder-count="31"><span style="text-align: center; white-space: nowrap; overflow: visible">{{ col.label }}</span></sc-for>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.04em; color: #A09F97">
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; background: #F3F2EC"></span>FATURA</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; background: #8FB8FF"></span>BİRİKİM</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; background: #A09F97"></span>HARCAMA</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; border-radius: 3px; background: #8FB8FF"></span>GELİR</span>
+      <span style="display: flex; align-items: center; gap: 5px"><span style="width: 6px; height: 6px; box-sizing: border-box; border-radius: 3px; border: 1.5px solid #A09F97"></span>BELİRSİZ ALACAK</span>
+    </div>
+
+    <section aria-live="polite" style="border-top: 1px solid rgba(243,242,236,0.12); padding-top: 6px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <button type="button" aria-label="Önceki gün" aria-disabled="{{ atStart }}" onClick="{{ prev }}" style="width: 44px; height: 44px; margin-left: -12px; border: 0; background: transparent; color: #F3F2EC; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: {{ prevOpacity }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+        </button>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 700; font-stretch: 110%">{{ title }}</h2>
+          <span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; color: {{ phaseColor }}">{{ phaseLabel }}</span>
+        </div>
+        <button type="button" aria-label="Sonraki gün" aria-disabled="{{ atEnd }}" onClick="{{ next }}" style="width: 44px; height: 44px; margin-right: -12px; border: 0; background: transparent; color: #F3F2EC; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: {{ nextOpacity }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+        </button>
+      </div>
+      <sc-if value="{{ hasCash }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; background: #1B1C19; border-radius: 4px">
+          <span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; color: #A09F97">GÜN SONU TAHMİNİ</span>
+          <span style="font-size: 26px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em">{{ cash }}</span>
+        </div>
+      </sc-if>
+      <sc-for list="{{ items }}" as="it" hint-placeholder-count="2">
+        <div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; border-top: 1px solid rgba(243,242,236,0.12); font-size: 15px">
+          <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 600">{{ it.label }}</span><span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.06em; color: #A09F97">{{ it.note }}</span></span>
+          <span style="font-weight: 700; color: {{ it.color }}">{{ it.amount }}</span>
+        </div>
+      </sc-for>
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(243,242,236,0.12); padding-top: 10px; font-size: 14px; color: #D6D5CE">
+          <span>Planlı hareket yok. Günlük harcama tahmini ₺383,33.</span>
+          <span style="font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.04em; color: #A09F97">{{ nextLabel }}</span>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+
+  <nav aria-label="Ana gezinme" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 0 8px 22px; background: #111210; border-top: 1px solid rgba(243,242,236,0.12); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; font-family: 'Reddit Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.06em">
+    <a href="MetronomHome.dc.html" aria-current="page" style="height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #F3F2EC; font-weight: 600; box-shadow: inset 0 2px 0 #FF5B3A">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg>BUGÜN</a>
+    <span aria-disabled="true" title="Bu prototipte yok" style="height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A09F97">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"></path></svg>ANALİZ</span>
+    <a href="MetronomQuickAdd.dc.html" aria-label="Hızlı ekle" style="justify-self: center; width: 54px; height: 54px; border-radius: 4px; background: #FF5B3A; color: #111210; display: flex; align-items: center; justify-content: center">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="MetronomGroup.dc.html" style="height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A09F97">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2"></path></svg>GRUPLAR</a>
+    <a href="MetronomGoals.dc.html" style="height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #A09F97">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="4.5"></circle><circle cx="12" cy="12" r="1"></circle></svg>HEDEFLER</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  scenario() {
+    // Engine output for the shared synthetic scenario (see prototype-scenario.test.ts).
+    return {
+      today: 3,
+      cycleEnd: 21,
+      cash: { 3: 1424000, 4: 1385667, 5: 1227334, 6: 1189001, 7: 1150668, 8: 1047335, 9: 1009002, 10: 945669, 11: 907336, 12: 809003, 13: 770670, 14: 732337, 15: 554004, 16: 515671, 17: 477338, 18: 439005, 19: 400672, 20: 162339, 21: 124006, 22: 3085673, 23: 3047340, 24: 3009007, 25: 2970674, 26: 2932341, 27: 2894008, 28: 2855675, 29: 2817342, 30: 2779009, 31: 2740676 },
+      events: {
+        1: [['Kira', -850000, 'bill', 'Ödendi'], ['Alışveriş', -165000, 'spend', 'Harcama']],
+        2: [['Market', -80000, 'spend', 'Harcama']],
+        3: [['Kahve', -9500, 'spend', 'Harcama'], ['Yeme-içme', -8500, 'spend', 'Harcama']],
+        5: [['Aidat', -120000, 'bill', 'Fatura']],
+        8: [['Elektrik', -65000, 'bill', 'Fatura']],
+        10: [['Su', -25000, 'bill', 'Fatura']],
+        12: [['Doğalgaz', -60000, 'bill', 'Fatura']],
+        15: [['İnternet', -40000, 'bill', 'Abonelik'], ['Acil durum fonu', -100000, 'savings', 'Birikim']],
+        18: [['Alacak', 250000, 'receivable', 'Belirsiz · tahmine katılmaz']],
+        20: [['Motosiklet', -200000, 'savings', 'Birikim']],
+        22: [['Maaş', 3000000, 'payday', 'Yeni döngü başlar']]
+      }
+    };
+  }
+
+  tl(minor, signed) {
+    const neg = minor < 0;
+    const abs = Math.abs(minor);
+    const lira = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const kurus = abs % 100;
+    const body = '₺' + lira + (kurus ? ',' + String(kurus).padStart(2, '0') : '');
+    return (neg ? '−' : (signed ? '+' : '')) + body;
+  }
+
+  renderVals() {
+    const s = this.scenario();
+    const selected = (this.state && this.state.selected) || 15;
+    const weekdays = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+    const markStyle = {
+      bill: { r: '0', bg: '#F3F2EC', border: '0' },
+      spend: { r: '0', bg: '#A09F97', border: '0' },
+      savings: { r: '0', bg: '#8FB8FF', border: '0' },
+      payday: { r: '3px', bg: '#8FB8FF', border: '0' },
+      receivable: { r: '3px', bg: 'transparent', border: '1.5px solid #A09F97' }
+    };
+    const scaleMax = 3100000;
+    const barMax = 150;
+    const labelDays = [1, 7, 14, 21, 28];
+    const cols = [];
+    for (let d = 1; d <= 31; d++) {
+      const ev = s.events[d] || [];
+      const isSel = d === selected;
+      const cash = s.cash[d];
+      let h;
+      let bg;
+      let ring = 'none';
+      if (d < s.today) {
+        h = isSel ? 8 : 3;
+        bg = isSel ? '#FF5B3A' : '#5A5A54';
+      } else {
+        h = Math.max(3, Math.round((cash / scaleMax) * barMax));
+        if (isSel) bg = '#FF5B3A';
+        else if (d > s.cycleEnd) { bg = 'transparent'; ring = 'inset 0 0 0 1px #77766F'; }
+        else bg = d === s.today ? '#F3F2EC' : '#A09F97';
+      }
+      const kinds = [];
+      ev.forEach((e) => { if (kinds.indexOf(e[2]) < 0) kinds.push(e[2]); });
+      cols.push({
+        aria: d + ' Aralık ' + weekdays[d % 7]
+          + (cash !== undefined && d >= s.today ? ', tahmini nakit ' + this.tl(cash) : ', gerçekleşen')
+          + (ev.length ? ', ' + ev.length + ' hareket' : ''),
+        pressed: isSel,
+        pick: () => this.setState({ selected: d }),
+        h: h + 'px',
+        bg,
+        ring,
+        marks: kinds.map((k) => markStyle[k]),
+        label: labelDays.indexOf(d) >= 0 ? String(d) : ''
+      });
+    }
+
+    const ev = s.events[selected] || [];
+    const phase = selected < s.today ? 'past' : selected === s.today ? 'today' : selected > s.cycleEnd ? 'next' : 'future';
+    let nextLabel = '';
+    for (let d = selected + 1; d <= 31; d++) {
+      const planned = (s.events[d] || []).filter((e) => e[2] !== 'spend');
+      if (planned.length) {
+        nextLabel = 'SIRADAKİ · ' + d + ' ARA · ' + planned[0][0].toLocaleUpperCase('tr-TR') + ' ' + this.tl(planned[0][1], true);
+        break;
+      }
+    }
+    const amountColor = (e) => (e[2] === 'receivable' ? '#A09F97' : e[1] > 0 ? '#8FB8FF' : '#F3F2EC');
+    return {
+      cols,
+      title: selected + ' Aralık, ' + weekdays[selected % 7],
+      phaseLabel: { past: 'GERÇEKLEŞEN', today: 'BUGÜN', future: 'TAHMİN', next: 'TAHMİN · YENİ DÖNGÜ' }[phase],
+      phaseColor: phase === 'today' ? '#FF5B3A' : '#A09F97',
+      hasCash: phase !== 'past',
+      cash: s.cash[selected] !== undefined ? this.tl(s.cash[selected]) : '',
+      items: ev.map((e) => ({ label: e[0], note: e[3].toLocaleUpperCase('tr-TR'), amount: this.tl(e[1], true), color: amountColor(e) })),
+      isEmpty: ev.length === 0 && phase !== 'past',
+      nextLabel,
+      atStart: selected <= 1,
+      atEnd: selected >= 31,
+      prevOpacity: selected <= 1 ? '0.35' : '1',
+      nextOpacity: selected >= 31 ? '0.35' : '1',
+      prev: () => this.setState({ selected: Math.max(1, selected - 1) }),
+      next: () => this.setState({ selected: Math.min(31, selected + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>
