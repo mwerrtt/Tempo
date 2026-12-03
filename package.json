@@ -1,0 +1,24 @@
+{
+  "name": "tempo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tempo — kişisel finans ve ortak harcama yönetimi (monorepo)",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present && npm run test:db",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json",
+    "test:engine": "npm run test -w @tempo/financial-engine",
+    "test:db": "vitest run --config supabase/vitest.config.mts"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

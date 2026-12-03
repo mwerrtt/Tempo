@@ -1,0 +1,50 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.expo/
+.expo-shared/
+web-build/
+
+# Expo CNG: native klasörler prebuild ile üretilir, depoya girmez
+mobile/ios/
+mobile/android/
+
+# Gizli bilgiler — ASLA commit edilmez
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+supabase/.env
+supabase/functions/.env
+
+# Supabase CLI yerel durumu
+supabase/.temp/
+supabase/.branches/
+
+# Araç/OS
+.DS_Store
+*.log
+npm-debug.log*
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
+
+# Test artıkları
+maestro-results/
+playwright-report/
+test-results/
+
+# vitest json reports
+.vitest/
