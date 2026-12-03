@@ -1,4 +1,4 @@
-import { compareDates, eachDay, type LocalDate } from './date';
+import { compareDates, eachDay, minDate, type LocalDate } from './date';
 import { assertMinor, assertNonNegative, sumMinor, type Minor } from './money';
 
 export type PlannedKind =
@@ -66,14 +66,22 @@ export interface CalendarDay {
  * cash forward from the real balance using certain planned items plus an
  * estimate for daily spending. Actual vs planned are kept in separate lists
  * so the UI can style them differently.
+ *
+ * A range that starts after today is still projected from today: the days in
+ * between apply their planned items and daily estimate before the first
+ * returned day, so `planned` must cover [today, toExclusive). All sums are
+ * checked against the safe integer range.
  */
 export function buildCalendar(input: CalendarInput): CalendarDay[] {
   assertMinor(input.currentCash, 'currentCash');
   assertNonNegative(input.dailyDiscretionaryEstimate, 'dailyDiscretionaryEstimate');
   let cash = input.currentCash;
-  return eachDay(input.from, input.toExclusive).map((date) => {
+  const days: CalendarDay[] = [];
+  for (const date of eachDay(minDate(input.from, input.today), input.toExclusive)) {
     const cmp = compareDates(date, input.today);
     const phase: CalendarDay['phase'] = cmp < 0 ? 'past' : cmp === 0 ? 'today' : 'future';
+    const visible = compareDates(date, input.from) >= 0;
+    if (!visible && phase === 'past') continue;
     const actual = input.actual.filter((a) => a.date === date);
     const planned = phase === 'past' ? [] : input.planned.filter((p) => p.date === date);
     const counts = (p: PlannedItem) => p.certain && p.affectsCash !== false;
@@ -81,10 +89,11 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
     const projectedOut = sumMinor(planned.filter((p) => p.direction === 'out' && counts(p)).map((p) => p.amount));
     let projectedCashEnd: Minor | null = null;
     if (phase !== 'past') {
-      cash = cash + projectedIn - projectedOut - (phase === 'future' ? input.dailyDiscretionaryEstimate : 0);
+      cash = sumMinor([cash, projectedIn, -projectedOut, phase === 'future' ? -input.dailyDiscretionaryEstimate : 0]);
       projectedCashEnd = cash;
     }
-    return {
+    if (!visible) continue;
+    days.push({
       date,
       phase,
       actual,
@@ -94,6 +103,7 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
       projectedOut,
       projectedCashEnd,
       markers: [...new Set(planned.map((p) => p.kind))],
-    };
-  });
+    });
+  }
+  return days;
 }
