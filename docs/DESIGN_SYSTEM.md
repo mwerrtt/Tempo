@@ -224,9 +224,10 @@ Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11
 - Referans tuval 390×844'tür. Gerçek cihazda güvenli alanlar sistemden okunur ve kodda sabit yazılmaz.
 - **Yüzen sekme çubuğu:** yükseklik 64, yanlardan 16, alttan 20 + güvenli alan.
   - Ortadaki + düğmesi görselde 52, dokunma alanı 56.
-  - Sekmeler: Bugün · Takvim · + · Hedefler · Grup.
+  - Sekmeler: Bugün · Analiz · + · Gruplar · Hedefler (ADR-012). Takvim, ana ekrandaki "Yaklaşan" bölümünden açılır.
 - **Kaydırma alt boşluğu:** `64 + 20 + 16 + safeArea.bottom`. Son liste satırı sekme çubuğunun altında kalmaz. Faz 2'de her kaydırılabilir ekran bu değeri ortak bir `ScreenScroll` bileşeninden alır.
 - **Dar ekran:** 320pt genişlikte yan boşluk 16'ya iner; hero rakamı `title` boyutuna düşer.
+  - Bilinen sınır: 320pt'de 7 sütunlu takvimin hücresi 38pt'ye iner. WCAG 2.5.8 (en az 24px) karşılanır, HIG'in 44pt önerisi karşılanmaz. Faz 2'de 360pt altındaki genişlikte takvim hafta/liste görünümüne geçer.
 
 ## 9. Bileşen sözleşmeleri (Faz 2)
 
@@ -234,7 +235,7 @@ Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11
 |---|---|
 | `TideCard` (Bugün) | Günlük harcama alanı `display`. Altında motorun günlük serisi çizilir: plan düz, bu hızla kesikli, geçmiş su alanı. Bugün çizgisi ve "gerçek / tahmin" etiketi bulunur. Sıfır altı değer `chart.negative` ile `−₺…` yazılır. Erişilebilirlik etiketi tek cümledir: "Bugün ₺…; plan dönem sonunu ₺… ile kapatıyor, bu hızla ₺…". |
 | `BalanceSheet` | Bugün ekranından bir dokunuşla açılan alt sayfa. Cüzdan bakiyeleri ve bu ayın gelir/gider dökümünü gösterir. Karışık para birimleri toplanmaz; raporlama para birimine çevrilmiş tutarlar "gösterge" etiketi taşır. |
-| `WaterCalendar` | Hücre 44×52. Su yüksekliği o günün tahmini nakdine göre çizilir. İşaretler şekil ve renkle ayrılır. Seçili gün dolgu, bugün halka ile gösterilir. Her hücre `button` rolündedir ve tutarı okutur. |
+| `WaterCalendar` | Hücre 44×52 (360pt altı: hafta/liste görünümü, §8). Su yüksekliği o günün tahmini nakdine göre çizilir. İşaretler şekil ve renkle ayrılır. Seçili gün dolgu, bugün halka ile gösterilir. Her hücre `button` rolündedir ve tutarı okutur. |
 | `GoalVessel` | Kap çizgisi `goalVessel`, su `goalWater`. Yüzde ve kalan tutar yazılıdır. Hedef aşılırsa su taşmaz; "tamamlandı" etiketi çıkar. |
 | `AmountField` | Klavye ondalık; ayrıştırma float kullanmaz (motorun `parseMinor` fonksiyonu). Para birimi seçici yalnızca etkin ISO 4217 kodlarını sunar. |
 | `PrimaryButton` | Kayısı dolgu, `text.onAccent`, en az 48 yükseklik, `pill`. |
@@ -249,8 +250,9 @@ Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11
 - [x] Dokunma hedefleri: iOS 44pt, Android 48dp. Küçük işaretler hücreyle birlikte dokunulur.
 - [x] Azaltılmış hareket davranışı tanımlı (§7).
 - [x] Grafik metin alternatifi tanımlı (§9 `TideCard`).
-- [ ] Ekran okuyucu (VoiceOver/TalkBack) sırası: Faz 2'de gerçek cihazda doğrulanacak.
-- [ ] Yazı boyutu %200: tarayıcı prototipinde denendi; yerel uygulamada Faz 2'de doğrulanacak.
+- [x] Önizlemede otomatik denetim (§12): 24 kare, yaklaşık 1100 metin öğesi; kontrast hatası 0, adsız denetim 0, taşma 0. Tek istisna 320pt takvim hücresi (§8).
+- [ ] Ekran okuyucu (VoiceOver/TalkBack) sırası: önizlemede yalnızca rol ve etiketler denetlendi; gerçek okuyucuyla Faz 2'de doğrulanacak.
+- [ ] Yazı boyutu %200: tarayıcı önizlemesinde denendi (taşma yok); yerel uygulamada Faz 2'de doğrulanacak.
 - [ ] Sağdan sola (RTL) yerleşim: V2. Faz 2'de yalnızca yön bağımsız stil (`start`/`end`) zorunlu.
 
 ## 11. Sağdan sola ve çok yazılı hazırlık
@@ -259,3 +261,59 @@ Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11
 - Zaman ekseni RTL'de sağdan sola akar. Tutarlar ve para birimi işaretinin yeri `Intl.NumberFormat` çıktısına bırakılır.
 - Yön bildiren simgeler (geri oku, ilerleme oku) aynalanır; saat ve grafik gibi yönsüz simgeler aynalanmaz.
 - Rakam sistemi yerel ayara göre `Intl` ile seçilir (Arapça-Hint rakamları, Hint gruplaması 12,34,567). Ayrıntı: [ARCHITECTURE.md](ARCHITECTURE.md) §Uluslararasılaştırma.
+
+## 12. Bağımsız önizleme
+
+[`design/preview/`](../design/preview/) klasörü, Gelgit'in açık ve koyu temasını gerçek motor çıktısıyla gösteren bağımsız bir HTML önizlemesidir. Eski tuval dosyalarındaki `support.js` çalışma zamanına bağlı değildir. Eski prototipler (`design/prototypes/*.dc.html`) arşiv olarak yerinde durur.
+
+| Dosya | İçerik |
+|---|---|
+| `index.html` | Giriş. İlk çizimden önce görünüm tercihini uygulayan satır içi betik (yanıp sönme yok). |
+| `tokens.css` | Token JSON'undan **üretilir**; elle düzenlenmez. |
+| `preview-data.js` | Motorun sentetik senaryo çıktısı; **üretilir**, elle düzenlenmez. |
+| `app.css`, `app.js` | Bileşenler ve 12 ekran. Rakam hesaplamaz; yalnızca `preview-data.js` değerlerini yazar. |
+| `screenshots/` | Headless Chrome ile alınmış 27 kare + `simulator/` altında iOS Simulator (Safari) kareleri. |
+
+Komutlar:
+
+```bash
+npm run preview:serve
+```
+
+Ardından `http://127.0.0.1:4173/` açılır. Diğer komutlar:
+
+```bash
+npm run preview:build
+```
+
+```bash
+npm run preview:screens
+```
+
+- `preview:build`, motor ya da token değişince `tokens.css` ve `preview-data.js` dosyalarını yeniden üretir. `npm test` bu dosyaların güncel olduğunu denetler; eskiyse test kırılır.
+- `preview:screens`, kendi yerel sunucusunu açar ve `CHROME` ortam değişkenindeki ya da macOS'taki varsayılan Chrome ile kareleri `design/preview/screenshots/` klasörüne yazar. Ağ isteği yalnızca Google Fonts içindir; çevrimdışıyken sistem yazı tipi kullanılır.
+
+URL parametreleri (araç çubuğundan da değiştirilir):
+
+| Parametre | Değerler | Etki |
+|---|---|---|
+| `screen` | `today`, `balance`, `calendar`, `quickadd`, `month`, `categories`, `group`, `goals`, `wallets`, `debts`, `onboarding`, `settings` | Açılan ekran |
+| `theme` | `system`, `light`, `dark` | Görünüm. Verilmezse kayıtlı tercih (`localStorage` anahtarı `tempo.appearance`) ya da sistem kullanılır. |
+| `view` | `single`, `gallery`, `wire` | Tek ekran · tüm ekranlar iki temada · 38 ekranlık envanter |
+| `lang` | `tr`, `pseudo` | `pseudo`: metinler %40 uzatılır ve aksanlanır (sözde yerelleştirme) |
+| `dir` | `ltr`, `rtl` | Sağdan sola yerleşim denemesi |
+| `ts` | `1`, `1.3`, `2` | Yazı ölçeği (%100, %130, %200) |
+| `w` | `320` | Dar ekran çerçevesi |
+| `stress` | `1` | Tutarlar ×100.000 (uzun tutar dayanıklılığı) |
+| `bare` | `1` | Telefon çerçevesi olmadan, `env(safe-area-inset-*)` ile (Simulator ve gerçek tarayıcı için) |
+| `motion` | `reduce` | Azaltılmış hareket |
+| `shot` | `1` | Yalnızca telefon çerçevesi (ekran görüntüsü için araç çubuğu gizlenir) |
+
+Önizlemede **çalışan** etkileşimler: tema seçimi (kalıcı), alt sayfaların açılıp kapanması (Escape ile de), takvimde gün seçimi, borç sekmeleri, onboarding'de hafta sonu kaydırma seçeneği, grafiğin tablo görünümü. Kaydetme, ödeme kaydı ve davet gibi veri değiştiren kontroller **devre dışıdır** ve "Faz N" ya da "V2" etiketi taşır.
+
+`window.tempoAudit()` (araç çubuğunda "Denetle") görünen ekranı tarar: yarı saydam katmanları birleştirerek metin kontrastını hesaplar, 44pt altındaki dokunma hedeflerini ve adsız denetimleri listeler.
+
+Doğrulama ortamları ayrı raporlanır:
+
+- **Tarayıcı (Chrome, masaüstü):** 12 ekran × 2 tema + varsayılan, 320pt, %200 yazı, sözde yerelleştirme, RTL ve hepsinin birleşimi. Sonuç §10'da.
+- **iOS Simulator (iPhone 17, iOS 26.1, Safari):** `bare=1` ile Bugün, Takvim, Hedefler, Grup ve Ayarlar. Sistem görünümü açık↔koyu değiştirilince sayfa yeniden yüklenmeden uydu. Ayarlar'da "Açık" seçilip sayfa yeniden açıldığında cihaz koyu olduğu hâlde açık tema korundu. Bu bir **tarayıcı** denemesidir; yerel uygulama doğrulaması Faz 2'dedir.

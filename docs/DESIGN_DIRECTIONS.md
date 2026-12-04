@@ -1,6 +1,6 @@
 # Tasarım Yönleri
 
-> **Durum:** üç yön görsel olarak hazır; **seçim kullanıcıda** (ROADMAP Faz 1). Hiçbiri kesinleşmedi, `mobile/` iskeleti bu seçime bağlı (ADR-019).
+> **Durum: Gelgit (C) seçildi** — 2026-12-04, kullanıcı kararı (ADR-019 kapandı, ADR-025). Bu belge artık karşılaştırma arşividir. Geçerli tasarım sözleşmesi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), marka kuralları [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), açık/koyu temalı çalışan önizleme [`design/preview/`](../design/preview/) klasöründedir. Aşağıdaki renkler seçim anındaki ilk paletdir; güncel değerler token dosyasındadır.
 > **Tuval:** [Tempo — Tasarım Yönleri](https://claude.ai/artifact/PrfVrv8hkXPtbhrvthDf4n) — özel, yalnızca sahibine açık.
 > **Kaynak kopya:** [`design/prototypes/`](../design/prototypes/) (tuval biçimi; aşağıdaki nota bakın).
 
@@ -29,7 +29,7 @@
 
 Notlar:
 - Deniz, Ece ve Bora yalnızca prototipteki örnek üyelerdir; kodda hiçbir isim sabit değildir.
-- Gelgit ana ekranındaki "bu hızla" eğrisinin ara günleri, motorun verdiği iki uç değer arasındaki farkın (₺2.249,94) kalan 18 güne eşit dağıtılmasıyla çizildi. Uç değerler motordan gelir.
+- Gelgit ana ekranındaki "bu hızla" eğrisinin ara günleri bu tuvalde, motorun verdiği iki uç değer arasındaki farkın (₺2.249,94) kalan 18 güne eşit dağıtılmasıyla çizilmişti. **Faz 1 devamında düzeltildi:** yeni önizleme her günü motorun `cycleSeries` çıktısından çizer (gerçek / plan / bu hızla); ara değer uydurulmaz.
 - Grafiklerdeki bazı oranlar görseldir (ör. Metronom'un geçmiş gün çizgilerinin yükseklikleri). Pusula'daki 1,17 iğne oranı ve takvimlerdeki nakit seviyeleri motordan gelir.
 
 ## 3. Yönler
@@ -93,7 +93,7 @@ Notlar:
 | Uygulama maliyeti | düşük (tek font, az özel grafik) | orta (statik geniş font, ritim bileşenleri) | yüksek (eğri, kap, su dolgusu) |
 | Tema | açık ve koyu eşit | koyu öncelikli | açık öncelikli |
 
-**Önerim:** Pusula. En geniş kitleye güven verir, maliyeti en düşüktür ve temaya en kolay taşınır. Gelgit'in su seviyeli takvim hücreleri istenirse Pusula paletine uyarlanabilir. Karar kullanıcınındır.
+**O zamanki önerim:** Pusula (en düşük maliyet, en geniş güven). **Karar:** kullanıcı Gelgit'i seçti. Bu tablodaki Gelgit riskleri Faz 1 devamında şöyle karşılandı: kayısı üstü metin kuralı token denetimine bağlandı; yüzen sekme çubuğu için ortak kaydırma alt boşluğu tanımlandı; eğri, kap ve su dolgusu bileşenleri DESIGN_SYSTEM §9'da sözleşmeye bağlandı. "Ciddi finans" algısı için koyu temada derin yeşil hero ve sakin metin tonu seçildi (BRAND_GUIDELINES).
 
 ## 5. Yazı tipi doğrulaması (₺ ve Türkçe karakterler)
 
@@ -151,8 +151,8 @@ Bulunan ve düzeltilen sorun: Gelgit'te kayısı düğmelerin üzerindeki `#0E4F
 
 ## 7. Sınırlar ve yapılmayanlar
 
-- Tuval ekran görüntüsüyle görsel olarak denetlenmedi; incelemeyi kullanıcı tuval üzerinde yapacak.
-- Gerçek iOS font işleme, Dynamic Type ve VoiceOver testleri yapılmadı (Xcode kurulu değil).
-- Uygulama ikonları tüm boyutlarda üretilmedi ve Figma kaynak dosyası yok. Bunlar seçimden sonra yapılacak (ROADMAP Faz 1).
+- Bu tuval ekran görüntüsüyle denetlenmedi. Gelgit'in yeni önizlemesi denetlendi: 27 tarayıcı karesi ve iOS Simulator (Safari) kareleri `design/preview/screenshots/` altında.
+- Yerel iOS font işleme, Dynamic Type ve VoiceOver testleri hâlâ yapılmadı: Xcode artık kurulu, ancak yerel uygulama Faz 2'de yazılacak. Simulator'da yalnızca tarayıcı önizlemesi denendi.
+- Uygulama ikonu yalnızca 1024 SVG olarak var (`design/brand/`); boyut setleri Faz 2'de Expo ile üretilecek. Figma veya Illustrator kaynak dosyası **yoktur**.
 - Kullanıcı testi yapılmadı.
-- Seçimden sonra yazılacak belgeler: `DESIGN_SYSTEM.md` (token'lar JSON olarak), `BRAND_GUIDELINES.md`.
+- Seçimden sonra yazılması gereken `DESIGN_SYSTEM.md` ve `BRAND_GUIDELINES.md` yazıldı; token'lar `design/tokens/gelgit.tokens.json` dosyasında.

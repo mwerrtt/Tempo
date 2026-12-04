@@ -8,10 +8,13 @@
   ],
   "scripts": {
     "test": "npm run test:design && npm run test --workspaces --if-present && npm run test:db",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json && tsc --noEmit -p design/tsconfig.json",
     "test:engine": "npm run test -w @tempo/financial-engine",
     "test:db": "vitest run --config supabase/vitest.config.mts",
-    "test:design": "node design/tools/check-tokens.mjs"
+    "test:design": "node design/tools/check-tokens.mjs && vitest run --config design/vitest.config.mts",
+    "preview:build": "UPDATE_PREVIEW=1 vitest run --config design/vitest.config.mts",
+    "preview:screens": "node design/tools/capture-screens.mjs",
+    "preview:serve": "python3 -m http.server 4173 --bind 127.0.0.1 --directory design/preview"
   },
   "engines": {
     "node": ">=22.12"
