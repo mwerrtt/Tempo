@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { stackScreenOptions } from '../../theme/navigation';
 import { useTheme } from '../../theme/ThemeProvider';
 
-export const unstable_settings = { initialRouteName: 'welcome' };
+export const unstable_settings = { anchor: 'welcome' };
 
 /**
  * Oturum açılmamışken görünen yığın: karşılama, giriş, kayıt, parola sıfırlama.

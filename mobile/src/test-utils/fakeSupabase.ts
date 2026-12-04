@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { createFakeFinance } from './fakeFinance';
+
 /**
  * Testler için bellek içi Supabase istemcisi: yalnızca uygulamanın kullandığı
  * Auth ve PostgREST çağrılarını taklit eder. Sentetik veri ve nötr kimlikler
@@ -49,6 +51,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   let session: FakeSession | null = options.session ?? null;
   let userExists = Boolean(options.session) || Boolean(options.profile);
   const listeners = new Set<Listener>();
+  const finance = createFakeFinance();
   const state = {
     profile: {
       id: 'me',
@@ -125,8 +128,9 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   };
 
   function from(table: string) {
-    let op: 'select' | 'update' = 'select';
+    let op: 'select' | 'update' | 'insert' = 'select';
     let values: Record<string, unknown> = {};
+    const filters: [string, unknown][] = [];
     const run = (mode: 'single' | 'maybe' | 'many') => {
       if (!session) return fail(pgError('PGRST301'));
       if (table === 'profiles') {
@@ -148,6 +152,8 @@ export function createFakeSupabase(options: FakeOptions = {}) {
         return ok(mode === 'many' ? [state.budget] : { ...state.budget });
       }
       if (table === 'currencies') return ok(state.currencies.map((code) => ({ code })));
+      const result = finance.table(table, op, values, filters);
+      if (result) return result;
       return fail(pgError('42P01'));
     };
     const builder = {
@@ -157,7 +163,19 @@ export function createFakeSupabase(options: FakeOptions = {}) {
         values = v;
         return builder;
       },
-      eq: () => builder,
+      insert: (v: Record<string, unknown>) => {
+        op = 'insert';
+        values = v;
+        return builder;
+      },
+      eq: (k: string, v: unknown) => {
+        filters.push([k, v]);
+        return builder;
+      },
+      is: (k: string, v: unknown) => {
+        filters.push([k, v]);
+        return builder;
+      },
       order: () => builder,
       single: async () => run('single'),
       maybeSingle: async () => run('maybe'),
@@ -169,6 +187,8 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   const rpc = jest.fn(async (name: string, args: Record<string, unknown>) => {
     state.rpcCalls.push({ name, args });
     if (!session) return fail(pgError('42501'));
+    const financeResult = finance.rpc(name, args);
+    if (financeResult) return financeResult;
     if (name !== 'complete_onboarding') return fail(pgError('42883'));
     if (args.p_timezone === 'Mars/Olympus') return fail(pgError('22023'));
     Object.assign(state.profile, {
@@ -183,7 +203,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   });
 
   const client = { auth, from: jest.fn(from), rpc } as unknown as SupabaseClient;
-  return { client, auth, rpc, state, emit, email, makeSession };
+  return { client, auth, rpc, state, finance, emit, email, makeSession };
 }
 
 export type FakeSupabase = ReturnType<typeof createFakeSupabase>;

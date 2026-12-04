@@ -14,7 +14,7 @@ import {
 import { useTheme } from '../../theme/ThemeProvider';
 import { ThemedText } from '../ThemedText';
 import { Banner } from '../ui/Banner';
-import { PhaseBadge } from '../ui/Controls';
+import { SoonBadge } from '../ui/Controls';
 import { PickerSheet } from '../ui/PickerSheet';
 import { Row, RowList } from '../ui/RowList';
 
@@ -53,7 +53,7 @@ export function PreferenceFields({
           label={t('prefs.otherLanguages')}
           divider
           disabled
-          end={<PhaseBadge phase="V2" />}
+          end={<SoonBadge />}
           testID="pref-other-languages"
         />
       </RowList>

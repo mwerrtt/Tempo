@@ -207,4 +207,15 @@ describe('dönem girdisi (kabul senaryosu)', () => {
     expect(ev.plan.plannedIncome).toBe(TL(30_000));
     expect(ev.plan.expectedIncomeRemaining).toBe(0);
   });
+
+  it('planı sonlandırılmış bağlı kayıtlar kaybolmaz: gelir alınmış, gider bağsız sayılır', () => {
+    const { ledger } = scenario();
+    const ctx = buildCycleContext({ settings, today, currency: 'TRY', wallets: [wallet('bank', TL(15_000))], categories, plans: { incomes: [], commitments: [] }, ledger });
+    const ev = evaluateCycle(ctx.input);
+    expect(ev.plan.receivedIncome).toBe(TL(30_000));
+    expect(ev.breakdown.linkedToCommitments).toBe(0);
+    // Kira sabit sınıfta: tempo yargısına girmez ama havuzdan düşer.
+    expect(ev.breakdown.exemptThroughToday).toBe(TL(12_000));
+    expect(ev.allowance.remainingPlan).toBe(TL(15_000));
+  });
 });

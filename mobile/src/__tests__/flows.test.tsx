@@ -95,9 +95,10 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     });
 
     expect(await screen.findByTestId('today-screen')).toBeTruthy();
-    expect(screen.getByText('Merhaba, Deniz')).toBeTruthy();
+    // Kurulum yapılmamış: selamlama, motorun dönem kartı ve kurulum çağrısı.
+    expect(await screen.findByTestId('today-setup')).toBeTruthy();
+    expect(screen.getByTestId('today-heading').props.children).toBe('Merhaba, Deniz');
     expect(screen.getByTestId('today-cycle-payday').props.children).toMatch(/^(Maaşa \d+ gün|Maaş yarın)$/);
-    expect(screen.getByTestId('today-empty')).toBeTruthy();
     // Gelir ve cüzdan yokken hiçbir para tutarı gösterilmez.
     expect(screen.queryByText(/₺|TRY \d|\d+,\d{2}/)).toBeNull();
     // Yalnızca Bugün sekmesi çalışır; diğerleri devre dışı.

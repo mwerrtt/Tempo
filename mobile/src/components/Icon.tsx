@@ -92,12 +92,48 @@ const ICONS = {
     </>
   ),
   logout: <Path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4M10 16l-4-4 4-4M6 12h10" />,
+  cash: (
+    <>
+      <Rect x={2.5} y={6} width={19} height={12} rx={2.5} />
+      <Circle cx={12} cy={12} r={2.5} />
+      <Path d="M6 9.5v.01M18 14.5v.01" />
+    </>
+  ),
+  card: (
+    <>
+      <Rect x={2.5} y={5.5} width={19} height={13} rx={2.5} />
+      <Path d="M2.5 10h19M6.5 14.5h4" />
+    </>
+  ),
+  transfer: <Path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" />,
+  search: (
+    <>
+      <Circle cx={11} cy={11} r={6.5} />
+      <Path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  list: <Path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  tag: (
+    <>
+      <Path d="M3 12V4.5A1.5 1.5 0 014.5 3H12l9 9-9 9z" />
+      <Circle cx={8} cy={8} r={1.5} />
+    </>
+  ),
+  calendar: (
+    <>
+      <Rect x={3} y={5} width={18} height={16} rx={2.5} />
+      <Path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  share: <Path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12" />,
+  edit: <Path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  trash: <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof ICONS;
 
 /** Yön bildiren simgeler sağdan sola yerleşimde aynalanır (DESIGN_SYSTEM §11). */
-const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout']);
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout', 'transfer']);
 
 interface Props {
   name: IconName;

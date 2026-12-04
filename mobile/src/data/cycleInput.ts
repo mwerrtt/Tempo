@@ -199,8 +199,10 @@ export function buildCycleContext({ settings, today, currency, wallets, categori
       incomes.push({ id: o.key, date: o.dueOn, amount: o.amount, status: 'expected', certainty: o.certainty ?? 'confirmed' });
     }
   }
+  // Bir oluşumu karşılamayan gelir (bağsız ya da planı sonlandırılmış/başka dönemde) alınmış sayılır.
+  const consumed = new Set(occurrences.flatMap((o) => (o.settledBy ? [o.settledBy.id] : [])));
   for (const row of effective) {
-    if (row.kind !== 'income' || row.incomeSourceId || !inCycle(row.occurredOn)) continue;
+    if (row.kind !== 'income' || consumed.has(row.id) || !inCycle(row.occurredOn)) continue;
     const amount = incomeAmount(row, currency, meta);
     if (amount !== 0) incomes.push({ id: row.id, date: row.occurredOn, amount, status: 'received', certainty: 'confirmed' });
   }
@@ -226,7 +228,8 @@ export function buildCycleContext({ settings, today, currency, wallets, categori
     const row = record.transactionId ? byId.get(record.transactionId) : undefined;
     const next = { ...record };
     delete next.commitmentId;
-    if (row?.commitmentId && row.plannedOn) next.commitmentId = linkKey(row.commitmentId, row.plannedOn);
+    // Bağ yalnızca bu dönemdeki bir oluşumla eşleşiyorsa korunur; yoksa gider bağsız sayılır.
+    if (row && consumed.has(row.id) && row.commitmentId && row.plannedOn) next.commitmentId = linkKey(row.commitmentId, row.plannedOn);
     return next;
   });
 

@@ -440,6 +440,8 @@ export async function createWallet(
 
 export interface WalletPatch {
   name?: string;
+  /** Yalnızca kayıt yokken (sunucu tetikleyicisi de denetler). */
+  currency?: CurrencyCode;
   isSpendable?: boolean;
   archived?: boolean;
   creditLimit?: Minor | null;
@@ -450,6 +452,7 @@ export interface WalletPatch {
 export async function updateWallet(client: SupabaseClient, id: string, patch: WalletPatch): Promise<void> {
   const values: Row = {};
   if (patch.name !== undefined) values.name = patch.name.trim();
+  if (patch.currency !== undefined) values.currency = patch.currency;
   if (patch.isSpendable !== undefined) values.is_spendable = patch.isSpendable;
   if (patch.archived !== undefined) values.archived_at = patch.archived ? new Date().toISOString() : null;
   if (patch.creditLimit !== undefined) values.credit_limit = patch.creditLimit === null ? null : toWire(patch.creditLimit);

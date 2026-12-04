@@ -77,8 +77,8 @@ export function IconButton({ icon, label, onPress, testID }: { icon: IconName; l
   );
 }
 
-/** Henüz yapılmamış seçenekler için aşama rozeti (önizleme `.proto`): "V2", "Faz 3". */
-export function PhaseBadge({ phase }: { phase: 'V2' | number }) {
+/** Henüz yapılmamış seçenekler için rozet (önizleme `.proto`): kullanıcıya aşama adı değil "Yakında" gösterilir. */
+export function SoonBadge() {
   const { color, space, borderWidth } = useTheme();
   return (
     <View
@@ -91,7 +91,7 @@ export function PhaseBadge({ phase }: { phase: 'V2' | number }) {
       }}
     >
       <ThemedText variant="caption" tone="secondary">
-        {phase === 'V2' ? t('phase.v2') : t('phase.n', { n: phase })}
+        {t('phase.soon')}
       </ThemedText>
     </View>
   );
@@ -158,7 +158,7 @@ export function RadioRow({ label, detail, selected, onSelect, divider = false, d
 }
 
 /** Ayın günleri (1–31) için seçim ızgarası (önizleme onboarding `.ob-days`). */
-export function DayPicker({ value, onChange, label }: { value: number | null; onChange: (day: number) => void; label: string }) {
+export function DayPicker({ value, onChange, label, testIDPrefix = 'payday' }: { value: number | null; onChange: (day: number) => void; label: string; testIDPrefix?: string }) {
   const { color, space, radius, minTarget } = useTheme();
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
   return (
@@ -172,7 +172,7 @@ export function DayPicker({ value, onChange, label }: { value: number | null; on
             accessibilityState={{ checked: selected }}
             accessibilityLabel={t('onboarding.cycle.dayLabel', { day })}
             onPress={() => onChange(day)}
-            testID={`payday-${day}`}
+            testID={`${testIDPrefix}-${day}`}
             style={({ pressed }) => [
               styles.center,
               {

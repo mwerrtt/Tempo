@@ -55,3 +55,37 @@ export function errorMessageKey(error: unknown): MessageKey {
   if (e.name === 'AuthSessionMissingError') return 'error.sessionExpired';
   return 'error.unknown';
 }
+
+/**
+ * Defter ve kişisel finans yazmalarının hataları (ADR-040). SQL hata kodları
+ * sunucu mesajı gösterilmeden Türkçe anahtara çevrilir; tanınmayanlar
+ * kimlik/ağ eşlemesine düşer.
+ */
+export function dataErrorKey(error: unknown): MessageKey {
+  if (error instanceof Error && error.name === 'MoneyRangeError') return 'error.amountRange';
+  if (!error || typeof error !== 'object') return 'error.unknown';
+  const e = error as ErrorLike;
+  const code = typeof e.code === 'string' ? e.code : undefined;
+  const message = typeof e.message === 'string' ? e.message : '';
+  switch (code) {
+    case 'PT409':
+      return /corrected|replaced/i.test(message) ? 'error.alreadyCorrected' : 'error.conflict';
+    case '23505':
+      return /plan|occurrence|settled/i.test(message) ? 'error.planSettled' : 'error.duplicate';
+    case '22003':
+      return 'error.amountRange';
+    case '23503':
+      return 'error.notFound';
+    case '42501':
+      return 'error.forbidden';
+    case '22023':
+    case '23514':
+    case '22001':
+    case '22P02':
+    case '22007':
+    case '22008':
+      return 'error.invalidData';
+    default:
+      return errorMessageKey(error);
+  }
+}

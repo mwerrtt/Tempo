@@ -37,3 +37,14 @@ export function formatLongDate(value: LocalDate): string {
     toUtcDate(value),
   );
 }
+
+/** "4 Ara" (grafik ekseni ve sıkışık satırlar) */
+export function formatShortDate(value: LocalDate): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(toUtcDate(value));
+}
+
+/** "Cuma, 4 Aralık" (Bugün üst satırı, önizlemeyle aynı sıra) */
+export function formatWeekdayDate(value: LocalDate): string {
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(toUtcDate(value));
+  return `${weekday}, ${formatDayMonth(value)}`;
+}
