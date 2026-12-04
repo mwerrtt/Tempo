@@ -111,7 +111,7 @@
 ## ADR-027 — Defter yalnızca RPC ile; grup payları sunucuda türetilir; içerik özetli idempotency · Kabul
 - **Bağlam:** AUDIT A2–A4: istemci doğrudan defter satırı ekleyebiliyor, ters kaydı aslından farklı yazabiliyor, grup paylarını toplamı koruyarak kaydırabiliyor; aynı anahtarla farklı içerik sessizce "tekrar" sayılıyordu.
 - **Karar:** `authenticated` rolünün `transactions`/`transaction_entries` üzerindeki INSERT ve `voided_at` UPDATE yetkisi kaldırıldı. Yazma yalnızca `security definer`, `search_path=''` RPC'lerle; kimlik oturumdan alınır. Ters kayıt aslının aynası olmalıdır. Grup gideri payları ve kur dönüşümü sunucuda motorla aynı yöntemle (half-even, en büyük kalan) türetilir; istemci değeri eşleşmezse reddedilir. İdempotency anahtarı içerik özetiyle eşleşir; farklı içerik PT409.
-- **Sınır:** PGlite gerçek Supabase değildir. Eşzamanlılık ve Supabase varsayılan yetkileri gerçek Postgres 16'da doğrulandı (ADR-031); HTTP katmanı ve barındırılan proje hâlâ açık kapıdır (AUDIT A7). İstemci service-role anahtarı kullanmaz; RLS gevşetilmedi.
+- **Sınır:** PGlite gerçek Supabase değildir. Eşzamanlılık ve Supabase varsayılan yetkileri gerçek Postgres 16'da (ADR-031), HTTP katmanı yerel Supabase yığınında doğrulandı (ADR-033); barındırılan proje hâlâ açık kapıdır (AUDIT A7). İstemci service-role anahtarı kullanmaz; RLS gevşetilmedi.
 
 ## ADR-028 — Uluslararasılaştırma: BCP 47, altı hedef dil, ayrı yerel ayarlar · Kabul
 - **Bağlam:** İlk yayın Türkçe. Ürün sahibi, toplam (ana dil + ikinci dil) konuşan sayısına göre en yaygın beş dili hedefliyor. Planlama kaynağı Ethnologue 2026; sıralama yayından önce yeniden doğrulanacak.
@@ -149,8 +149,39 @@
   - `int8` ve `date` ayrıştırması PGlite ile aynı yapıldı; böylece aynı beklentiler iki arka uçta da geçer.
   - `npm run test:db:pg` geçici bir `postgres:16-alpine` kapsayıcısı açar ve testten sonra kaldırır. Kapsayıcı yalnızca 127.0.0.1'e bağlanır ve veriyi tmpfs'te tutar. Bulut yok, gerçek veri yok.
   - Taslak, Supabase'in `alter default privileges` davranışını taklit eder. `privileges.test.ts` katalog üzerinden RLS'i, rol yetkilerini, RPC izin listesini ve `search_path` sabitlemesini denetler.
-- **Sınır:** Boş Postgres, GoTrue'yu, PostgREST'i ve Supabase'in gerçek `auth` şemasını içermez. `http.test.ts` yalnızca Supabase yığınıyla çalışır; o kapı açıktır (AUDIT A7).
+- **Sınır:** Boş Postgres, GoTrue'yu, PostgREST'i ve Supabase'in gerçek `auth` şemasını içermez. `http.test.ts` yalnızca Supabase yığınıyla çalışır; yerel yığındaki doğrulama ADR-033'te.
 - **Alternatifler:**
   - `postgres` (porsager) paketi: API'si farklı, düzenekle eşleme maliyeti daha yüksek.
   - pgTAP: Supabase yığını gerektirir.
   - Taklitsiz PGlite ile devam etmek: eşzamanlılığı ve unutulan `revoke`'u yakalamaz.
+
+## ADR-032 — Mobil temel: tema modülü üretimi, eşzamanlı görünüm tercihi, anahtarlı Türkçe katalog · Kabul
+- **Bağlam:** Faz 2'nin ilk işi `mobile/` iskeleti ve Gelgit token'larının koda aktarılmasıdır (ROADMAP). ADR-026 ilk karenin doğru temayla çizilmesini, DESIGN_SYSTEM §2 ham hex yasağını ve yerel yüzeylerin temaya uymasını şart koşar.
+- **Karar:**
+  - `mobile/` bir npm çalışma alanıdır: Expo SDK 58.1.1, React Native 0.88.1, Expo Router 58 (`src/app`), TypeScript strict ve `noUncheckedIndexedAccess`. Sürümler `npx expo install` ile seçildi; `expo-doctor` 20 denetimin 20'sinden geçti.
+  - **Tema:** `mobile/tools/generate-theme.mjs`, `design/tokens/gelgit.tokens.json` dosyasından `src/theme/tokens.generated.ts` dosyasını üretir. Güncellik `npm test` içinde denetlenir (`design/tools/theme-module.test.ts`). Ekranlar renge, yazıya ve ölçüye yalnızca `useTheme()` ile erişir. ESLint kuralı ham hex/rgb değerlerini ve `left`/`right`/`marginLeft` gibi yön bağımlı stilleri yasaklar.
+  - **Görünüm tercihi:** `expo-sqlite/kv-store` ile eşzamanlı okunur ve yazılır (anahtar `tempo.appearance`, önizlemeyle aynı). Kök modül yüklenirken, ilk çizimden önce okunur ve `Appearance.setColorScheme` ile yerel yüzeylere uygulanır; `system` için geçersiz kılma kaldırılır (`unspecified`). Kök zemin `expo-system-ui` ile temaya ayarlanır. Açılış ekranının açık ve koyu renkleri `app.config.ts` içinde token dosyasından okunur.
+  - **Yazı yüzleri:** `@expo-google-fonts/nunito` ve `@expo-google-fonts/onest` (OFL) çalışma zamanında yüklenir; açılış ekranı yükleme bitene kadar kalır. Token'ların kullandığı her yüzün yüklenmesi tip düzeyinde zorunludur.
+  - **Metin:** Kullanıcı metni anahtarlı `tr` kataloğundan küçük, tipli bir `t()` ile gelir (parametre `{ad}`). i18next ile FormatJS arasındaki seçim, çoğul ve Hermes `Intl` denemesine kadar ertelendi (ADR-028); düz anahtarlı katalog ikisine de taşınabilir.
+  - **Tek React kopyası:** Kök `package.json` içinde `overrides` ile React 19.3.0'a sabitlendi (Expo SDK 58'in istediği sürüm). İki kopya, testlerde hook hatasına yol açıyordu ve Metro paketinde de aynı sorunu çıkarırdı.
+  - **Simgeler:** `design/tools/render-app-icons.mjs` marka SVG'lerinden simge, açılış ve Android uyarlanabilir simge PNG'lerini üretir. Şablonun Expo simgeleri kaldırıldı.
+  - **Kimlik:** Yerel geliştirme paket kimliği `dev.local.tempo`. Mağaza kimliği Apple ve Google hesapları açılınca belirlenir (Faz 7).
+  - **Gezinme ve durum çubuğu:** Yığın seçenekleri ve gezinme renkleri `src/theme/navigation.ts` içinde token'lardan üretilir ve testlidir. Durum çubuğu stili her ekran için native-stack `statusBarStyle` seçeneğiyle verilir. iOS'ta `UIViewControllerBasedStatusBarAppearance` açık olduğundan genel `StatusBar` bileşeni geri dönüşte geçersiz kalıyordu (simülatörde görüldü). Satır bağlantıları `Link asChild` yerine `router.push` kullanır, çünkü Slot `Pressable`'ın işlev biçimli `style` değerini düşürüyordu (simülatörde görüldü, `home.test.tsx` korur).
+- **Alternatifler:**
+  - AsyncStorage: asenkron olduğu için açılış ekranının arkasında beklemek gerekirdi ve ek paket olurdu; expo-sqlite yerel veri katmanı için zaten planlı (ARCHITECTURE §1).
+  - MMKV: ek yerel modül.
+  - Yazı yüzlerini derlemede gömmek (expo-font yapılandırma eklentisi): iOS'ta yüz adları PostScript adına göre değişir; açılış süresi ölçülünce yeniden değerlendirilecek.
+  - NativeWind veya benzeri stil katmanı: token'lar zaten tipli; ek derleme katmanı gerekmiyor.
+- **Sınır:**
+  - Android'de çalıştırılmadı (Android Studio yok). VoiceOver sırası ve %200 yazı boyutu yerel uygulamada henüz denenmedi.
+  - iOS'un yerel açılış görseli uygulama kodundan önce çizilir ve cihaz temasını izler. Cihaz açık, tercih koyu iken açık açılış görseli yaklaşık 50 ms görünür (iOS geçiş animasyonu sırasında, karartılmış). Uygulama içeriğinin ilk karesi kayıtlı tercihle çizilir; ekran kaydıyla doğrulandı (PROJECT_STATUS.md). Platform sınırıdır; açılış görseli iki temada da nötr tutularak azaltılabilir.
+
+## ADR-033 — Supabase HTTP testleri yerel yığında, süre sınırlı başlatma · Kabul
+- **Bağlam:** AUDIT A7. `supabase start` (CLI 3.5.0) önceki denemede imaj çekmeye geçmeden takıldı; 2026-12-04'te aynı ortamda çalıştı. Kesin iç neden bilinmiyor (teşhis AUDIT A7'de).
+- **Karar:**
+  - `npm run test:db:http` (`supabase/tools/test-supabase-http.mjs`) yalnızca Postgres, GoTrue, PostgREST ve Kong servislerini başlatır; diğerleri `-x` ile dışarıda kalır.
+  - Başlatma süre sınırlıdır (varsayılan 15 dk, `SUPABASE_START_TIMEOUT_MS`). Sınır aşılırsa süreç durdurulur ve teşhis adımları yazılır.
+  - Bekleyen migration'lar `supabase migration up` ile veri silinmeden uygulanır; `supabase db reset` otomatik çalışmaz.
+  - `supabase status` değerleri yalnızca test sürecinin ortamına verilir; anahtarlar ekrana ya da dosyaya yazılmaz. Service role anahtarı testlere verilmez.
+  - Betik yığını kendisi başlattıysa sonda durdurur; veri hacmi korunur. Zaten çalışan yığına dokunmaz.
+- **Alternatifler:** CLI'nin önerdiği deneysel yerel yığın (`experimental.stack`) daha hafif ama `supabase/config.jsonc` içindeki sabit portların kaldırılmasını gerektirir. Şimdilik uygulanmadı; ihtiyaç olursa ayrı kararla.

@@ -56,9 +56,10 @@
 ## 4. Açık maddeler
 
 - **Gerçek Supabase doğrulaması (AUDIT A7):**
-  - Kapananlar: RLS, varsayılan yetkiler ve eşzamanlı bağlantılar gerçek Postgres 16.14'te sınandı (`npm run test:db:pg`, 56 test).
+  - Kapananlar:
+    - RLS, varsayılan yetkiler ve eşzamanlı bağlantılar gerçek Postgres 16.14'te sınandı (`npm run test:db:pg`, 56 test).
+    - Yerel Supabase yığınında (GoTrue, PostgREST, Kong) 68 test geçti (`npm run test:db:http`). HTTP testleri; kayıt ve giriş, bozuk JWT, anon reddi, grup üyeleri arasında kişisel veri yalıtımı, davet tokeni gizliliği ve PT409 → 409 eşlemesini kapsar. Service role anahtarı kullanılmaz.
   - Açık kalanlar:
-    - PostgREST hata eşlemesi ve GoTrue/JWT rol geçişi: `http.test.ts` yazıldı ama Supabase yığını bu ortamda başlatılamadı;
     - barındırılan projenin kimlik doğrulama ayarları (parola uzunluğu, e-posta onayı, oran sınırları; yerel `config.jsonc` yalnızca varsayılanlar);
     - Supabase güvenlik danışmanı çıktısı.
   - Bu bir güvenlik sertifikası değildir.

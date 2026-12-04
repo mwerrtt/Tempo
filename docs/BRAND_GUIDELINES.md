@@ -46,7 +46,7 @@ Kurallar:
 - Yasak: döndürmek, gölge ya da degrade eklemek, renkleri değiştirmek, dalgaları kesikli çizmek (kesikli çizgi "bu hızla" anlamına ayrılmıştır).
 - Yazı işareti Nunito ExtraBold (800) ile "Tempo" biçiminde dizilir. Ayrı bir logotip çizimi yoktur.
 
-Uygulama simgesinin PNG dışa aktarımı ve Android uyarlanabilir simge katmanları Faz 7'nin işidir. Şu an yalnızca SVG kaynağı vardır.
+Simgenin PNG dışa aktarımı Faz 2 başında yapıldı. `design/tools/render-app-icons.mjs`, bu SVG'lerden şu dosyaları üretir: 1024 px simge, açık ve koyu açılış işaretleri, Android uyarlanabilir simgenin ön katmanı (güvenli alan içinde %60) ve tek renk katmanı. Hepsi `mobile/assets/` altındadır; diğer boyutları Expo derlemede üretir. Mağaza incelemesi ve son boyut kontrolü Faz 7'nin işidir.
 
 ## 4. Renk kullanımı
 
@@ -62,7 +62,7 @@ Koyu tema bir renk tersine çevirme değildir. Gece denizi zemin ve ay ışığ�
 
 - **Nunito**: başlık ve rakamlar. Yuvarlak uçlar suyun yumuşaklığını taşır.
 - **Onest**: gövde metni. Sade, Türkçe karakterleri tam.
-- İki font da SIL Open Font License altındadır; uygulamaya gömülebilir. Lisans dosyaları Faz 2'de `mobile/assets/fonts/` altına konur.
+- İki font da SIL Open Font License altındadır. Uygulamaya `@expo-google-fonts/nunito` ve `@expo-google-fonts/onest` paketleriyle girer; OFL metni bu paketlerde `LICENSE_FONT` dosyası olarak gelir. Yayından önce (Faz 7) uygulama içi açık kaynak lisansları ekranında gösterilmesi gerekir; bu adım yapılmadan lisans uyumu iddia edilmez.
 - Tutar biçimi yerel ayardan gelir. Türkçe varsayılan: `₺1.234,56`; eksi tutar `−₺1.234,56`. Para birimi işareti ya da kodu her zaman yazılır; çıplak sayı tutar yerine kullanılmaz.
 
 ## 6. Görsel dil

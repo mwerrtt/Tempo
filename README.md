@@ -4,18 +4,19 @@ Kişisel finans ve ortak harcama yönetimi için mobil uygulama (iOS öncelikli,
 
 Tempo, dönem boyunca "bugün ne kadar harcayabilirim ve hangi tempoda gidiyorum?" sorusunu yanıtlar. Ayrıca gruplarda ortak harcamaları ve borç sadeleştirmeyi, birikim hedeflerini ve finansal takvimi yönetir.
 
-> **Durum:** Faz 1 tamamlandı. Tasarım yönü olarak Gelgit seçildi; açık ve koyu tema hazır. Finans motoru ve veritabanı katmanı testli. Mobil uygulama (Faz 2) henüz kurulmadı. Ayrıntı: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Durum:** Faz 2 başladı. Finans motoru ve veritabanı katmanı testli; RLS ve HTTP katmanı yerel Supabase yığınında doğrulandı. Mobil uygulamanın temeli (Expo, Gelgit teması, kalıcı açık/koyu/sistem tercihi) kuruldu ve iOS Simulator'da çalışıyor. Ürün özellikleri henüz yok. Ayrıntı: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Yapı
 
 ```text
 packages/financial-engine/   Saf TypeScript finans motoru ve testleri
+mobile/                      Expo uygulaması (React Native, Expo Router, Gelgit teması)
 supabase/migrations/         Postgres şeması, RLS, RPC'ler
-supabase/tests/              Şema, RLS, yetki ve motor ↔ SQL testleri (PGlite veya gerçek Postgres)
+supabase/tests/              Şema, RLS, yetki, HTTP ve motor ↔ SQL testleri (PGlite, gerçek Postgres veya yerel Supabase)
 design/tokens/               Gelgit açık/koyu token'ları (tek kaynak)
 design/preview/              Bağımsız önizleme ve ekran görüntüleri
 design/prototypes/           Üç tasarım yönünün tuval kaynakları (Gelgit seçildi)
-design/tools/                Kontrast, glif ve ekran görüntüsü araçları
+design/tools/                Kontrast, glif, ekran görüntüsü ve simge araçları
 docs/                        Proje belgeleri
 ```
 
@@ -35,10 +36,26 @@ npm test
 npm run typecheck
 ```
 
+```bash
+npm run lint
+```
+
 `npm test` Docker ya da yerel Postgres gerektirmez; veritabanı testleri PGlite (WASM Postgres) ile çalışır. Aynı testleri gerçek Postgres 16'da çalıştırmak için (Docker Desktop açık olmalı):
 
 ```bash
 npm run test:db:pg
+```
+
+DB ve HTTP testlerini (GoTrue, PostgREST) yerel Supabase yığınında çalıştırmak için (Docker Desktop ve Supabase CLI gerekir):
+
+```bash
+npm run test:db:http
+```
+
+iOS uygulaması (Xcode gerekir):
+
+```bash
+npm run ios -w @tempo/mobile
 ```
 
 Önizleme:

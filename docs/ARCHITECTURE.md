@@ -29,10 +29,18 @@ Tempo/
 ├── supabase/
 │   ├── migrations/              # sürümlü SQL
 │   ├── tests/                   # RLS/bütünlük/yetki testleri: PGlite veya gerçek Postgres (Vitest)
-│   ├── tools/                   # test-real-postgres.mjs (geçici Docker Postgres)
+│   ├── tools/                   # test-real-postgres.mjs (geçici Docker Postgres), test-supabase-http.mjs (yerel Supabase yığını)
 │   ├── config.jsonc             # Supabase CLI yerel yığın ayarları (sır yok)
 │   └── functions/               # Edge Functions (Faz 2+)
-├── mobile/                      # Expo uygulaması (Faz 2; giriş kapısı ROADMAP'te)
+├── mobile/                      # Expo uygulaması (ADR-032)
+│   ├── src/app/                 # Expo Router ekranları
+│   ├── src/theme/               # tokens.generated.ts (üretilmiş), tema, gezinme seçenekleri
+│   ├── src/appearance/          # görünüm tercihi: eşzamanlı okuma ve yazma
+│   ├── src/i18n/                # anahtarlı tr kataloğu, t()
+│   ├── src/components/          # temalı metin, marka işareti, seçenek satırı
+│   ├── tools/                   # generate-theme.mjs (token → tema modülü)
+│   ├── assets/                  # simge ve açılış PNG'leri (design/tools/render-app-icons.mjs)
+│   └── screenshots/ios/         # yerel uygulamanın iOS Simulator kareleri
 ├── design/
 │   ├── tokens/                  # gelgit.tokens.json — renk, yazı, ölçü için tek kaynak
 │   ├── preview/                 # bağımsız HTML önizleme (açık/koyu), ekran görüntüleri
@@ -42,7 +50,7 @@ Tempo/
 └── docs/
 ```
 
-`mobile/` henüz yok. Tasarım yönü seçildi (Gelgit, ADR-025) ve ADR-019 kapandı; iskelet Faz 2'nin ilk adımıdır ve ROADMAP'teki Faz 2 giriş kapısına bağlıdır.
+`mobile/` Faz 2'nin ilk adımında kuruldu (ADR-032). Expo SDK 58, React Native 0.88, Expo Router ve TypeScript strict kullanır. iOS Simulator'da yerel Release derlemesiyle doğrulandı. `ios/` ve `android/` klasörleri `expo prebuild` ile üretilir ve depoya girmez (Continuous Native Generation). Uygulama yalnızca Supabase anon anahtarını ve `EXPO_PUBLIC_` değişkenlerini alır; service role anahtarı uygulamaya hiç girmez.
 
 ## 3. Katmanlar ve sorumluluklar
 
@@ -92,9 +100,11 @@ Tempo/
 | Seviye | Araç | Durum |
 |---|---|---|
 | Motor birim + değişmez | Vitest 5 | ✅ 150 test (13 dosya) |
-| Veritabanı / RLS | Vitest + PGlite (Postgres 17, WASM) varsayılan; `npm run test:db:pg` ile Docker'da Postgres 16 | ✅ PGlite 53 geçti, 9 atlandı · Postgres 16: 56 geçti, 6 atlandı (HTTP). Supabase HTTP kapısı açık (AUDIT A7). |
-| Tasarım | Token kontrast denetimi + önizleme verisi güncelliği (Vitest) | ✅ 100 çift + 2 test |
-| Bileşen | jest-expo + React Native Testing Library | Faz 2 |
+| Veritabanı / RLS | Vitest + PGlite (Postgres 17, WASM) varsayılan; `npm run test:db:pg` ile Docker'da Postgres 16; `npm run test:db:http` ile yerel Supabase yığını | ✅ PGlite 53 geçti, 15 atlandı · Postgres 16: 56 geçti, 12 atlandı (HTTP) · Supabase yığını: 68 geçti (HTTP 12 dahil, AUDIT A7) |
+| Tasarım | Token kontrast denetimi; önizleme verisi, token CSS'i ve mobil tema modülü güncelliği (Vitest) | ✅ 100 çift + 3 test |
+| Bileşen | jest-expo 58 + React Native Testing Library 14 | ✅ 14 test (5 dosya): tema, katalog, görünüm tercihi, ana ekran, gezinme |
+| Lint | ESLint 9 + eslint-config-expo; ham renk ve yön bağımlı stil yasağı | ✅ 0 sorun |
+| Yerel uygulama (görsel) | iOS Simulator (iPhone 17, iOS 26.1), Release derlemesi; ekran kaydıyla soğuk açılış | ✅ `mobile/screenshots/ios/` |
 | E2E | Maestro (iOS Simulator, Android Emulator) | Faz 2 (Maestro 2.13 kurulu; Java 17+ gerekli) |
 | Erişilebilirlik | RNTL a11y sorguları + manuel VoiceOver/TalkBack | Faz 2+ |
 | Performans | Flashlight / React Native DevTools profili | Faz 7 |
@@ -114,7 +124,7 @@ Ayrıntılar: [TEST_PLAN.md](TEST_PLAN.md).
 
 **Faz 2'de kurulacaklar:**
 
-- **Anahtarlı katalog:** kullanıcı metni `today.allowance.title` gibi anahtarlarla tutulur. Katalog biçimi ve kütüphane (ör. i18next veya FormatJS) yerel uyumluluk denenerek seçilir; seçim DECISIONS'a yazılır.
+- **Anahtarlı katalog:** kullanıcı metni `today.allowance.title` gibi anahtarlarla tutulur. Faz 2 başında `mobile/src/i18n/tr.ts` düz anahtarlı katalog ve tipli `t()` kuruldu (ADR-032). Kütüphane (i18next veya FormatJS) çoğul ve Hermes `Intl` denemesiyle seçilir; seçim DECISIONS'a yazılır.
 - **Motor metin üretmez:** içgörüler ve hatalar `kod + parametre` döndürür (`EngineError.code`, `Insight.code`). Bugünkü `renderInsightTr` Türkçe katalogun ilk sürümüdür ve arayüz katmanına taşınacaktır.
 - **Biçimlendirme:** sayı, para, tarih, çoğul ve rakam sistemi `Intl` ile. Hermes'teki `Intl` kapsamı Faz 2'de cihazda doğrulanacak; eksikse polyfill kararı ayrı ADR olur. Tutar her zaman tam sayı küçük birimdir. Biçimlendirme `minor → string` yönündedir; float'a çevrilmez.
 - **Ayrıştırma:** `parseMajor` bugün `tr` ve `en` ondalık kurallarını destekler. Diğer yerel ayarlar için ayırıcılar `Intl.NumberFormat#formatToParts` ile öğrenilip aynı tam sayı ayrıştırıcısına verilir. Arapça-Hint rakamları ASCII'ye çevrilerek ayrıştırılır.
@@ -146,4 +156,20 @@ Her bağımlılık bir ihtiyaca karşılık gelir; motor bağımlılıksızdır.
 | `@electric-sql/pglite` | geliştirme | Docker'sız, süreç içi Postgres ile DB testleri | ADR-015 |
 | `pg`, `@types/pg` | geliştirme | DB testlerini gerçek Postgres'te çalıştırmak (eşzamanlılık, AUDIT A7) | ADR-031 |
 
-Mobil bağımlılıklar Faz 2'de `mobile/package.json` içinde ayrıca listelenir. Kilit dosyası (`package-lock.json`) commit edilir; `node_modules` teslim edilmez, `npm ci` ile kurulur.
+Mobil bağımlılıklar (`mobile/package.json`; sürümler `npx expo install` ile seçildi, ADR-032):
+
+| Bağımlılık | Kapsam | Neden |
+|---|---|---|
+| `expo`, `expo-router`, `react`, `react-native`, `react-native-screens`, `react-native-safe-area-context` | uygulama | Expo SDK 58 çatısı ve gezinme |
+| `expo-sqlite` | uygulama | görünüm tercihinin eşzamanlı saklanması (`kv-store`); ileride yerel veri katmanı |
+| `expo-font`, `@expo-google-fonts/nunito`, `@expo-google-fonts/onest` | uygulama | Gelgit yazı yüzleri (OFL) |
+| `expo-splash-screen`, `expo-system-ui`, `expo-constants`, `expo-linking`, `expo-status-bar` | uygulama | açılış ekranı ve kök zemin rengi; Expo Router'ın istediği modüller |
+| `react-native-svg` | uygulama | marka işareti ve tema önizlemesi |
+| `jest`, `jest-expo`, `@testing-library/react-native`, `@types/jest`, `@types/react` | geliştirme | bileşen testleri |
+| `eslint`, `eslint-config-expo` | geliştirme | lint ve tasarım kuralları |
+
+Kök `package.json` içindeki `overrides`, React'i tek kopya olarak 19.3.0'a sabitler.
+
+`npm audit` sonucu (2026-12-04): 20 orta düzey uyarı. Hepsi `minimatch` ve `glob` sürümlerinden gelir; bu paketlere `expo` içindeki `@expo/fingerprint` ve Jest araç zinciri bağımlı. Bu kod geliştirici makinesinde, geliştiricinin verdiği desenlerle çalışır ve uygulama paketine girmez. Önerilen `npm audit fix --force` Expo'yu 52'ye indireceği için uygulanmadı; Expo sürüm güncellemeleriyle izlenir.
+
+Kilit dosyası (`package-lock.json`) commit edilir; `node_modules` teslim edilmez, `npm ci` ile kurulur.

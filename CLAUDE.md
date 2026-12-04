@@ -19,12 +19,14 @@ Ayrıntı: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) · [docs/REQUIREMENT
 | `supabase/migrations/` | Postgres şeması, RLS politikaları, RPC'ler. |
 | `supabase/tests/` | Şema, RLS, yetki kataloğu ve motor ↔ SQL eşleşme testleri. Varsayılan PGlite (WASM Postgres); `TEMPO_DB_URL` ile gerçek Postgres (ADR-031). |
 | `supabase/tools/test-real-postgres.mjs` | `npm run test:db:pg`: geçici Docker Postgres 16 açar, DB testlerini çalıştırır, kapsayıcıyı kaldırır. |
+| `supabase/tools/test-supabase-http.mjs` | `npm run test:db:http`: yerel Supabase yığınını (Postgres, GoTrue, PostgREST, Kong) süre sınırıyla başlatır, `migration up` uygular, DB ve HTTP testlerini çalıştırır; yığını kendisi başlattıysa durdurur (ADR-033). |
 | `design/tokens/gelgit.tokens.json` | **Seçilen yön Gelgit.** Açık/koyu anlamsal token'ların tek kaynağı (ADR-025). |
 | `design/preview/` | Bağımsız Gelgit önizlemesi (12 ekran + 38 ekran envanteri); `screenshots/` ve `screenshots/simulator/` gerçek kareler. |
 | `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). Pusula ve Metronom arşiv. |
 | `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (100 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
 | `docs/` | Tüm proje belgeleri (Türkçe). |
-| `mobile/` | **Henüz yok.** Faz 2'nin ilk işi; hazırlık listesi PROJECT_STATUS.md'de. |
+| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router); tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
+| `design/tools/render-app-icons.mjs` | Marka SVG'lerinden `mobile/assets/` simge ve açılış PNG'lerini üretir (Chrome ile). |
 
 ## Komutlar
 
@@ -40,8 +42,11 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi), motor ve DB (PGlite). Son durum (2026-12-04): tasarım 100 çift + 2, motor 150, DB 53 geçti / 9 atlandı.
-- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (56 geçti, 6 HTTP testi atlandı). HTTP testleri için Supabase yığını ve `TEMPO_API_URL` / `TEMPO_ANON_KEY` gerekir.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-04): tasarım 100 çift + 3, motor 150, mobil 14, DB 53 geçti / 15 atlandı.
+- `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
+- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (56 geçti, 12 HTTP testi atlandı).
+- `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında (68 geçti). Docker Desktop açık olmalı.
+- iOS: `npm run ios -w @tempo/mobile` (geliştirme). Release simülatör derlemesi için önce `cd mobile && npx expo prebuild -p ios`, sonra `ios/` içinde `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install` ve `xcodebuild … -configuration Release -sdk iphonesimulator`. CocoaPods UTF-8 yerel ayarı ister.
 - `npm run preview:build` önizleme verisini motordan üretir; `npm run preview:serve` → http://127.0.0.1:4173/; `npm run preview:screens` kareleri yeniler.
 - Bu makinede `rtk` kabuk kancası vitest çıktısını özetlerken bazen bozar. Ham çıktı gerekirse: `rtk proxy npx vitest run <dosya> --disableConsoleIntercept --silent=false`.
 
@@ -76,10 +81,11 @@ npm run typecheck
 ## Şu anki durum (özet)
 
 - Faz 0 ve Faz 1 tamam. **Gelgit seçildi** (ADR-025); tasarım sistemi, marka kuralları ve açık/koyu token'lar hazır. Yeniden yön seçimi sorulmaz.
-- Denetim A1–A6 düzeltildi ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)). A7 kısmen kapandı: gerçek Postgres 16 ✓, Supabase HTTP katmanı ve barındırılan proje açık.
+- Denetim A1–A7 yerelde kapandı ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)): gerçek Postgres 16 ✓, yerel Supabase HTTP katmanı ✓ (68 test). Barındırılan projede tekrar onay bekliyor.
 - i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`), çeviri ve kur SQL'i yok.
-- Sıradaki iş: Faz 2 (`mobile/` iskeleti, token → tema modülü). Hazırlık listesi [PROJECT_STATUS.md](PROJECT_STATUS.md).
-- Engeller: `supabase start` bu ortamda takılıyor · Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli.
+- **Faz 2 başladı:** `mobile/` temeli, tema modülü, kalıcı görünüm tercihi ve Türkçe katalog hazır. iOS Simulator'da yerel olarak doğrulandı. Ürün özelliği (onboarding, kimlik doğrulama, ana ekran verisi) henüz yok. Sıradaki işler [PROJECT_STATUS.md](PROJECT_STATUS.md) içinde.
+- Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
+- Simülatör dersleri: `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür); durum çubuğu stilini native-stack `statusBarStyle` ile ver (iOS'ta görünüm denetleyicisi tabanlı durum çubuğu açık).
 - Git: uzak depoya **gönderme yapılmaz** (kullanıcı kendisi gönderir). Commit mesajlarına `Co-Authored-By` satırı eklenmez (kullanıcı geçmişten temizledi).
 
 ## Belge dizini

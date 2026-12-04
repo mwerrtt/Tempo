@@ -4,6 +4,44 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Faz 2 başlangıcı — Supabase HTTP doğrulaması ve mobil temel (2026-12-04)
+
+Son durum:
+- `npm test`: tasarım 100 kontrast çifti + 3 test · motor 150/150 · mobil 14/14 · DB (PGlite) 53 geçti, 15 atlandı.
+- `npm run test:db:pg` (Postgres 16.14): 56 geçti, 12 atlandı (HTTP).
+- `npm run test:db:http` (yerel Supabase yığını): 68/68, HTTP 12 dahil.
+- `npm run typecheck` ve `npm run lint`: çıkış 0. `expo-doctor` 20/20.
+- iOS Simulator'da yerel Release derlemesi açıldı.
+
+#### Eklendi
+- **Supabase HTTP testleri gerçek yığında (AUDIT A7):**
+  - `npm run test:db:http` (`supabase/tools/test-supabase-http.mjs`) yalnızca Postgres, GoTrue, PostgREST ve Kong'u başlatır.
+  - Başlatma süre sınırlıdır; migration'lar veri silinmeden uygulanır; anahtarlar ekrana yazılmaz (ADR-033).
+  - `http.test.ts` 6 testten 12'ye çıktı. Yeni kapsam: parolayla giriş ve yanlış parola, imzası bozuk JWT, anon RPC reddi, grup üyeleri arasında kişisel veri yalıtımı (cüzdan, gelir kaynağı, hedef, işlem, bütçe, profil), dışarıdakinin grup verisini görememesi, davet özetinin okunamaması, iptal edilen davetin kabul edilememesi, yönetici olmayanın davet açamaması.
+- **Mobil temel (`mobile/`, ADR-032):**
+  - Expo SDK 58.1.1, React Native 0.88.1, Expo Router 58, TypeScript 6 strict.
+  - `mobile/tools/generate-theme.mjs`, token dosyasından `tokens.generated.ts` üretir; güncelliği `npm test` denetler.
+  - `useTheme()`, `ThemeProvider`, gezinme ve durum çubuğu seçenekleri token'lardan gelir.
+  - Görünüm tercihi `system | light | dark`: `expo-sqlite/kv-store` ile eşzamanlı ve kalıcı; ilk çizimden önce uygulanır; yerel yüzeylere `Appearance.setColorScheme` ile yansır.
+  - Nunito ve Onest yazı yüzleri; açılış ekranı yazılar yüklenene kadar kalır.
+  - Anahtarlı Türkçe katalog ve tipli `t()`.
+  - Ekranlar: ana ekran (marka ve ayarlar) ile Ayarlar › Görünüm. Ürün özelliği eklenmedi.
+  - ESLint tasarım kuralları: ham hex, `rgb()`/`hsl()` ve `left`/`right` gibi yön bağımlı stiller yasak.
+  - jest-expo + RNTL: 14 test.
+- `design/tools/render-app-icons.mjs`: marka SVG'lerinden simge, açılış ve Android uyarlanabilir simge PNG'leri.
+- Kök betikler `lint` ve `test:db:http`. Kök `overrides` React'i tek kopyaya (19.3.0) sabitler.
+- `mobile/screenshots/ios/`: yerel uygulamanın 8 simülatör karesi, iki soğuk açılış dizisi dahil.
+
+#### Düzeltildi
+Simülatörde bulunan iki hata düzeltildi; ikisi de jest'te görünmüyordu:
+- Ana ekrandaki Görünüm satırı dikey diziliyor ve iç boşluğunu kaybediyordu. Nedeni: `Link asChild`, `Pressable`'ın işlev biçimli stilini düşürüyordu. Çözüm `router.push`; `home.test.tsx` korur.
+- Cihaz koyu, tercih açıkken geri dönüşte ana ekranın durum çubuğu yazısı beyaz kalıyordu. Çözüm: stil her ekran için native-stack `statusBarStyle` ile veriliyor; `navigation.test.ts` korur.
+
+#### Bilinen sınırlar
+- iOS'un yerel açılış görseli cihaz temasını izler (platform sınırı). Uygulama içeriğinin ilk karesi kayıtlı tercihle çizilir.
+- Android, VoiceOver sırası ve %200 yazı boyutu yerel uygulamada denenmedi.
+- `npm audit`: Expo CLI ve Jest araç zincirinde 20 orta düzey uyarı (`minimatch`/`glob`). `--force` Expo'yu 52'ye indireceği için uygulanmadı (ARCHITECTURE §12).
+
 ### Faz 1 devamı — Gelgit, bütünlük denetimi, i18n ve kur temelleri (2026-12-04)
 
 Taban (oturum başı): `npm test` → motor 10 dosya / 113 test, DB 2 dosya / 27 test, hepsi geçti; typecheck çıkış 0.

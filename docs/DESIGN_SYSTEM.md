@@ -32,8 +32,10 @@ Faz 2 kabul ölçütleri:
 - Tercih cihazda kalıcı saklanır. Oturum açmadan önce de geçerlidir; hesapla eşitlenmesi V2'ye bırakıldı.
 - **Yanıp sönme yok.** Tercih ilk çizimden önce okunur. Açılış ekranı (splash) ve kök arka plan temaya göre ayarlanır; ilk kare yanlış temayla çizilmez.
 - Tüm yerel yüzeyler temaya uyar: durum çubuğu metni, klavye görünümü, alt sayfa ve diyaloglar, tarih/saat seçici, uyarı pencereleri, gezinme çubuğu, yenileme göstergesi, kaydırma çubuğu ve grafikler.
-- Ekranlar ham hex değeri kullanmaz; `useTheme()` ile rol adına (`bg.surface`, `text.danger` gibi) erişir. Bir lint kuralı `#RRGGBB` sabitlerini yakalar.
+- Ekranlar ham hex değeri kullanmaz; `useTheme()` ile rol adına (`bg.surface`, `text.danger` gibi) erişir. Bir lint kuralı `#RRGGBB` sabitlerini yakalar. Uygulandı: `mobile/eslint.config.js` hex, `rgb()` ve `hsl()` dizgilerini ve `left`/`right`/`marginLeft` gibi yön bağımlı stilleri yasaklar; renkler `mobile/src/theme/tokens.generated.ts` dosyasından gelir.
 - Ayarlar › Görünüm ekranında üç seçenek radyo grubu olarak sunulur ve her biri önizleme taşır.
+
+Durum (2026-12-04, yerel uygulama, iOS Simulator): kalıcılık, üç seçenek, cihaz temasını izleme ve sabit kalma doğrulandı. Durum çubuğu ve gezinme başlığı da doğrulandı. Soğuk açılış ekran kaydına göre uygulama içeriğinin ilk karesi kayıtlı tercihle çizilir. iOS'un yerel açılış görseli uygulama kodundan önce çizildiği için cihaz temasını izler; bu bir platform sınırıdır (ADR-032). Klavye, alt sayfa, tarih seçici ve grafikler henüz yok; geldiklerinde aynı ölçütle denetlenir.
 
 ## 3. Renk rolleri
 
@@ -253,7 +255,7 @@ Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11
 - [x] Önizlemede otomatik denetim (§12): 24 kare, yaklaşık 1100 metin öğesi; kontrast hatası 0, adsız denetim 0, taşma 0. Tek istisna 320pt takvim hücresi (§8).
 - [ ] Ekran okuyucu (VoiceOver/TalkBack) sırası: önizlemede yalnızca rol ve etiketler denetlendi; gerçek okuyucuyla Faz 2'de doğrulanacak.
 - [ ] Yazı boyutu %200: tarayıcı önizlemesinde denendi (taşma yok); yerel uygulamada Faz 2'de doğrulanacak.
-- [ ] Sağdan sola (RTL) yerleşim: V2. Faz 2'de yalnızca yön bağımsız stil (`start`/`end`) zorunlu.
+- [ ] Sağdan sola (RTL) yerleşim: V2. Faz 2'de yalnızca yön bağımsız stil (`start`/`end`) zorunlu; lint kuralı 2026-12-04'te uygulandı.
 
 ## 11. Sağdan sola ve çok yazılı hazırlık
 
@@ -316,4 +318,5 @@ URL parametreleri (araç çubuğundan da değiştirilir):
 Doğrulama ortamları ayrı raporlanır:
 
 - **Tarayıcı (Chrome, masaüstü):** 12 ekran × 2 tema + varsayılan, 320pt, %200 yazı, sözde yerelleştirme, RTL ve hepsinin birleşimi. Sonuç §10'da.
-- **iOS Simulator (iPhone 17, iOS 26.1, Safari):** `bare=1` ile Bugün, Takvim, Hedefler, Grup ve Ayarlar. Sistem görünümü açık↔koyu değiştirilince sayfa yeniden yüklenmeden uydu. Ayarlar'da "Açık" seçilip sayfa yeniden açıldığında cihaz koyu olduğu hâlde açık tema korundu. Bu bir **tarayıcı** denemesidir; yerel uygulama doğrulaması Faz 2'dedir.
+- **iOS Simulator (iPhone 17, iOS 26.1, Safari):** `bare=1` ile Bugün, Takvim, Hedefler, Grup ve Ayarlar. Sistem görünümü açık↔koyu değiştirilince sayfa yeniden yüklenmeden uydu. Ayarlar'da "Açık" seçilip sayfa yeniden açıldığında cihaz koyu olduğu hâlde açık tema korundu. Bu bir **tarayıcı** denemesidir.
+- **iOS Simulator, yerel uygulama (2026-12-04):** Expo Release derlemesi; ana ekran ve Ayarlar › Görünüm. Kareler ve soğuk açılış dizileri `mobile/screenshots/ios/` altında. Yalnızca bu iki ekran yerel olarak var; diğer ekranlar henüz önizlemede.

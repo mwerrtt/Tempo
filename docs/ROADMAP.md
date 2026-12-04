@@ -29,28 +29,28 @@
 - [x] Uluslararasılaştırma ve kur kararları (ADR-028, ADR-029); ISO 4217 kaydı ve kur temelleri motorda (ADR-024, `fx.ts`)
 - [x] Finansal bütünlük denetimi ve düzeltmeler ([AUDIT_2026-12.md](AUDIT_2026-12.md) A1–A6)
 - [x] Gerçek Postgres'te RLS, yetki kataloğu ve eşzamanlılık doğrulaması: `npm run test:db:pg`, Postgres 16.14, 56 test (ADR-031)
-- [ ] Supabase HTTP katmanı (GoTrue, PostgREST, PT409 → 409) — **açık kapı** (AUDIT A7). Testi yazıldı (`http.test.ts`). `supabase start` bu ortamda çıktı vermeden takıldı. Faz 2 tamamlanma ölçütüdür.
+- [x] Supabase HTTP katmanı yerel yığında doğrulandı (2026-12-04): GoTrue, PostgREST, Kong; 68 test, HTTP 12 (`npm run test:db:http`, AUDIT A7). Önceki `supabase start` takılmasının teşhisi AUDIT A7'de. Barındırılan projede tekrarı Faz 2 tamamlanma ölçütüdür.
 - [ ] Durum ekranları (yükleniyor, hata, boş) — Faz 2'de bileşenlerle birlikte tasarlanır
-- [ ] Uygulama ikonu boyut seti — Faz 2'de Expo ile 1024 SVG'den üretilir. Figma/Illustrator kaynak dosyası **yok** (bağlantılar doğrulanmadı, gerekli de değil).
+- [x] Uygulama ikonu ve açılış görselleri — Faz 2 başında `design/tools/render-app-icons.mjs` ile marka SVG'lerinden üretildi (`mobile/assets/`, 5 PNG); diğer boyutları Expo derlemede üretir. Figma/Illustrator kaynak dosyası **yok** (gerekli de değil). Mağaza incelemesi Faz 7.
 - [ ] Tıklanabilir prototip (akış 1, 2, 5) — önizlemede kısmi: onboarding, hızlı ekleme sayfası, tema seçimi. Kaydetme gibi veri değiştiren adımlar Faz 2–3'te gerçek uygulamada.
 
 **Tamamlanma ölçütleri:** seçilen yön belgelenmiş ✓ · token'lar (renk, tip, boşluk, köşe, hareket; gölge bilerek yok) JSON ✓ · kontrast denetimi (AA) ✓ · 38 ekranın düşük doğruluklu envanteri ✓ · i18n/kur kararları kayıtlı ✓ · yüksek öncelikli bütünlük hataları düzeltilmiş ve testli ✓.
 
-## Faz 2 — Uygulama temeli ⏳
+## Faz 2 — Uygulama temeli 🔄 (temel kuruldu, 2026-12-04)
 
 Giriş kapısı: Faz 1 ölçütleri ✓. Hazırlık listesi: [PROJECT_STATUS.md](../PROJECT_STATUS.md) "Faz 2 hazırlık".
 
-- [ ] `mobile/` Expo + Expo Router + TypeScript strict. Sürümler yerelde `npx expo install` ve `expo-doctor` ile doğrulanır; ADR-001'deki sürümler körü körüne varsayılmaz.
-- [ ] Token'ların koda aktarımı (`gelgit.tokens.json` → tema modülü), `useTheme()`, ham hex lint kuralı
+- [x] `mobile/` Expo SDK 58 + Expo Router + TypeScript strict (ADR-032). Sürümler `npx expo install` ile seçildi, `expo-doctor` 20/20. iOS Simulator'da yerel Release derlemesi açıldı.
+- [x] Token'ların koda aktarımı (`mobile/tools/generate-theme.mjs` → `tokens.generated.ts`, güncellik testi `npm test` içinde), `useTheme()`, ham renk ve yön bağımlı stil lint kuralları
 - [ ] Görünüm tercihi `system | light | dark`: kalıcı, ilk karede doğru tema, yerel yüzeyler uyumlu (ADR-026)
-- [ ] Türkçe anahtarlı çeviri kataloğu; motor içgörü/hataları kod + parametre ile arayüzde çevrilir (ADR-028)
+- [ ] Türkçe anahtarlı çeviri kataloğu; motor içgörü/hataları kod + parametre ile arayüzde çevrilir (ADR-028) — kısmi: `mobile/src/i18n/` anahtarlı `tr` kataloğu ve `t()` var; kütüphane seçimi ve motor hata kodlarının çevirisi açık
 - [ ] Dil/bölge/saat dilimi/para birimi ayrı ayarlar (BCP 47); `Intl` kapsamı Hermes'te doğrulanır
-- [ ] Mantıksal `start`/`end` stiller, RTL'ye hazır simge ve gezinme; kodda sabit para biçimi yok (motor + `Intl`)
+- [ ] Mantıksal `start`/`end` stiller, RTL'ye hazır simge ve gezinme; kodda sabit para biçimi yok (motor + `Intl`) — kısmi: `left`/`right`/`marginLeft`… lint ile yasak, geri oku RTL'de aynalanır; para biçimi henüz ekranda yok
 - [ ] Para birimi seçiciler yalnızca ISO 4217 `active` kodları sunar (ADR-024)
 - [ ] Onboarding ve kimlik doğrulama (e-posta; Apple/Google yapılandırma sonrası)
 - [ ] Supabase projesi (AB bölgesi, ücretsiz katman — **onay gerekli**), migration'ların uygulanması; AUDIT A7 kapısının kapanması
 - [ ] Biyometrik kilit, güvenli oturum
-- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E
+- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: jest-expo + RNTL 12 test; Maestro Java 17 bekliyor
 
 **Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir · açık/koyu/sistem tercihi yanıp sönmeden çalışır · Android emülatörde açılır · RLS testleri gerçek Supabase'e karşı da geçer · CI yeşil.
 
