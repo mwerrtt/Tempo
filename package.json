@@ -4,11 +4,13 @@
   "private": true,
   "description": "Tempo — kişisel finans ve ortak harcama yönetimi (monorepo)",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "mobile"
   ],
   "scripts": {
     "test": "npm run test:design && npm run test --workspaces --if-present && npm run test:db",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json && tsc --noEmit -p design/tsconfig.json",
+    "lint": "npm run lint --workspaces --if-present",
     "test:engine": "npm run test -w @tempo/financial-engine",
     "test:db": "vitest run --config supabase/vitest.config.mts",
     "test:db:pg": "node supabase/tools/test-real-postgres.mjs",
@@ -28,5 +30,9 @@
     "pg": "^8.23.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
