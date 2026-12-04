@@ -14,6 +14,12 @@ let m2: string;
 const MAX = 9007199254740991;
 const q = async <T = Record<string, unknown>>(user: string, sql: string, params: unknown[] = []) =>
   (await asUser(db, user, (tx) => tx.query<T>(sql, params))).rows;
+/** Tek satır bekleyen sorgu; satır yoksa test açıkça düşer. */
+const q1 = async <T = Record<string, unknown>>(user: string, sql: string, params: unknown[] = []) => {
+  const [row] = await q<T>(user, sql, params);
+  if (!row) throw new Error(`satır yok: ${sql}`);
+  return row;
+};
 const cat = async (user: string, key: string) =>
   (await q<{ id: string }>(user, 'select id from public.categories where system_key = $1', [key]))[0]!.id;
 
@@ -112,7 +118,7 @@ describe('türe göre anlamsal doğrulama: dengeli ama anlamsız kayıtlar redde
 
   it('tarih: 1990 öncesi ve kullanıcının yerel bugününden 1 günden fazla sonrası reddedilir', async () => {
     const bank = await wallet(me);
-    const [{ today }] = await q<{ today: string }>(me, "select ((now() at time zone 'Europe/Istanbul')::date)::text as today");
+    const { today } = await q1<{ today: string }>(me, "select ((now() at time zone 'Europe/Istanbul')::date)::text as today");
     const plus = (d: number) => new Date(Date.parse(`${today!}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
     expect((await pgError(post(me, { kind: 'expense', occurred_on: '1989-12-31' }, [c(groceries, 1_000), w(bank, -1_000)]))).code).toBe('22023');
     expect((await pgError(post(me, { kind: 'expense', occurred_on: plus(2) }, [c(groceries, 1_000), w(bank, -1_000)]))).code).toBe('22023');
@@ -280,7 +286,7 @@ describe('düzeltme: ters kayıt + yenisi tek atomik, idempotent işlemde', () =
 
   it('kaydedilmiş alanlar (tarih, kur, bağ) hiçbir yoldan değişmez', async () => {
     const bank = await wallet(me, { opening: 10_000 });
-    const [{ id }] = await q<{ id: string }>(me, 'select transaction_id as id from public.transaction_entries where wallet_id = $1', [bank]);
+    const { id } = await q1<{ id: string }>(me, 'select transaction_id as id from public.transaction_entries where wallet_id = $1', [bank]);
     // Sahip rolüyle bile (SECURITY DEFINER yolları) tetikleyici engeller.
     const err = await pgError(db.query("update public.transactions set occurred_on = '2026-11-01' where id = $1", [id]));
     expect(err.code).toBe('42501');
@@ -291,7 +297,7 @@ describe('düzeltme: ters kayıt + yenisi tek atomik, idempotent işlemde', () =
 describe('plan bağı: gerçek kayıt planlanan örneği kapatır, çift sayım yok', () => {
   it('gelir planı bir kez kapanır; ters kayıttan sonra yeniden bağlanabilir; gider gelir planına bağlanamaz', async () => {
     const bank = await wallet(me);
-    const [{ id: source }] = await q<{ id: string }>(me,
+    const { id: source } = await q1<{ id: string }>(me,
       `insert into public.income_sources (user_id, name, amount, currency, recurrence, wallet_id)
        values ($1, 'Maaş', 3000000, 'TRY', '{"freq":"monthly","start":"2026-12-01","byMonthDay":1}', $2) returning id`, [me, bank]);
     const link = { income_source_id: source, planned_on: '2026-12-01' };
@@ -345,7 +351,7 @@ describe('elle girilen kur: farklı para birimli transfer', () => {
       const snap = { base, quote, rate: r, observedAt: '2026-12-04T10:00:00Z', source: 'manual' as const };
       for (const [from, to] of [[base, quote], [quote, base]] as const) {
         for (const amount of amounts) {
-          const [{ v }] = (await db.query<{ v: string }>('select public.convert_with_rate($1, $2, $3, $4, $5, $6)::text as v', [amount, from, to, base, quote, r])).rows;
+          const { v } = (await db.query<{ v: string }>('select public.convert_with_rate($1, $2, $3, $4, $5, $6)::text as v', [amount, from, to, base, quote, r])).rows[0]!;
           expect(Number(v), `${amount} ${from}→${to} @ ${base}/${quote}=${r}`).toBe(convertWithSnapshot(amount, from, to, snap));
         }
       }
@@ -439,7 +445,7 @@ describe('kategoriler: özel ad, arşiv, kullanılmış kategori silinmez', () =
     await q(user, "update public.categories set name = 'Mutfak', archived_at = now() where id = $1", [g]);
     await q(user, 'update public.categories set archived_at = null where id = $1', [g]);
 
-    const [{ id: custom }] = await q<{ id: string }>(user,
+    const { id: custom } = await q1<{ id: string }>(user,
       "insert into public.categories (user_id, name, kind, spending_class) values ($1, 'Kitap', 'expense', 'discretionary') returning id", [user]);
     const wid = crypto.randomUUID();
     await asUser(db, user, (tx) => tx.query('select * from public.create_wallet($1)', [JSON.stringify({ id: wid, name: 'C', kind: 'cash', currency: 'TRY' })]));
@@ -447,7 +453,7 @@ describe('kategoriler: özel ad, arşiv, kullanılmış kategori silinmez', () =
     expect((await pgError(q(user, 'delete from public.categories where id = $1', [custom]))).code).toBe('23503');
     expect((await pgError(q(user, "update public.categories set kind = 'income', spending_class = null where id = $1", [custom]))).code).toBe('22023');
 
-    const [{ id: unused }] = await q<{ id: string }>(user,
+    const { id: unused } = await q1<{ id: string }>(user,
       "insert into public.categories (user_id, name, kind, spending_class) values ($1, 'Geçici', 'expense', 'variable') returning id", [user]);
     await q(user, 'delete from public.categories where id = $1', [unused]);
   });
