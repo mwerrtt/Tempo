@@ -194,3 +194,40 @@
   - Ekran görüntüleri (`mobile/screenshots/ios/`) depoda kalır: küçükler ve belgeler onlara başvurur.
   - Arşiv, açıldığı temiz klasörde `npm ci`, `npm test` ve `npm run typecheck` ile doğrulanmadan teslim edilmez.
 - **Alternatifler:** `git archive HEAD`, commit edilmemiş inceleme belgelerini dışarıda bırakırdı. Videoyu Git LFS ile tutmak ek hizmet ve yapılandırma gerektirir.
+
+## ADR-035 — Profil tercihleri ve onboarding tek RPC ile; `onboarded_at` sunucuda · Kabul
+- **Bağlam:** Faz 2.1. Onboarding dil, bölge, saat dilimi, para birimi ve aylık maaş dönemini kaydeder. Yarım kayıt (tercih yazıldı, dönem yazılmadı) uygulamayı belirsiz durumda bırakırdı.
+- **Karar:**
+  - Migration `20261205000000_phase2_profile_onboarding.sql`: `profiles.region` (`char(2)`, `^[A-Z]{2}$`, varsayılan `TR`) ve `profiles.onboarded_at`. Saat dilimi `pg_timezone_names` ile tetikleyicide doğrulanır (22023). Para birimi mevcut tetikleyiciyle ISO 4217 `active` listesine bağlı.
+  - `complete_onboarding(locale, region, timezone, currency, payday, payday_adjust)` tek işlemde profili ve `budget_settings`'i yazar; `onboarded_at = coalesce(onboarded_at, now())`. SECURITY DEFINER yalnızca `onboarded_at` sütununa istemci yetkisi vermemek için; her ifade `require_user()` ile kendi satırıyla sınırlı.
+  - Sonraki değişiklikler (Ayarlar) mevcut sütun yetkileriyle doğrudan `update` eder; `region` için sütun yetkisi eklendi. `onboarded_at` istemciden yazılamaz (42501, testli).
+  - `locale` arayüz dilidir ve V2-i18n'e kadar `tr-TR` kalır; `region` biçim bölgesini ayrı tutar (ADR-028).
+- **Doğrulama:** `supabase/tests/onboarding.test.ts` (PGlite ve Postgres 16), HTTP testi yerel yığında. Yetki kataloğu testi yeni RPC'yi listeler.
+
+## ADR-036 — Parola sıfırlama 6 haneli e-posta koduyla (derin bağlantısız) · Kabul
+- **Bağlam:** Bağlantılı sıfırlama, uygulamaya dönen bir derin bağlantı ya da web sayfası ister; ikisi de henüz yok (alan adı, Universal Links ve Apple hesabı Faz 7–8).
+- **Karar:** `resetPasswordForEmail` → kullanıcı e-postadaki kodu yazar → `verifyOtp({ type: 'recovery' })` → `updateUser({ password })`. E-posta şablonu `supabase/templates/recovery.html` yalnızca `{{ .Token }}` içerir, bağlantı içermez. Kod doğrulanınca oturum açılır ama `recoveryPending` bayrağı yeni parola kaydedilene kadar kullanıcıyı kimlik ekranlarında tutar; "Vazgeç" yerel oturumu kapatır.
+  - Sunucu, e-postanın kayıtlı olup olmadığını söylemez; uygulama her durumda kod adımına geçer.
+  - Yerelde e-postalar Mailpit'e düşer (`http://127.0.0.1:54324`); HTTP testi kodu Mailpit API'sinden okur. `email_sent` hız sınırı yalnızca yerel config'de 30'a çıkarıldı.
+- **Sınır:** Barındırılan projede SMTP ve şablon ayrıca yapılandırılmalı (ADR-008 onayı sonrası). Uygulama kod doğrulandıktan sonra kapatılırsa bayrak kalıcı değildir; kullanıcı oturum açmış kalır (e-posta sahipliğini kanıtlamıştır).
+
+## ADR-037 — Mobil kimlik doğrulama: Keychain'de parçalı oturum, korumalı rota grupları · Kabul
+- **Bağlam:** Faz 2.1 "güvenli oturum saklama, kimlik durumu yönetimi, korumalı rotalar".
+- **Karar:**
+  - **İstemci:** `@supabase/supabase-js`, tek istemci `src/lib/supabase.ts`. Yapılandırma derlemede `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ile gömülür (`.env.example` ile aynı adlar). `src/config.ts` secret/service role anahtarı (`sb_secret_…` ya da `role: service_role` JWT) görürse istemciyi hiç kurmaz ve açıklayıcı hata ekranı gösterir. Düz HTTP yalnızca yerel ana bilgisayar için; iOS ATS'de yalnızca `NSAllowsLocalNetworking`.
+  - **Oturum deposu:** `expo-secure-store` (iOS Keychain, Android Keystore), `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`: belirteçler yedekten başka cihaza taşınmaz. Değer 1800 karakterlik parçalara bölünür (SecureStore 2048 bayt uyarısı); eksik parça "oturum yok" sayılır. AsyncStorage kullanılmaz.
+  - **Yenileme:** `autoRefreshToken` açık; AppState öndeyken `startAutoRefresh`, arka planda `stopAutoRefresh`. `detectSessionInUrl` kapalı (derin bağlantı yok, ADR-036).
+  - **Rotalar:** `src/app/(auth)`, `(onboarding)`, `(app)`. Kök düzen `Stack.Protected` korumalarını saf `routeGroup()` işlevinden alır (testli): oturum yok / kurtarma sürüyor / profil yükleniyor → `auth`; `onboarded_at` boş → `onboarding`; aksi → `app`; profil okunamadı → yeniden dene ve çıkış sunan hata ekranı. Açılış ekranı ilk oturum ve profil hazır olana dek kalır.
+  - **Hesap verisi** kullanıcı kimliğiyle anahtarlanır; çıkışta ve kullanıcı değişince eski profil hiçbir karede görünmez. İstekler sıra numarasıyla yarış koşuluna karşı korunur.
+  - **Çıkış:** Sunucu oturumu kapatamazsa (ağ yok) yerel oturum da korunur ve kullanıcıya söylenir; geçerli yenileme belirteci sessizce bırakılmaz.
+  - **Hatalar:** GoTrue `error_code` ve PostgREST SQLSTATE değerleri Türkçe anahtara çevrilir (`src/auth/errors.ts`); sunucu mesajı gösterilmez.
+  - **Parola:** En az 8 karakter; istemcide ve yerel `minimum_password_length`'te aynı.
+- **Alternatifler:** AsyncStorage + şifreleme anahtarı SecureStore'da (Supabase belgesindeki LargeSecureStore): ek paket ve iki depo. Tek bir `useEffect` yönlendirmesi: korumalı rotalar ekranların bir kare görünmesini engeller ve derin bağlantıda daha güvenli.
+- **Sınır:** Biyometrik kilit yok (ayrı karar). Barındırılan Supabase'de denenmedi; yalnızca yerel yığın. Android'de çalıştırılmadı.
+
+## ADR-038 — Faz 2.1 inceleme düzeltmeleri: kur zaman damgası, motor ↔ SQL farkları, Node sürümü · Kabul
+- **Kur zaman damgası:** `fx.ts` ISO 8601 anını katı ayrıştırır: saniye ve en çok 6 hane kesir (Postgres `timestamptz` biçimi), takvimde olmayan gün, saat > 23, dakika/saniye > 59, ofset dakikası > 59, −12:00…+14:00 dışı ofset ve `-00:00` reddedilir. Karşılaştırma mikrosaniye `bigint` ile yapılır; farklı ofsetler doğru sıralanır, eşit anlarda listede sonra gelen kazanır. Kayıt anından sonra gözlenmiş kur (`observedAt > bookedAt`) reddedilir. Dakikaya yuvarlama nedeniyle saniyeleri kaybolan eski davranış düzeltildi.
+- **Motor ↔ SQL:** Motordaki `voided` alanı kaldırıldı; SQL'de karşılığı yoktu (defter yalnızca ters kayıtla düzeltilir). Motorun ters kayıt kuralları `post_transaction` ile aynı hale getirildi: asıl kayıt var, asıl kayıt ters kayıt değil, tür aynı, daha önce ters çevrilmemiş, satırlar ayna. `div_round_half_even`, `allocate_minor` ve `convert_minor` motorla rastgele (tohumlu) karşılaştırmalı testlerle eşlendi (`engine-sql-parity.test.ts`).
+- **Ertelenen:** SQL'de ters yönlü kur dönüşümü yok; çağıran SQL kodu ve kur tablosu henüz olmadığından Faz 3'te kur tablosuyla birlikte eklenecek (PRODUCT_BACKLOG B1).
+- **Node:** En düşük sürüm bağımlılıkların `engines` kesişimi: `^22.13.0 || ^24.3.0 || >=26.0.0` (23 ve 25 hariç). Kök `package.json`, `.nvmrc` (24), README, PROJECT_STATUS ve MCP_SETUP aynı; `design/tools/docs-consistency.test.ts` tutarlılığı korur.
+- **Tema tercihi yazma hatası:** `writeAppearancePreference` artık fırlatmaz, başarıyı döndürür. Hata olursa tema bu oturumda yine uygulanır ve Görünüm ekranı kaydedilemediğini söyler (testli).

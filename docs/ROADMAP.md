@@ -36,25 +36,30 @@
 
 **Tamamlanma ölçütleri:** seçilen yön belgelenmiş ✓ · token'lar (renk, tip, boşluk, köşe, hareket; gölge bilerek yok) JSON ✓ · kontrast denetimi (AA) ✓ · 38 ekranın düşük doğruluklu envanteri ✓ · i18n/kur kararları kayıtlı ✓ · yüksek öncelikli bütünlük hataları düzeltilmiş ve testli ✓.
 
-## Faz 2 — Uygulama temeli 🔄 (temel kuruldu, 2026-12-04)
+## Faz 2 — Uygulama temeli 🔄 (Faz 2.1 tamamlandı, 2026-12-04; kabul incelemesi bekliyor)
 
 Giriş kapısı: Faz 1 ölçütleri ✓. Durum ve kalan işler: [PROJECT_STATUS.md](../PROJECT_STATUS.md) "Faz 2 durumu".
 
-**İnceleme noktası (2026-12-04):** Faz 3'e geçmeden önce kullanıcı projeyi inceliyor. Paket: test sonuçları, iki ekranın açık/koyu kareleri, demo videosu ve kaynak ZIP'i (PROJECT_STATUS "İnceleme özeti", ADR-034). Faz 3 bu inceleme bitmeden başlamaz.
+**İnceleme noktası:** İlk inceleme (2026-12-04) Faz 2'nin henüz tamamlanmadığını belirledi; Faz 2.1 kalan ölçütleri ve inceleme bulgularını ele aldı. Faz 3, kalan Faz 2 kabul ölçütleri kullanıcıyla gözden geçirilmeden başlamaz.
 
 - [x] `mobile/` Expo SDK 58 + Expo Router + TypeScript strict (ADR-032). Sürümler `npx expo install` ile seçildi, `expo-doctor` 20/20. iOS Simulator'da yerel Release derlemesi açıldı.
 - [x] Token'ların koda aktarımı (`mobile/tools/generate-theme.mjs` → `tokens.generated.ts`, güncellik testi `npm test` içinde), `useTheme()`, ham renk ve yön bağımlı stil lint kuralları
 - [x] Görünüm tercihi `system | light | dark`: kalıcı, ilk karede doğru tema, yerel yüzeyler uyumlu (ADR-026). Simülatörde kareler ve ekran kaydıyla doğrulandı. iOS açılış görseli cihaz temasını yaklaşık 50 ms izler (platform sınırı).
-- [ ] Türkçe anahtarlı çeviri kataloğu; motor içgörü/hataları kod + parametre ile arayüzde çevrilir (ADR-028) — kısmi: `mobile/src/i18n/` anahtarlı `tr` kataloğu ve `t()` var; kütüphane seçimi ve motor hata kodlarının çevirisi açık
-- [ ] Dil/bölge/saat dilimi/para birimi ayrı ayarlar (BCP 47); `Intl` kapsamı Hermes'te doğrulanır
+- [x] Gezinme mimarisi: `(auth)`, `(onboarding)`, `(app)` rota grupları ve `Stack.Protected` korumaları; Bugün sekmesi ve yüzen sekme çubuğu (yapılmamış sekmeler devre dışı); Ayarlar yığını (ADR-037)
+- [x] Kayıt, giriş, çıkış ve 6 haneli e-posta koduyla parola sıfırlama; yerel Supabase yığınına bağlı (ADR-036, ADR-037). Apple/Google girişi yapılandırma sonrası (ADR-021)
+- [x] Güvenli oturum: Keychain/Keystore'da parçalı depo, öndeyken belirteç yenileme, secret anahtar reddi
+- [x] Yükleniyor, boş, başarı ve hata durumları: açılış ekranı oturum ve profil hazır olana dek, profil hatasında yeniden dene/çıkış, form doğrulama ve Türkçe sunucu hataları, sahte rakam yerine dürüst boş durum
+- [ ] Türkçe anahtarlı çeviri kataloğu; motor içgörü/hataları kod + parametre ile arayüzde çevrilir (ADR-028) — kısmi: tüm arayüz metinleri `mobile/src/i18n/tr.ts` kataloğunda; kütüphane seçimi ve motor hata kodlarının çevirisi açık
+- [x] Dil/bölge/saat dilimi/para birimi ayrı ayarlar: `profiles.locale/region/timezone/default_currency`, onboarding'de cihazdan önerilir, Ayarlar'dan değiştirilir (ADR-035). Arayüz dili V2'ye kadar yalnızca Türkçe; diğer diller devre dışı "V2" rozetiyle
 - [ ] Mantıksal `start`/`end` stiller, RTL'ye hazır simge ve gezinme; kodda sabit para biçimi yok (motor + `Intl`) — kısmi: `left`/`right`/`marginLeft`… lint ile yasak, geri oku RTL'de aynalanır; para biçimi henüz ekranda yok
-- [ ] Para birimi seçiciler yalnızca ISO 4217 `active` kodları sunar (ADR-024)
-- [ ] Onboarding ve kimlik doğrulama (e-posta; Apple/Google yapılandırma sonrası)
+- [x] Para birimi seçiciler yalnızca ISO 4217 `active` kodları sunar (ADR-024): liste sunucudaki `currencies` tablosundan, sunucu ayrıca doğrular
+- [x] Onboarding: iki adım (dil ve bölge → maaş günü ve hafta sonu kuralı), dönem önizlemesi motordan, tek RPC ile kayıt (ADR-035)
 - [ ] Supabase projesi (AB bölgesi, ücretsiz katman — **onay gerekli**), migration'ların uygulanması; AUDIT A7 kapısının kapanması
-- [ ] Biyometrik kilit, güvenli oturum
-- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: jest-expo + RNTL 14 test; Maestro Java 17 bekliyor
+- [ ] Biyometrik kilit (güvenli oturum tamam; biyometri ayrı karar)
+- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: 43 mobil test, akışlar `expo-router/testing-library` ile; Maestro JDK 17 bekliyor
+- [x] Faz 2 inceleme bulguları: kur zaman damgası doğrulaması, tema kaydı hatası, Node sürüm tutarsızlığı, motor ↔ SQL farkları (`voided`, ters kayıt kuralları, eşleşme testleri) — ADR-038
 
-**Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir · açık/koyu/sistem tercihi yanıp sönmeden çalışır · Android emülatörde açılır · RLS testleri gerçek Supabase'e karşı da geçer · CI yeşil.
+**Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir ✓ (2026-12-04, yerel Supabase, `mobile/screenshots/ios/`) · açık/koyu/sistem tercihi yanıp sönmeden çalışır ✓ · Android emülatörde açılır ✗ (Android Studio ve JDK 17 yok) · RLS testleri gerçek Supabase'e karşı da geçer: yerel yığında ✓, barındırılan projede ✗ (ADR-008 onayı) · CI yeşil ✗ (CI yok).
 
 ## Faz 3 — Kişisel finans ⏳
 
@@ -129,4 +134,4 @@ Türkçe ilk sürümü geciktirmeyen ayrı bir sürüm (ADR-028).
 
 ## Sonraki sürümler (V2+)
 
-Fiş OCR (cihaz üstü), doğal dil/sesli giriş, widget, Kısayollar, karşı taraf borç onayı, aile yönetimi (premium), gelişmiş raporlar.
+Ayrıntılı gelecek fikirleri: [PRODUCT_BACKLOG.md](PRODUCT_BACKLOG.md) (merkezî kur API'si, tarihsel kurlar, altı dil, seyahat bütçeleri, fiş OCR, Tax Free tahmini, tanıtım videoları). Fiş OCR (cihaz üstü), doğal dil/sesli giriş, widget, Kısayollar, karşı taraf borç onayı, aile yönetimi (premium), gelişmiş raporlar.

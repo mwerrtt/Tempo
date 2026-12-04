@@ -4,6 +4,50 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Faz 2.1 — Mobil uygulama temelinin tamamlanması (2026-12-04)
+
+Faz 3 başlamadı. Tüm doğrulamalar yalnızca bu makinede ve **yerel** Supabase yığınında yapıldı; barındırılan Supabase projesi yok (ADR-008 onay bekliyor). Android çalıştırılmadı.
+
+Test sonuçları (hepsi yeniden çalıştırıldı):
+- `npm test`: tasarım 100 kontrast çifti + 10/10 · motor 163/163 · mobil 43/43 · DB (PGlite) 64 geçti, 18 atlandı.
+- `npm run test:db:pg` (Postgres 16): 67 geçti, 15 atlandı (HTTP). `npm run test:db:http` (yerel yığın, Mailpit dahil): 82/82, HTTP 15.
+- `npm run typecheck`, `npm run lint`: çıkış 0.
+
+#### Eklendi
+- **Gezinme mimarisi:** `(auth)`, `(onboarding)`, `(app)` rota grupları; kök düzende saf `routeGroup()` işlevine bağlı `Stack.Protected` korumaları; Bugün sekmesi ve yüzen sekme çubuğu (Analiz, Hızlı ekle, Gruplar, Hedefler devre dışı); Ayarlar yığını (ADR-037).
+- **Kimlik doğrulama:** kayıt (ad, e-posta, en az 8 karakter parola), giriş, onaylı çıkış, 6 haneli e-posta koduyla parola sıfırlama (ADR-036). GoTrue ve PostgREST hataları Türkçe anahtara çevrilir.
+- **Güvenli oturum:** `@supabase/supabase-js` istemcisi, oturum Keychain/Keystore'da parçalı depoda (`expo-secure-store`, yalnızca bu cihaz), öndeyken belirteç yenileme. Yapılandırmada secret/service role anahtarı varsa istemci kurulmaz.
+- **Onboarding:** iki adım. Dil (Türkçe; diğer diller V2 rozetiyle devre dışı), bölge, saat dilimi ve para birimi cihazdan önerilir; maaş günü ızgarası, hafta sonu kuralı ve motordan hesaplanan dönem önizlemesi. `complete_onboarding` RPC ile tek işlemde kayıt (ADR-035).
+- **Bugün:** tarih, selamlama, motorun maaş dönemi kartı (maaşa kalan gün, dönem aralığı, dönem günü). Harcanabilir tutar gösterilmez; neden ve ne zaman geleceğini anlatan boş durum var.
+- **Ayarlar:** profil, Görünüm, Dil ve bölge, Maaş günü, erişilebilirlik (sistemi izler), çıkış, sürüm ve sunucu bilgisi.
+- **Gelgit bileşenleri:** `Button`, `TextField`, `Banner`, `RowList`/`Row`, `Screen`, `LoadingView`/`EmptyState`/`ErrorView`, `ProgressBar`, `IconButton`, `PhaseBadge`, `RadioRow`, `DayPicker`, `PickerSheet`, `Icon`, `TabBar`, `CycleHero`.
+- **Veritabanı:** migration `20261205000000_phase2_profile_onboarding.sql` (`profiles.region`, `profiles.onboarded_at`, saat dilimi doğrulama tetikleyicisi, `complete_onboarding`). `supabase/templates/recovery.html` (Türkçe kod e-postası).
+- **Araçlar:** `npm run env:local -w @tempo/mobile` yerel yığından `mobile/.env.local` yazar (yalnızca URL ve publishable anahtar). `.nvmrc`.
+- **Testler:** `onboarding.test.ts`, `engine-sql-parity.test.ts`, 3 HTTP testi (OTP sıfırlama Mailpit üzerinden, onboarding RPC, zayıf parola), mobilde 29 yeni test (akışlar `expo-router/testing-library` ve sahte Supabase istemcisiyle), `docs-consistency.test.ts`.
+- **Belgeler:** `docs/PRODUCT_BACKLOG.md` (yalnızca belge: merkezî kur API'si, tarihsel kurlar, altı dil, seyahat bütçeleri, fiş OCR, Tax Free tahmini, tanıtım videoları, MCP doğrulaması). ADR-035 – ADR-038.
+
+#### Düzeltildi (Faz 2 inceleme bulguları)
+- `fx.ts`: zaman damgaları saniye ve kesirle katı ayrıştırılıyor; geçersiz saat/dakika/saniye, takvimde olmayan gün, geçersiz ofset ve `-00:00` reddediliyor; farklı ofsetlerde doğru kronolojik sıra; kayıt anından sonra gözlenmiş kur reddediliyor (9 regresyon testi).
+- Görünüm tercihi cihaza yazılamazsa uygulama çökmüyor: tema bu oturumda uygulanıyor ve kullanıcı uyarılıyor (2 regresyon testi).
+- Node en düşük sürümü bağımlılık kesişimine göre `^22.13.0 || ^24.3.0 || >=26.0.0`; README, PROJECT_STATUS ve MCP_SETUP tutarlı (7 test).
+- Motor ↔ SQL: motordaki `voided` alanı kaldırıldı; ters kayıt kuralları sunucuyla aynı (4 test); yuvarlama, bölüşüm ve kur dönüşümü SQL ile karşılaştırmalı test ediliyor.
+
+#### Düzeltildi (iOS Simulator doğrulamasında)
+- `TextField`: parola göster/gizle düğmesi parolayı hiç göstermiyordu; çağıranın `secureTextEntry` değeri prop yayılımıyla hesaplanan değerin üzerine yazılıyordu. Yayılım sırası düzeltildi (`textField.test.tsx`, 3 test).
+- `Screen`: başlıksız ekranlarda (onboarding, kimlik ekranları) kaydırılan içerik saydam durum çubuğunun altına giriyordu. Üst güvenli alan kaydırma alanının dışına alındı (`screen.test.tsx`, 2 test; eski kodla başarısız olduğu doğrulandı).
+
+#### Doğrulandı (iPhone 17 Simulator, iOS 26.1, Release derleme, yerel Supabase)
+- Kayıt (doğrulama hataları dahil) → onboarding (maaş günü 15 ve 31; ay sonu kaydırması motorla) → Bugün; Ayarlar'da tercihlerin kaydı (veritabanında doğrulandı), görünüm ve maaş günü; onaylı çıkış; giriş ve parola göster/gizle; uygulama yeniden açıldığında oturumun geri gelmesi; `onboarded_at` boşken onboarding'e yönlendirme.
+- 21 yeni ya da yenilenmiş kare (açık ve koyu) ve `overview.png`, `mobile/screenshots/ios/` altında.
+- Simülatörde denenmedi: parola sıfırlama (HTTP testi Mailpit üzerinden ve jest akış testiyle doğrulandı), VoiceOver, %200 yazı boyutu. Android çalıştırılmadı.
+
+#### Değişti
+- `supabase/config.jsonc` (yalnızca yerel): en az parola uzunluğu 8, `email_sent` hız sınırı 30, kurtarma e-postası şablonu. HTTP test betiği Mailpit'i de başlatıyor.
+- `mobile/app.config.ts`: `expo-secure-store` ve `expo-localization` eklentileri; iOS ATS yalnızca yerel ağ istisnası.
+- Eski ana ekran (`src/app/index.tsx`) ve testi kaldırıldı; Görünüm ekranı `(app)/settings/appearance` altına taşındı.
+- `mobile/screenshots/ios/`: eski ana ekran ve soğuk açılış kareleri kaldırıldı (ekran artık yok); Görünüm kareleri korundu.
+
+
 ### İnceleme hazırlığı (2026-12-04)
 
 Kod ve ürün davranışı değişmedi; Faz 3 başlamadı. Bu bölüm kullanıcının kapsamlı incelemesi için hazırlanan paketi kaydeder.

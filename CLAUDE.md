@@ -25,7 +25,7 @@ Ayrıntı: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) · [docs/REQUIREMENT
 | `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). Pusula ve Metronom arşiv. |
 | `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (100 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
 | `docs/` | Tüm proje belgeleri (Türkçe). |
-| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router); tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
+| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router; `(auth)`, `(onboarding)`, `(app)` grupları); kimlik `src/auth` (Supabase istemcisi `src/lib/supabase.ts`); Gelgit bileşenleri `src/components/ui`; tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
 | `design/tools/render-app-icons.mjs` | Marka SVG'lerinden `mobile/assets/` simge ve açılış PNG'lerini üretir (Chrome ile). |
 
 ## Komutlar
@@ -42,11 +42,11 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-04): tasarım 100 çift + 3, motor 150, mobil 14, DB 53 geçti / 15 atlandı.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-04, Faz 2.1): tasarım 100 çift + 10, motor 163, mobil 43, DB 64 geçti / 18 atlandı.
 - `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
-- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (56 geçti, 12 HTTP testi atlandı).
-- `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında (68 geçti). Docker Desktop açık olmalı.
-- iOS: `npm run ios -w @tempo/mobile` (geliştirme). Release simülatör derlemesi için önce `cd mobile && npx expo prebuild -p ios`, sonra `ios/` içinde `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install` ve `xcodebuild … -configuration Release -sdk iphonesimulator`. CocoaPods UTF-8 yerel ayarı ister.
+- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (67 geçti, 15 HTTP testi atlandı).
+- `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında, Mailpit dahil (82 geçti). Docker Desktop açık olmalı.
+- iOS: önce yerel yığın (`npx supabase start -x …`, README) ve `npm run env:local -w @tempo/mobile` (`mobile/.env.local`, yalnızca publishable anahtar). Release simülatör derlemesi `mobile/` içinde: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --configuration Release --device 750380C9-EEAF-4286-A320-2C2089ACDAE0 --no-bundler` (yaklaşık 4 dk). CocoaPods UTF-8 yerel ayarı ister. Geliştirme: `npm run ios -w @tempo/mobile`.
 - `npm run preview:build` önizleme verisini motordan üretir; `npm run preview:serve` → http://127.0.0.1:4173/; `npm run preview:screens` kareleri yeniler.
 - Bu makinede `rtk` kabuk kancası vitest çıktısını özetlerken bazen bozar. Ham çıktı gerekirse: `rtk proxy npx vitest run <dosya> --disableConsoleIntercept --silent=false`.
 
@@ -81,10 +81,10 @@ npm run typecheck
 ## Şu anki durum (özet)
 
 - Faz 0 ve Faz 1 tamam. **Gelgit seçildi** (ADR-025); tasarım sistemi, marka kuralları ve açık/koyu token'lar hazır. Yeniden yön seçimi sorulmaz.
-- Denetim A1–A7 yerelde kapandı ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)): gerçek Postgres 16 ✓, yerel Supabase HTTP katmanı ✓ (68 test). Barındırılan projede tekrar onay bekliyor.
+- Denetim A1–A7 yerelde kapandı ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)): gerçek Postgres 16 ✓, yerel Supabase HTTP katmanı ✓ (82 test). Barındırılan projede tekrar onay bekliyor.
 - i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`), çeviri ve kur SQL'i yok.
-- **Faz 2 başladı:** `mobile/` temeli, tema modülü, kalıcı görünüm tercihi ve Türkçe katalog hazır. iOS Simulator'da yerel olarak doğrulandı. Ürün özelliği (onboarding, kimlik doğrulama, ana ekran verisi) henüz yok. Sıradaki işler [PROJECT_STATUS.md](PROJECT_STATUS.md) içinde.
-- **İnceleme noktası (2026-12-04):** kullanıcı Faz 3'ten önce projeyi inceliyor (paket `review/`, ADR-034). Kullanıcı onay vermeden Faz 3'e başlanmaz.
+- **Faz 2.1 tamamlandı (2026-12-04):** gezinme (`(auth)`/`(onboarding)`/`(app)`, `Stack.Protected`), kayıt/giriş/çıkış/kodla parola sıfırlama, Keychain'de oturum, iki adımlı onboarding (motordan dönem önizlemesi), Bugün (finansal rakam yok, dürüst boş durum), Ayarlar; yerel Supabase'e bağlı; iPhone 17 Simulator'da uçtan uca doğrulandı (ADR-035–038). Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde; uygulanmaz.
+- **Kabul noktası:** Faz 2 "tamamlandı" işaretlenmedi (Android, barındırılan Supabase, CI açık). Kullanıcı Faz 2 kabulünü gözden geçirmeden Faz 3'e başlanmaz.
 - Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
 - Simülatör dersleri:
   - `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür).
@@ -92,7 +92,10 @@ npm run typecheck
   - `simctl io screenshot` Masaüstü'ndeki mevcut dosyanın üzerine yazamaz; kareyi scratchpad'e alıp kopyala.
   - Kayıt (`recordVideo`) değişken kare hızlıdır; kırpmadan önce `fps=30` uygula.
   - Makinede iki "iPhone 17" var (iOS 26.1 `750380C9…`, 27.2).
-- Git: uzak depoya **gönderme yapılmaz** (kullanıcı kendisi gönderir). Commit mesajlarına `Co-Authored-By` satırı eklenmez (kullanıcı geçmişten temizledi).
+  - Başlıksız ekranlarda üst güvenli alanı kaydırma alanının dışında tut (`Screen`); yoksa içerik durum çubuğunun altına kayar.
+  - `TextField` gibi sarmalayıcılarda `{...props}` yayılımını hesaplanan prop'lardan önce yaz.
+  - Simülatör `text` eylemi yapıştırmayı reddedebilir: klavye tuşlarına dokun; klavye gizliyse `set_keyboard show`. Otomatik Doldurma'nın güçlü parola katmanı test sırasında alanları örtebilir.
+- Git: uzak depoya **gönderme yapılmaz** (kullanıcı kendisi gönderir), `main`'e birleştirilmez. Commit mesajlarına `Co-Authored-By` satırı eklenmez (kullanıcı geçmişten temizledi). `KURULUM.md` kullanıcının README görsel paketi notudur; içindeki `git push` komutları uygulanmaz.
 
 ## Belge dizini
 

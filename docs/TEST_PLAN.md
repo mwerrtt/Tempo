@@ -8,17 +8,17 @@
 | Paket | Araç | Test | Sonuç |
 |---|---|---|---|
 | `design/tools/check-tokens.mjs` | Node | 100 kontrast çifti (iki tema × 50) + anahtar eşleşmesi | ✅ geçti |
-| `design/tools/*.test.ts` | Vitest 5 | 3 (önizleme verisi, token CSS'i ve mobil tema modülü güncel mi) | ✅ geçti |
-| `packages/financial-engine` | Vitest 5 | 150 (13 dosya) | ✅ geçti |
-| `supabase/tests` (varsayılan) | Vitest 5 + PGlite 0.6 (Postgres 17 WASM) | 53 geçti, 15 atlandı (6 dosya) | ✅ geçti; atlananlar gerçek sunucu ister |
-| `supabase/tests` (`npm run test:db:pg`) | Vitest 5 + `pg` + Docker `postgres:16-alpine` (16.14) | 56 geçti, 12 atlandı (HTTP) | ✅ geçti; 8 ardışık eşzamanlılık koşusu kararlı |
-| `supabase/tests` (`npm run test:db:http`) | Yerel Supabase yığını: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1 | 68 (HTTP 12 dahil) | ✅ geçti (AUDIT A7) |
-| `mobile` | jest-expo 58 + RNTL 14 | 14 (5 dosya): tema, katalog, görünüm tercihi, ana ekran, gezinme | ✅ geçti |
+| `design/tools/*.test.ts` | Vitest 5 | 10 (önizleme verisi, token CSS'i, mobil tema modülü güncelliği; belge tutarlılığı 7: Node sürüm aralığı) | ✅ geçti |
+| `packages/financial-engine` | Vitest 5 | 163 (13 dosya) | ✅ geçti |
+| `supabase/tests` (varsayılan) | Vitest 5 + PGlite 0.6 (Postgres 17 WASM) | 64 geçti, 18 atlandı (8 dosya) | ✅ geçti; atlananlar gerçek sunucu ister |
+| `supabase/tests` (`npm run test:db:pg`) | Vitest 5 + `pg` + Docker `postgres:16-alpine` (16.14) | 67 geçti, 15 atlandı (HTTP) | ✅ geçti |
+| `supabase/tests` (`npm run test:db:http`) | Yerel Supabase yığını: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31 | 82 (HTTP 15 dahil: OTP ile parola sıfırlama, onboarding RPC, zayıf parola) | ✅ geçti (AUDIT A7) |
+| `mobile` | jest-expo 58 + RNTL 14 + `expo-router/testing-library` | 43 (10 dosya): tema, katalog, görünüm tercihi (kayıt hatası dahil), gezinme teması, metin alanı (parola göster/gizle gerilemesi), ekran gövdesi (üst güvenli alan gerilemesi), yapılandırma (secret anahtar reddi), güvenli oturum deposu, kimlik mantığı ve rota korumaları, uçtan uca akışlar (kayıt → onboarding → Bugün, giriş, çıkış, parola sıfırlama, profil hatası, ayarlar) sahte Supabase istemcisiyle | ✅ geçti |
 | Lint | ESLint 9 + eslint-config-expo (`npm run lint`) | mobil; ham renk ve yön bağımlı stil yasağı | ✅ 0 sorun |
 | Tip denetimi | TypeScript 6.0 strict | motor + DB + tasarım araçları + mobil | ✅ |
-| iOS Simulator, yerel uygulama | Expo Release derlemesi, iPhone 17 (iOS 26.1) | ana ekran ve Görünüm; üç tercih × cihaz açık/koyu; iki soğuk açılış ekran kaydı; 61,5 sn altyazılı demo videosu (kapat-aç kalıcılığı dahil) | ✅ `mobile/screenshots/ios/` (8 kare + özet), `review/tempo-demo-ios.mp4` |
+| iOS Simulator, yerel uygulama | Expo Release derlemesi, iPhone 17 (iOS 26.1), yerel Supabase yığını | kayıt (doğrulama dahil) → onboarding → Bugün; Ayarlar (tercih kaydı, görünüm, maaş günü); çıkış; giriş ve parola göster/gizle; yeniden açılışta oturumun geri gelmesi; onboarding yönlendirmesi; açık ve koyu kareler. Parola sıfırlama simülatörde denenmedi | ✅ `mobile/screenshots/ios/` (21 kare + özet); 2 hata bulundu ve regresyon testiyle kapatıldı |
 
-Faz 2 başında eklenen: mobil 14 test, tema modülü güncellik testi (1). Faz 1 tabanı: motor 113, DB 27. Artış: denetim regresyon testleri (AUDIT_2026-12), `series.test.ts` (7), `fx.test.ts` (14), `privileges.test.ts` (6), `concurrency.test.ts` (3, yalnızca gerçek sunucu), `http.test.ts` (12, yalnızca Supabase yığını).
+Faz 2.1'de eklenen: motor 13 (kur zaman damgası 9, ters kayıt kuralları 4), DB 11 (`onboarding.test.ts`, `engine-sql-parity.test.ts`), HTTP 3, mobil 29 (simülatörde bulunan iki hatanın 5 regresyon testi dahil), belge tutarlılığı 7. Faz 2 başında eklenen: mobil 14 test, tema modülü güncellik testi (1). Faz 1 tabanı: motor 113, DB 27. Artış: denetim regresyon testleri (AUDIT_2026-12), `series.test.ts` (7), `fx.test.ts` (14), `privileges.test.ts` (6), `concurrency.test.ts` (3, yalnızca gerçek sunucu), `http.test.ts` (12, yalnızca Supabase yığını).
 
 ## 2. Test seviyeleri
 
@@ -32,11 +32,11 @@ Faz 2 başında eklenen: mobil 14 test, tema modülü güncellik testi (1). Faz 
 | Eşzamanlılık | İki bağlantıdan aynı anda idempotent istek | Postgres 16 (`concurrency.test.ts`) | ✅ |
 | Entegrasyon | Motor ↔ DB (aynı senaryo iki tarafta) | PGlite | ✅ (bakiyeler, grup bakiyeleri) |
 | Gerçek Supabase HTTP | GoTrue kaydı ve girişi, bozuk JWT, PostgREST rol geçişi, grup içi kişisel veri yalıtımı, davetler, hata eşlemesi (PT409 → 409) | Supabase CLI yığını (`http.test.ts`, `npm run test:db:http`) | ✅ yerel yığında; barındırılan proje onay bekliyor |
-| Bileşen | Ekran ve bileşenler, durumlar | jest-expo + RNTL | ✅ temel (14 test); yükleniyor/hata/boş durumları bileşenlerle birlikte Faz 2'de |
-| E2E | Kullanıcı akışları | Maestro | Faz 2 (Xcode 27.2 hazır; Maestro Java 17+ ister) |
-| iOS Simulator | Görsel inceleme, ekran görüntüsü, soğuk açılış kaydı | Xcode 27.2 Simulator (iOS 26.1) | ✅ yerel uygulama (Release); simülatörde 2 hata bulundu ve testle kapatıldı (PROJECT_STATUS) |
+| Bileşen | Ekran ve bileşenler, durumlar, akışlar | jest-expo + RNTL + `expo-router/testing-library` | ✅ 43 test; yükleniyor, hata, boş ve başarı durumları dahil |
+| E2E | Kullanıcı akışları | Maestro | Yok: Maestro Java 17+ ister, makinede Java 11 var. Akışlar jest ile ve simülatörde elle doğrulandı |
+| iOS Simulator | Görsel inceleme, ekran görüntüsü, akış doğrulaması | Xcode 27.2 Simulator (iOS 26.1) | ✅ yerel uygulama (Release); Faz 2 başında 2 (Link stili, durum çubuğu), Faz 2.1'de 2 hata (parola göster/gizle, üst güvenli alan) bulundu ve regresyon testiyle kapatıldı |
 | Tarayıcı önizlemesi | Tema, kontrast, dokunma hedefi, taşma, adsız denetim | Chrome + `window.tempoAudit()` + headless ekran görüntüsü | ✅ 24 kare + 3 dayanıklılık karesi |
-| Android | Uyumluluk | Android Emulator | Faz 2 (Android Studio yok) |
+| Android | Uyumluluk | Android Emulator | Çalıştırılmadı (Android Studio ve JDK 17 yok) |
 | Performans | Açılış, kaydırma, motor süresi | Flashlight, profil | Faz 7 |
 | Çevrimdışı / senkron | Outbox, idempotens, çakışma | Maestro (uçak modu) + birim | Faz 6 |
 | Erişilebilirlik | Etiketler, kontrast, Dynamic Type | RNTL + manuel | Kontrast ✅ (token); önizlemede rol/etiket ✅; gerçek okuyucu Faz 2+ |
@@ -87,10 +87,10 @@ GitHub Actions: `npm ci` → `npm run typecheck` → `npm run lint` → `npm tes
 
 ## 6. Açık test borçları
 
-- Motordaki `LedgerTransaction.voided` alanının sunucuda karşılığı yok (AUDIT A2c). Faz 2'de ya kaldırılacak ya da yalnızca taslaklarla sınırlanacak.
 - HTTP testlerinin barındırılan projede de çalıştırılması (AUDIT A7, ADR-008 onayı). Yerel yığında geçti.
-- Ters yön kur dönüşümünün SQL karşılığı ve motor ↔ SQL eşleşme testi (Faz 3, kur kaydı migration'ıyla).
+- Ters yön kur dönüşümünün SQL karşılığı ve eşleşme testi (Faz 3, kur kaydı migration'ıyla). İleri yön `convert_minor`, `div_round_half_even` ve `allocate_minor` artık motorla tohumlu karşılaştırmalı testte (ADR-038).
 - 320 pt takvim hücresi 38 pt (WCAG 2.5.8 geçer, HIG 44 pt geçmez). Faz 2'de hafta/liste görünümü ve testi.
 - Yerel uygulamada VoiceOver sırası ve %200 yazı boyutu denenmedi (Faz 2, ekranlar çoğaldıkça).
 - Android'de çalıştırılmadı: Android Studio ve JDK 17 yok.
-- Maestro E2E akışı yok (JDK 17 gerekli).
+- Maestro E2E akışı yok (JDK 17 gerekli). Akışlar şimdilik jest + `expo-router/testing-library` ile sahte istemciye karşı ve simülatörde elle doğrulanıyor.
+- Mobil akış testleri gerçek GoTrue'ya değil sahte istemciye karşı; gerçek sunucu davranışı HTTP testleriyle ayrıca doğrulanıyor. Barındırılan Supabase'de hiçbiri denenmedi.

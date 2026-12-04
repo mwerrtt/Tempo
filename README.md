@@ -26,7 +26,7 @@ Tempo is an iOS-first, Turkish-first personal finance and shared expense managem
 Its financial engine connects income, obligations, savings, debts and shared expenses into a single spending plan.
 
 > [!IMPORTANT]
-> Tempo is in early development. The TypeScript financial engine, the database foundation and the mobile app foundation are implemented and tested locally. The iOS app currently has two screens: a home screen and an appearance setting (system, light or dark). Product screens such as onboarding, sign-in, transactions and budgets are not built yet. Live Supabase integration and store releases are also planned, not available. See [project status](PROJECT_STATUS.md) for details.
+> Tempo is in early development. The TypeScript financial engine, the database foundation and the mobile app foundation are implemented and tested locally. The iOS app has sign-up, sign-in, sign-out, password reset by e-mail code, a two-step onboarding (language and region, payday), a Today screen with the engine's pay-cycle calculation, and settings. It has been tested only against a **local** Supabase stack; no hosted backend exists yet. Transactions, budgets and spending amounts are not built yet (Phase 3), and store releases are planned, not available. See [project status](PROJECT_STATUS.md) for details.
 
 ## Features
 
@@ -102,7 +102,7 @@ tempo/
 
 ## Getting started
 
-**Prerequisites:** Git, Node.js 22.12 or later, and npm.
+**Prerequisites:** Git, npm and Node.js 22.13+ (22.x), 24.3+ (24.x) or 26+. Node 23 and 25 are not supported by Expo SDK 58 and React Native 0.88. Tested: Node 24.23.
 
 ```bash
 git clone https://github.com/mwerrtt/Tempo.git
@@ -123,18 +123,18 @@ Local database tests use PGlite (WebAssembly PostgreSQL), so Docker and a runnin
 
 npm 11 may warn that `@parcel/watcher` and `fsevents` have install scripts that were not run. Both ship prebuilt binaries, and the tests and the iOS build pass without those scripts.
 
-For future backend configuration, use `.env.example` as a template. Never commit `.env` or include a Supabase service-role key in a mobile client.
+The mobile app reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`). These values are embedded in the app bundle and are public by design. Never commit `.env` files or put a Supabase secret or service-role key in a mobile client; the app refuses to start with one.
 
 ## Running the mobile demo locally
 
-The iOS app runs on the iOS Simulator with no backend, account or `.env` file. These steps were verified on December 4, 2026 from a clean copy of the source. The first build took about 4 minutes on an Apple M4 Pro.
+The iOS app runs on the iOS Simulator against a **local** Supabase stack in Docker. No hosted backend, paid account or Apple Developer account is needed. These steps were verified on December 4, 2026 on the development machine (Apple M4 Pro).
 
 **Requirements**
 
 - macOS with Xcode and an iOS Simulator runtime (tested: Xcode 27.2, iPhone 17 on iOS 26.1)
-- Node.js 20.19 or later and npm (tested: Node 24.23, npm 11.21)
+- Node.js 22.13+, 24.3+ or 26+ and npm (tested: Node 24.23, npm 11.21)
+- Docker Desktop, running (tested: Docker Engine 29.5)
 - CocoaPods (tested: 1.17). It needs a UTF-8 locale, so the build command sets one.
-- No Apple Developer account is needed for the Simulator.
 
 **1. Install dependencies** (from the repository root):
 
@@ -142,7 +142,25 @@ The iOS app runs on the iOS Simulator with no backend, account or `.env` file. T
 npm ci
 ```
 
-**2. Build and launch a standalone Release build** on the iPhone 17 Simulator:
+**2. Start the local Supabase stack** (Postgres, Auth, REST API, Kong and Mailpit for e-mails). The first start downloads images and can take several minutes:
+
+```bash
+npx supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+```
+
+If the stack was already running before you pulled new migrations, apply them without deleting data:
+
+```bash
+npx supabase migration up --local
+```
+
+**3. Point the app at the local stack.** This writes `mobile/.env.local` with the local API URL and the *publishable* key only (the file is git-ignored; the script refuses to write a secret or service-role key):
+
+```bash
+npm run env:local -w @tempo/mobile
+```
+
+**4. Build and launch a standalone Release build** on the iPhone 17 Simulator:
 
 ```bash
 cd mobile
@@ -152,51 +170,36 @@ cd mobile
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios --configuration Release --device "iPhone 17" --no-bundler
 ```
 
-This generates `mobile/ios/` (`expo prebuild`; the folder is not committed), installs the CocoaPods dependencies, builds with Xcode, installs the app (`dev.local.tempo`) and opens it. A Release build contains its JavaScript bundle, so no Metro server is needed. Expo may print `Waiting on http://localhost:8081` and then continue; the app does not depend on it.
+This generates `mobile/ios/` (`expo prebuild`; not committed), installs the CocoaPods dependencies, builds with Xcode, installs the app (`dev.local.tempo`) and opens it. The configuration from step 3 is embedded at build time, so rebuild after changing it. If you have more than one simulator named "iPhone 17", pass the UDID from `xcrun simctl list devices available` to `--device`.
 
-If you have more than one simulator named "iPhone 17", Expo uses the one that is booted. To choose one explicitly, find its UDID and pass it to `--device` instead of the name:
+**What to try**
 
-```bash
-xcrun simctl list devices available | grep "iPhone 17"
-```
+1. **Hesap oluştur** (sign up) with any synthetic name, an address such as `demo@example.com` and a password of at least 8 characters. Local sign-up does not require e-mail confirmation.
+2. **Onboarding, step 1:** language (Turkish only; other languages are shown as "V2"), region, time zone and currency, suggested from the device.
+3. **Onboarding, step 2:** pick a payday and a weekend rule. The pay-cycle preview is calculated by the financial engine. Tap **Tamamla**.
+4. **Bugün** (Today) shows days until payday and the current cycle. It shows no spending amount: income, wallets and fixed costs arrive in Phase 3, and the screen says so instead of showing invented numbers. The other tabs are visibly disabled.
+5. Open **Ayarlar** (gear icon): change appearance (Sistem, Açık, Koyu), region, time zone, currency or payday. Changes are saved to the local database.
+6. **Çıkış yap** (sign out), then **Giriş yap** (sign in) again.
+7. **Parolamı unuttum** (forgot password): the 6-digit code arrives in Mailpit at http://127.0.0.1:54324. Enter it, set a new password, and you are signed in.
 
-**3. Reopen later without rebuilding:**
+**Reopen later without rebuilding:** `xcrun simctl launch booted dev.local.tempo` (the local stack must be running). **Start over:** `xcrun simctl uninstall booted dev.local.tempo` removes the app, its saved session (Keychain) and appearance setting. **Stop the stack:** `npx supabase stop` (data is kept).
 
-```bash
-xcrun simctl launch booted dev.local.tempo
-```
-
-**4. Optional: return to a first-launch state.** This removes the app and its saved appearance setting; run step 2 again afterwards.
-
-```bash
-xcrun simctl uninstall booted dev.local.tempo
-```
-
-**What to try** (the same steps as the demo video in the review package):
-
-1. Home shows the selected appearance in the **Görünüm** row. Tap it.
-2. Choose **Koyu** (dark) or **Açık** (light). The whole app changes immediately, including the header, back button and status bar.
-3. Choose **Sistem**, then switch the Simulator between light and dark (Features → Toggle Appearance, or `xcrun simctl ui booted appearance dark`). The app follows the device.
-4. With **Açık** or **Koyu** selected, switching the device does not change the app.
-5. Close and reopen the app. Your choice is kept, and the first frame is drawn in the saved theme. The native iOS launch image follows the device for about 50 ms; this is a platform limit.
-
-For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug app that needs the Metro bundler. It was not re-verified for this review.
+For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug app that needs the Metro bundler; it was not re-verified for this release.
 
 ## Testing
 
 Latest local results (December 4, 2026), all run on the development machine:
 
-![150 engine, 68 database and 14 mobile tests; 235 passing in total, local results from December 4, 2026](assets/testing.svg)
+![163 engine, 82 database and 43 mobile tests; 298 passing in total, local results from December 4, 2026](assets/testing.svg)
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 100 contrast pairs and 3/3 design tests · engine 150/150 · mobile 14/14 · database (PGlite) 53 passed, 15 skipped (they need a real server) |
-| `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 56 passed, 12 skipped (HTTP tests) |
-| `npm run test:db:http` (local Supabase stack) | 68/68, including 12 HTTP tests |
+| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 43/43 · database (PGlite) 64 passed, 18 skipped (they need a real server) |
+| `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 67 passed, 15 skipped (HTTP tests) |
+| `npm run test:db:http` (local Supabase stack with Mailpit) | 82/82, including 15 HTTP tests (sign-up, password reset by e-mail code, onboarding RPC) |
 | `npm run typecheck` · `npm run lint` | No errors |
-| `npx expo-doctor` (in `mobile/`) | 20/20 checks passed |
 
-Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. CI and testing against a hosted Supabase project are still pending.
+Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. CI and testing against a hosted Supabase project are still pending; every backend test so far ran against the local stack.
 
 ## Product design
 
@@ -204,7 +207,7 @@ Three visual directions were explored: **Pusula** (compass), **Metronom** (rhyth
 
 See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DESIGN_DIRECTIONS.md) and the standalone [Gelgit preview](design/preview/) (12 screens, `npm run preview:serve`). The preview is a browser mock-up with synthetic data, not the mobile app. iOS Simulator screenshots of the real app are in [`mobile/screenshots/ios/`](mobile/screenshots/ios/).
 
-![Home and appearance screens in light and dark mode on the iOS Simulator](mobile/screenshots/ios/overview.png)
+![Welcome, onboarding, Today and Settings screens in light and dark mode on the iOS Simulator](mobile/screenshots/ios/overview.png)
 
 ## Roadmap
 
@@ -213,7 +216,8 @@ See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DES
 - [x] Three visual design concepts
 - [x] Final design system (Gelgit, light and dark)
 - [x] Mobile application foundation (Expo, theme, persistent appearance setting)
-- [ ] Personal finance screens, authentication and live backend integration
+- [x] Authentication, onboarding and navigation against a local Supabase stack
+- [ ] Personal finance screens and hosted backend integration
 - [ ] Shared expenses, groups and settlement flows
 - [ ] Savings goals, notifications and offline synchronization
 - [ ] Accessibility, security review and device testing
@@ -252,12 +256,12 @@ Tempo, kişisel finans ve ortak harcama yönetimi için geliştirilen, iOS ve T�
 
 Finans motorunda günlük/haftalık harcama alanı, kategori bütçeleri, nakit akışı tahmini, satın alma simülasyonu, birikim hedefleri, borçlar, ortak giderler ve borç sadeleştirme hesapları bulunur.
 
-**Mevcut durum (4 Aralık 2026):** Finans motoru, veritabanı altyapısı ve mobil uygulamanın temeli hazır. iOS uygulamasında şimdilik iki ekran var: ana ekran ve Görünüm ayarı (Sistem, Açık, Koyu; seçim kalıcı). Onboarding, giriş, işlem ve bütçe ekranları henüz yok. Canlı Supabase bağlantısı ve mağaza yayınları da hazır değil. Yerel test sonuçları:
+**Mevcut durum (4 Aralık 2026):** Faz 2.1 tamamlandı; Faz 2 kabul incelemesi bekleniyor. iOS uygulamasında kayıt, giriş, çıkış ve e-posta koduyla parola sıfırlama, iki adımlı onboarding (dil, bölge, saat dilimi, para birimi; maaş günü ve motordan dönem önizlemesi), Bugün ekranı (maaşa kalan gün ve dönem) ve Ayarlar var. Uygulama **yerel** Supabase yığınına bağlı ve iPhone 17 Simulator'da uçtan uca denendi. Harcanabilir tutar ya da bakiye gösterilmez: gelir, cüzdan ve işlemler Faz 3'te gelir. Barındırılan Supabase projesi, Android ve mağaza yayınları henüz yok. Yerel test sonuçları:
 
-- `npm test`: motor 150/150, mobil 14/14, veritabanı (PGlite) 53 geçti, 15 atlandı, tasarım denetimleri geçti;
-- yerel Supabase yığınında veritabanı ve HTTP testleri 68/68.
+- `npm test`: motor 163/163, mobil 43/43, veritabanı (PGlite) 64 geçti, 18 atlandı, tasarım denetimleri geçti;
+- yerel Supabase yığınında veritabanı ve HTTP testleri 82/82.
 
-**Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Node.js 20.19+): depo kökünde `npm ci`, sonra `mobile` klasöründe şu komut:
+**Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Docker Desktop, Node.js 22.13+, 24.3+ ya da 26+): depo kökünde `npm ci`, yerel Supabase yığınını başlatma ve `npm run env:local -w @tempo/mobile`, sonra `mobile` klasöründe şu komut:
 
 ```bash
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios --configuration Release --device "iPhone 17" --no-bundler

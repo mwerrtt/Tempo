@@ -14,7 +14,7 @@
 
 | Araç | Durum | Tempo için anlamı |
 |---|---|---|
-| Node.js | ✅ v24.23.0 | Yeterli (Expo SDK 58 ≥ 20.19 ister) |
+| Node.js | ✅ v24.23.0 | Yeterli. Desteklenen aralık `^22.13.0 || ^24.3.0 || >=26.0.0` (Expo SDK 58, React Native 0.88 ve Vitest 5'in ortak alt sınırı) |
 | npm | ✅ 11.21.3 | Monorepo workspace yöneticisi olarak seçildi (bkz. DECISIONS.md) |
 | bun | 1.3.14 | Kurulu, kullanılmıyor |
 | Git | ✅ 2.55.0 | |
