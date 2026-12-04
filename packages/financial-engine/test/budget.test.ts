@@ -188,7 +188,7 @@ describe('home scenario (used by the prototypes)', () => {
   it('reports category budgets and renders Turkish insights', () => {
     expect(e.categories.find((c) => c.categoryId === 'dining')?.state).toBe('warning');
     expect(e.insights[0]?.code).toBe('pace.above');
-    expect(renderInsightTr(e.insights[0]!, 'TRY')).toBe('Temon biraz hızlandı. Yarından itibaren günlük ₺383,33 ile planında kalırsın.');
+    expect(renderInsightTr(e.insights[0]!, 'TRY')).toBe('Tempon biraz hızlandı. Yarından itibaren günlük ₺383,33 ile planında kalırsın.');
     const dining = e.insights.find((i) => i.code === 'category.warning')!;
     expect(renderInsightTr(dining, 'TRY', { dining: 'Yeme-içme' })).toBe('Yeme-içme: bütçenin %91 kısmı kullanıldı. Kalan: ₺95.');
   });

@@ -16,4 +16,5 @@ export * from './groups';
 export * from './debts';
 export * from './simulator';
 export * from './calendar';
+export * from './series';
 export { renderInsightTr } from './i18n/tr';

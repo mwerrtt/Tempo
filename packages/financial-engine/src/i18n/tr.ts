@@ -17,12 +17,12 @@ const templates: Record<InsightCode, (p: Params) => string> = {
     `Hesaplarındaki para şimdilik günlük ${p.dailyAllowance} harcamaya izin veriyor. Beklenen gelir yattığında bu tutar açılacak.`,
   'pace.below': (p) => `Planının gerisinde harcıyorsun. Bu dönem ${p.flex} esneklik yarattın.`,
   'pace.on_pace': () => 'Harcaman planınla uyumlu. Böyle devam.',
-  'pace.above': (p) => `Temon biraz hızlandı. Yarından itibaren günlük ${p.recoveryDaily} ile planında kalırsın.`,
+  'pace.above': (p) => `Tempon biraz hızlandı. Yarından itibaren günlük ${p.recoveryDaily} ile planında kalırsın.`,
   'pace.at_risk': (p) =>
     `Bu hızla dönem sonunda planı ${p.overshoot} aşabilirsin. Yarından itibaren günlük ${p.recoveryDaily} ile toparlanırsın.`,
   'pace.exceeded': (p) => `Bu dönemin esnek bütçesi ${p.over} aşıldı. Planı birlikte güncelleyelim.`,
   'spending.unplanned_essential': (p) =>
-    `Beklenmedik zorunlu harcamalar (${p.amount}) planından düşüldü ama temonu etkilemedi.`,
+    `Beklenmedik zorunlu harcamalar (${p.amount}) planından düşüldü ama temponu etkilemedi.`,
   'category.warning': (p) => `${p.categoryName}: bütçenin %${p.percent} kısmı kullanıldı. Kalan: ${p.remaining}.`,
   'category.exceeded': (p) => `${p.categoryName}: bütçe ${p.over} aşıldı.`,
 };
