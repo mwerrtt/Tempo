@@ -7,10 +7,11 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm run test --workspaces --if-present && npm run test:db",
+    "test": "npm run test:design && npm run test --workspaces --if-present && npm run test:db",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json",
     "test:engine": "npm run test -w @tempo/financial-engine",
-    "test:db": "vitest run --config supabase/vitest.config.mts"
+    "test:db": "vitest run --config supabase/vitest.config.mts",
+    "test:design": "node design/tools/check-tokens.mjs"
   },
   "engines": {
     "node": ">=22.12"
