@@ -19,8 +19,18 @@ export function readAppearancePreference(): AppearancePreference {
   }
 }
 
-export function writeAppearancePreference(preference: AppearancePreference): void {
-  Storage.setItemSync(APPEARANCE_KEY, preference);
+/**
+ * Tercihi kalıcı yazar. Depolama hatası (dolu disk, bozuk veritabanı) uygulamayı
+ * çökertmez: `false` döner, çağıran tercihi bellekte uygular ve kullanıcıya
+ * kaydedilemediğini söyler (Faz 2 inceleme bulgusu).
+ */
+export function writeAppearancePreference(preference: AppearancePreference): boolean {
+  try {
+    Storage.setItemSync(APPEARANCE_KEY, preference);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

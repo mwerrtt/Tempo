@@ -26,6 +26,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Yerel geliştirme kimliği; mağaza kimliği Apple hesabı açılınca belirlenir (Faz 7).
     bundleIdentifier: 'dev.local.tempo',
     supportsTablet: false,
+    infoPlist: {
+      // Yerel Supabase (http://127.0.0.1:54321) yalnızca geliştirmede; uzak sunucu HTTPS olmak zorunda.
+      NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true },
+    },
   },
   android: {
     package: 'dev.local.tempo',
@@ -50,6 +54,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-font',
     'expo-sqlite',
+    // Oturum belirteçleri Keychain/Keystore'da tutulur (ADR-037).
+    'expo-secure-store',
+    // Bölge, saat dilimi ve para birimi önerisi cihaz ayarından okunur.
+    'expo-localization',
   ],
   experiments: { typedRoutes: true },
 });

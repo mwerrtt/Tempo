@@ -1,0 +1,126 @@
+import type { ReactElement } from 'react';
+import { I18nManager } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+/**
+ * Gelgit simge seti. Yollar tasarım önizlemesindeki (`design/preview/app.js`)
+ * 24×24 çizgi simgelerle aynıdır; renk her zaman çağıran bileşenden (token) gelir.
+ */
+const ICONS = {
+  back: <Path d="M15 5l-7 7 7 7" />,
+  close: <Path d="M6 6l12 12M18 6L6 18" />,
+  gear: (
+    <>
+      <Circle cx={12} cy={12} r={3} />
+      <Path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3" />
+    </>
+  ),
+  today: (
+    <>
+      <Path d="M3 15c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1" />
+      <Circle cx={16} cy={7} r={3} />
+    </>
+  ),
+  chart: <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  group: (
+    <>
+      <Circle cx={9} cy={8} r={3.5} />
+      <Path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+      <Path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.9.8 3.1 2.5 3.5 5.2" />
+    </>
+  ),
+  goal: (
+    <>
+      <Path d="M6 3h12l-1.5 17a2 2 0 01-2 1.8h-5a2 2 0 01-2-1.8z" />
+      <Path d="M6.8 12c2-1 3.3-1 5.2 0s3.2 1 5.2 0" />
+    </>
+  ),
+  plus: <Path d="M12 5v14M5 12h14" />,
+  info: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 11v6M12 7.5v.5" />
+    </>
+  ),
+  alert: (
+    <>
+      <Path d="M12 3l9.5 17h-19z" />
+      <Path d="M12 10v4.5M12 17.5v.5" />
+    </>
+  ),
+  check: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M8 12.5l2.8 2.8L16.5 9.5" />
+    </>
+  ),
+  tick: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
+  clock: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M12 7v5l3 2" />
+    </>
+  ),
+  wallet: (
+    <>
+      <Rect x={3} y={6} width={18} height={13} rx={3} />
+      <Path d="M16 12.5h2M3 9h18" />
+    </>
+  ),
+  globe: (
+    <>
+      <Circle cx={12} cy={12} r={9} />
+      <Path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" />
+    </>
+  ),
+  eye: (
+    <>
+      <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <Circle cx={12} cy={12} r={3} />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <Path d="M4 4l16 16" />
+      <Path d="M9.9 5.8A10 10 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.6 3.4M6.6 7.2C4 9 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1" />
+    </>
+  ),
+  mail: (
+    <>
+      <Rect x={3} y={5.5} width={18} height={13} rx={2.5} />
+      <Path d="M4 7.5l8 6 8-6" />
+    </>
+  ),
+  logout: <Path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4M10 16l-4-4 4-4M6 12h10" />,
+} satisfies Record<string, ReactElement>;
+
+export type IconName = keyof typeof ICONS;
+
+/** Yön bildiren simgeler sağdan sola yerleşimde aynalanır (DESIGN_SYSTEM §11). */
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout']);
+
+interface Props {
+  name: IconName;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+}
+
+export function Icon({ name, color, size = 20, strokeWidth = 2 }: Props) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={false}
+      style={I18nManager.isRTL && DIRECTIONAL.has(name) ? { transform: [{ scaleX: -1 }] } : undefined}
+    >
+      {ICONS[name]}
+    </Svg>
+  );
+}

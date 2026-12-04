@@ -3,15 +3,21 @@ import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold } from '@expo-goog
 import { useFonts, type FontSource } from 'expo-font';
 import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { applyNativeAppearance, readAppearancePreference } from '../appearance/storage';
+import { AuthProvider, useAuth } from '../auth/AuthProvider';
+import { Button } from '../components/ui/Button';
+import { ErrorView } from '../components/ui/States';
+import { supabaseConfig } from '../config';
 import { t } from '../i18n';
+import { supabase } from '../lib/supabase';
+import { isBootstrapping, routeGroup } from '../navigation/routeGroup';
 import { navigationTheme, stackScreenOptions } from '../theme/navigation';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
 import type { fontFaces } from '../theme/tokens.generated';
 
-// Açılış ekranı yazı yüzleri yüklenene kadar kalır; ilk kare doğru yazı ve temayla çizilir.
+// Açılış ekranı yazı yüzleri ve ilk oturum denetimi bitene kadar kalır.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Tercih, bileşen ağacı çizilmeden önce eşzamanlı okunur (ADR-026: yanıp sönme yok).
@@ -27,32 +33,106 @@ const FONT_SOURCES: Record<(typeof fontFaces)[number], FontSource> = {
   Onest_600SemiBold,
 };
 
+const hideSplash = () => SplashScreen.hideAsync().catch(() => {});
+
 export default function RootLayout() {
   const [loaded, error] = useFonts(FONT_SOURCES);
-
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
-
+  // Yazı yüzü yüklenemezse sistem yazısıyla devam edilir; uygulama kilitlenmez.
   if (!loaded && !error) return null;
   return (
     <ThemeProvider initialPreference={initialPreference}>
-      <Navigation />
+      {supabase ? (
+        <AuthProvider client={supabase}>
+          <Navigation />
+        </AuthProvider>
+      ) : (
+        <ConfigError />
+      )}
     </ThemeProvider>
   );
 }
 
+/**
+ * Korumalı rota grupları (ADR-037). Korumalar yalnızca `routeGroup` sonucuna
+ * bakar; koruması kalkan grubun ekranları yığından çıkar ve kullanıcı açık
+ * olan grubun ilk ekranına yönlendirilir.
+ */
 function Navigation() {
   const theme = useTheme();
+  const auth = useAuth();
   const navTheme = useMemo(() => navigationTheme(theme), [theme]);
-  const screenOptions = useMemo(() => stackScreenOptions(theme), [theme]);
+  const screenOptions = useMemo(() => ({ ...stackScreenOptions(theme), headerShown: false }), [theme]);
+  const group = routeGroup({
+    status: auth.status,
+    profileState: auth.profileState,
+    onboarded: Boolean(auth.account?.profile.onboardedAt),
+    recoveryPending: auth.recoveryPending,
+  });
+  // Açılışta bir kez: oturum ve profil hazır olana dek yerel açılış ekranı görünür kalır.
+  // Sonraki girişlerde profil yüklenirken giriş ekranı (düğme yükleniyor) görünür kalır.
+  const [booted, setBooted] = useState(false);
+  if (!booted && !isBootstrapping(auth)) setBooted(true);
+  useEffect(() => {
+    if (booted) hideSplash();
+  }, [booted]);
+
+  if (!booted || group === 'splash') return null;
+  if (group === 'profileError') return <ProfileError />;
 
   return (
     <NavigationThemeProvider value={navTheme}>
       <Stack screenOptions={screenOptions}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="settings/appearance" options={{ title: t('settings.appearance.title') }} />
+        <Stack.Protected guard={group === 'app'}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={group === 'onboarding'}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={group === 'auth'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
       </Stack>
     </NavigationThemeProvider>
+  );
+}
+
+function ProfileError() {
+  const { reloadAccount, signOut } = useAuth();
+  const [busy, setBusy] = useState<'retry' | 'signOut' | null>(null);
+  const act = (kind: 'retry' | 'signOut', fn: () => Promise<void>) => async () => {
+    setBusy(kind);
+    try {
+      await fn();
+    } catch {
+      // Çıkış da başarısızsa ekran kalır; kullanıcı yeniden deneyebilir.
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <ErrorView title={t('profileError.title')} body={t('profileError.body')} testID="profile-error">
+      <Button label={t('common.retry')} onPress={act('retry', reloadAccount)} loading={busy === 'retry'} testID="profile-retry" />
+      <Button
+        label={t('settings.signOut')}
+        variant="secondary"
+        onPress={act('signOut', signOut)}
+        loading={busy === 'signOut'}
+        testID="profile-sign-out"
+      />
+    </ErrorView>
+  );
+}
+
+function ConfigError() {
+  useEffect(() => {
+    hideSplash();
+  }, []);
+  const secret = !supabaseConfig.ok && supabaseConfig.reason === 'secret';
+  return (
+    <ErrorView
+      title={t(secret ? 'config.secret.title' : 'config.missing.title')}
+      body={t(secret ? 'config.secret.body' : 'config.missing.body')}
+      testID="config-error"
+    />
   );
 }

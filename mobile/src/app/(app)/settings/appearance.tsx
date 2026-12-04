@@ -1,11 +1,12 @@
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppearanceOption } from '../../components/AppearanceOption';
-import { ThemedText } from '../../components/ThemedText';
-import { t } from '../../i18n';
-import { useAppearancePreference, useTheme } from '../../theme/ThemeProvider';
-import { APPEARANCE_PREFERENCES } from '../../theme/theme';
+import { AppearanceOption } from '../../../components/AppearanceOption';
+import { ThemedText } from '../../../components/ThemedText';
+import { Banner } from '../../../components/ui/Banner';
+import { t } from '../../../i18n';
+import { useAppearancePreference, useAppearanceSaveFailed, useTheme } from '../../../theme/ThemeProvider';
+import { APPEARANCE_PREFERENCES } from '../../../theme/theme';
 
 /** Ayarlar › Görünüm: system | light | dark radyo grubu, her seçenek önizlemeli (DESIGN_SYSTEM §2). */
 export default function AppearanceScreen() {
@@ -13,6 +14,7 @@ export default function AppearanceScreen() {
   const { color, space, radius, borderWidth } = theme;
   const insets = useSafeAreaInsets();
   const [preference, setPreference] = useAppearancePreference();
+  const saveFailed = useAppearanceSaveFailed();
 
   return (
     <ScrollView
@@ -46,6 +48,7 @@ export default function AppearanceScreen() {
           />
         ))}
       </View>
+      {saveFailed ? <Banner tone="warn" message={t('settings.appearance.saveFailed')} testID="appearance-save-failed" /> : null}
       <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
         {t('settings.appearance.note')}
       </ThemedText>

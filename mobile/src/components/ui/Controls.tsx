@@ -1,0 +1,204 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { t } from '../../i18n';
+import { useTheme } from '../../theme/ThemeProvider';
+import { Icon, type IconName } from '../Icon';
+import { ThemedText } from '../ThemedText';
+
+/**
+ * Doluluk çubuğu (önizleme `.bar.lagoon`): ilerleme ve dönem günü için.
+ * `onHero` koyu kahraman kartının üstünde okunur kalan ton çiftini kullanır.
+ */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  onHero = false,
+  testID,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  onHero?: boolean;
+  testID?: string;
+}) {
+  const { color, radius } = useTheme();
+  const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max, now: value }}
+      style={{ height: 8, borderRadius: radius.pill, overflow: 'hidden' }}
+    >
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: onHero ? color.text.onHeroMuted : color.chart.barTrack, opacity: onHero ? 0.28 : 1 },
+        ]}
+      />
+      <View
+        style={{
+          width: `${ratio * 100}%`,
+          height: '100%',
+          borderRadius: radius.pill,
+          backgroundColor: onHero ? color.chart.flow : color.chart.goalWater,
+        }}
+      />
+    </View>
+  );
+}
+
+/** Yuvarlak simge düğmesi (önizleme `.icon-btn`): 44 pt, ince çerçeve. */
+export function IconButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+  const { color, radius, borderWidth, minTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.center,
+        {
+          width: minTarget.ios,
+          height: minTarget.ios,
+          borderRadius: radius.pill,
+          borderWidth: borderWidth.hairline,
+          borderColor: color.border.divider,
+          backgroundColor: pressed ? color.bg.surfaceMuted : color.bg.surface,
+        },
+      ]}
+    >
+      <Icon name={icon} color={color.text.primary} />
+    </Pressable>
+  );
+}
+
+/** Henüz yapılmamış seçenekler için aşama rozeti (önizleme `.proto`): "V2", "Faz 3". */
+export function PhaseBadge({ phase }: { phase: 'V2' | number }) {
+  const { color, space, borderWidth } = useTheme();
+  return (
+    <View
+      style={{
+        borderWidth: borderWidth.hairline,
+        borderStyle: 'dashed',
+        borderColor: color.border.control,
+        borderRadius: 6,
+        paddingHorizontal: space[2],
+      }}
+    >
+      <ThemedText variant="caption" tone="secondary">
+        {phase === 'V2' ? t('phase.v2') : t('phase.n', { n: phase })}
+      </ThemedText>
+    </View>
+  );
+}
+
+interface RadioRowProps {
+  label: string;
+  detail?: string;
+  selected: boolean;
+  onSelect: () => void;
+  divider?: boolean;
+  disabled?: boolean;
+  testID?: string;
+}
+
+/** Radyo grubundaki tek satır; grup kapsayıcısı `accessibilityRole="radiogroup"` taşır. */
+export function RadioRow({ label, detail, selected, onSelect, divider = false, disabled = false, testID }: RadioRowProps) {
+  const { color, space, borderWidth } = useTheme();
+  return (
+    <Pressable
+      onPress={onSelect}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={label}
+      accessibilityHint={detail}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          minHeight: 56,
+          gap: space[4],
+          paddingVertical: space[3],
+          paddingHorizontal: space[5],
+          backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent',
+        },
+        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
+      ]}
+    >
+      <View
+        style={[
+          styles.radio,
+          {
+            borderWidth: borderWidth.selected,
+            borderColor: selected ? color.bg.selected : color.border.control,
+            backgroundColor: selected ? color.bg.selected : 'transparent',
+          },
+        ]}
+      >
+        {selected && <View style={[styles.dot, { backgroundColor: color.text.onSelected }]} />}
+      </View>
+      <View style={styles.grow}>
+        <ThemedText variant="body" tone={disabled ? 'disabled' : 'primary'}>
+          {label}
+        </ThemedText>
+        {detail ? (
+          <ThemedText variant="caption" tone="secondary">
+            {detail}
+          </ThemedText>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Ayın günleri (1–31) için seçim ızgarası (önizleme onboarding `.ob-days`). */
+export function DayPicker({ value, onChange, label }: { value: number | null; onChange: (day: number) => void; label: string }) {
+  const { color, space, radius, minTarget } = useTheme();
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.grid, { gap: space[2] }]}>
+      {days.map((day) => {
+        const selected = value === day;
+        return (
+          <Pressable
+            key={day}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={t('onboarding.cycle.dayLabel', { day })}
+            onPress={() => onChange(day)}
+            testID={`payday-${day}`}
+            style={({ pressed }) => [
+              styles.center,
+              {
+                width: `${100 / 7 - 2}%`,
+                minHeight: minTarget.ios,
+                borderRadius: radius.chip,
+                backgroundColor: selected ? color.bg.selected : pressed ? color.border.divider : color.bg.surfaceMuted,
+              },
+            ]}
+          >
+            <ThemedText variant="label" style={{ color: selected ? color.text.onSelected : color.text.primary, fontVariant: ['tabular-nums'] }}>
+              {day}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flex: 1, gap: 2 },
+  radio: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
+});
+

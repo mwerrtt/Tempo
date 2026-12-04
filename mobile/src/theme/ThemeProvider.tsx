@@ -9,6 +9,8 @@ interface ThemeContextValue {
   theme: Theme;
   preference: AppearancePreference;
   setPreference: (preference: AppearancePreference) => void;
+  /** Son seçim cihaza yazılamadıysa `true`; seçim yine de bu oturumda geçerlidir. */
+  saveFailed: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -21,6 +23,7 @@ interface Props {
 
 export function ThemeProvider({ initialPreference, children }: Props) {
   const [preference, setPreferenceState] = useState(initialPreference);
+  const [saveFailed, setSaveFailed] = useState(false);
   // Geçersiz kılma yoksa cihazın şeması; açık/koyu seçiliyken resolveScheme onu yok sayar.
   const system = useColorScheme();
   const theme = themes[resolveScheme(preference, system)];
@@ -31,12 +34,16 @@ export function ThemeProvider({ initialPreference, children }: Props) {
   }, [theme]);
 
   const setPreference = useCallback((next: AppearancePreference) => {
-    writeAppearancePreference(next);
+    // Önce görünüm değişir; kalıcı yazma başarısız olsa da kullanıcı seçimini görür.
     applyNativeAppearance(next);
     setPreferenceState(next);
+    setSaveFailed(!writeAppearancePreference(next));
   }, []);
 
-  const value = useMemo(() => ({ theme, preference, setPreference }), [theme, preference, setPreference]);
+  const value = useMemo(
+    () => ({ theme, preference, setPreference, saveFailed }),
+    [theme, preference, setPreference, saveFailed],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
@@ -53,3 +60,6 @@ export function useAppearancePreference(): [AppearancePreference, (preference: A
   const { preference, setPreference } = useThemeContext();
   return [preference, setPreference];
 }
+
+/** Son görünüm seçimi cihaza kaydedilemediyse `true`. */
+export const useAppearanceSaveFailed = (): boolean => useThemeContext().saveFailed;

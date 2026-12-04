@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { Appearance, StyleSheet, useColorScheme } from 'react-native';
 
-import { APPEARANCE_KEY, readAppearancePreference } from '../appearance/storage';
-import AppearanceScreen from '../app/settings/appearance';
+import { APPEARANCE_KEY, readAppearancePreference, writeAppearancePreference } from '../appearance/storage';
+import AppearanceScreen from '../app/(app)/settings/appearance';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { themes, type AppearancePreference } from '../theme/theme';
 
@@ -87,5 +87,35 @@ describe('görünüm tercihi', () => {
 
     await fireEvent.press(screen.getByTestId('appearance-light'));
     expect(canvasOf()).toBe(themes.light.color.bg.canvas);
+  });
+
+  // Faz 2 inceleme bulgusu: depolama hatası uygulamayı çökertmemeli.
+  it('kalıcı yazma başarısız olursa çökmez: tema bu oturumda değişir ve kullanıcı uyarılır', async () => {
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+    await renderScreen('light');
+    expect(screen.queryByTestId('appearance-save-failed')).toBeNull();
+
+    storage.setItemSync.mockImplementationOnce(() => {
+      throw new Error('SQLITE_FULL');
+    });
+    await fireEvent.press(screen.getByTestId('appearance-dark'));
+    expect(setColorScheme).toHaveBeenLastCalledWith('dark');
+    expect(checked('dark')).toBe(true);
+    expect(canvasOf()).toBe(themes.dark.color.bg.canvas);
+    expect(screen.getByTestId('appearance-save-failed')).toBeTruthy();
+    expect(screen.getByText(/kaydedilemedi/)).toBeTruthy();
+
+    // Sonraki başarılı kayıt uyarıyı kaldırır.
+    await fireEvent.press(screen.getByTestId('appearance-system'));
+    expect(storage.setItemSync).toHaveBeenLastCalledWith(APPEARANCE_KEY, 'system');
+    expect(screen.queryByTestId('appearance-save-failed')).toBeNull();
+  });
+
+  it('writeAppearancePreference hata fırlatmaz, başarıyı döndürür', () => {
+    expect(writeAppearancePreference('dark')).toBe(true);
+    storage.setItemSync.mockImplementationOnce(() => {
+      throw new Error('disk I/O error');
+    });
+    expect(writeAppearancePreference('light')).toBe(false);
   });
 });
