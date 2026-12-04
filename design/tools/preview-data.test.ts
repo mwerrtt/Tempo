@@ -10,10 +10,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, allocate, buildCalendar, convert, createInstallmentPlan, cycleFor, cycleSeries, debtTotals, evaluateCycle,
+  addDays, allocate, buildCalendar, createInstallmentPlan, cycleFor, cycleSeries, debtTotals, evaluateCycle,
   evaluateGoals, formatMinor, groupBalances, groupBudgetStatus, mulDiv, normalizeExpense, pairwiseDebts, renderInsightTr,
-  simplifyDebts, simulatePurchase, sumMinor, summarizeDebt,
-  type CurrencyCode, type CycleInput, type Debt, type FormatOptions, type Minor,
+  simplifyDebts, simulatePurchase, subtotalsByCurrency, sumMinor, summarizeDebt, valueHoldings,
+  type CurrencyCode, type CycleInput, type Debt, type FormatOptions, type Minor, type RateSnapshot,
 } from '../../packages/financial-engine/src';
 import {
   homeScenario, prototypeGoals, prototypePlannedItems, tripExpenses, tripMembers,
@@ -117,12 +117,17 @@ function buildPreviewData() {
   ] as const;
   const spendable = sumMinor(wallets.filter((w) => w.spendable).map((w) => w.balance));
   expect(spendable).toBe(input.spendableCash);
-  const byCurrency = new Map<CurrencyCode, Minor>();
-  for (const w of wallets) byCurrency.set(w.currency, sumMinor([byCurrency.get(w.currency) ?? 0, w.balance]));
+  const holdings = wallets.map((w) => ({ amount: w.balance, currency: w.currency }));
+  const byCurrency = new Map<CurrencyCode, Minor>(subtotalsByCurrency(holdings).map((h) => [h.currency, h.amount]));
   // Synthetic manual rate snapshot: illustrates the FX rules, not a market quote.
-  const rate = { base: 'USD', quote: 'TRY', rate: '42.5', source: 'manual', asOf: '2026-12-03', synthetic: true };
-  const usdInTry = convert(byCurrency.get('USD')!, 'USD', 'TRY', rate.rate);
-  const indicativeTotal = sumMinor([byCurrency.get('TRY')!, usdInTry]);
+  const usdTry: RateSnapshot = { base: 'USD', quote: 'TRY', rate: '42.5', observedAt: '2026-12-03T09:00Z', source: 'manual' };
+  const valuation = valueHoldings(holdings, 'TRY', [usdTry], '2026-12-03T12:00Z', { maxAgeMinutes: 24 * 60 });
+  expect(valuation.missing).toEqual([]);
+  expect(valuation.stale).toEqual([]);
+  const usdInTry = valuation.lines.find((l) => l.currency === 'USD')!.converted!;
+  const indicativeTotal = valuation.total!;
+  expect(indicativeTotal).toBe(14_799_000);
+  const rate = { base: usdTry.base, quote: usdTry.quote, rate: usdTry.rate, source: usdTry.source, asOf: '2026-12-03', synthetic: true };
   const goalsInput = prototypeGoals();
   expect(sumMinor(goalsInput.map((g) => g.saved))).toBe(wallets[2].balance);
 

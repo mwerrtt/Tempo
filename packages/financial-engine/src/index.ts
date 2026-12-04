@@ -1,6 +1,7 @@
 export * from './errors';
 export * from './currency';
 export * from './money';
+export * from './fx';
 export * from './date';
 export * from './recurrence';
 export * from './cycle';
