@@ -1,10 +1,6 @@
 <div align="center">
 
-# tempo.
-
-### Find your financial rhythm.
-
-**Know what you can spend, before you spend it.**
+<img src="assets/banner.svg" width="100%" alt="Tempo — Find your financial rhythm. Know what you can spend, before you spend it." />
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
@@ -34,6 +30,8 @@ Its financial engine connects income, obligations, savings, debts and shared exp
 ## Features
 
 The following capabilities exist in the financial engine; their mobile interfaces are planned.
+
+![Six core financial engine capabilities](assets/features.svg)
 
 | Capability | Description |
 | --- | --- |
@@ -121,6 +119,8 @@ For future backend configuration, use `.env.example` as a template. Never commit
 ## Testing
 
 Latest documented results (December 4, 2026):
+
+![113 engine tests and 27 database tests; 140 passing in total, as reported on December 4, 2026](assets/testing.svg)
 
 | Suite | Result |
 | --- | ---: |
