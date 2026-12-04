@@ -153,6 +153,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
       }
       if (table === 'currencies') return ok(state.currencies.map((code) => ({ code })));
       const result = finance.table(table, op, values, filters);
+      if (result && mode !== 'many' && Array.isArray(result.data)) return ok(result.data[0] ?? null);
       if (result) return result;
       return fail(pgError('42P01'));
     };

@@ -382,6 +382,19 @@ export async function fetchAllInRange(client: SupabaseClient, from: LocalDate, t
   throw new Error('dönem çok fazla kayıt içeriyor');
 }
 
+/**
+ * Tek kayıt (ayrıntı ve düzenleme). Önce RLS altındaki başlıktan tarihi okur
+ * (tutar içermez), sonra o günün kayıtlarını metin tutarlı RPC ile getirir.
+ */
+export async function fetchTransaction(client: SupabaseClient, id: string): Promise<LedgerRow | null> {
+  const head = await client.from('transactions').select('occurred_on').eq('id', id).maybeSingle();
+  if (head.error) throw head.error;
+  const on = s((head.data as Row | null)?.occurred_on);
+  if (!on) return null;
+  const rows = await fetchAllInRange(client, on, on);
+  return rows.find((r) => r.id === id) ?? null;
+}
+
 export interface CategoryTotal {
   categoryId: string;
   currency: CurrencyCode;

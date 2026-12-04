@@ -34,6 +34,11 @@ export default function AppLayout() {
         <Stack.Screen name="plans/index" options={{ title: t('plans.title') }} />
         <Stack.Screen name="plans/income" options={{ title: t('plan.form.newIncome') }} />
         <Stack.Screen name="plans/commitment" options={{ title: t('plan.form.newCommitment') }} />
+        <Stack.Screen name="add" options={{ title: t('add.title'), presentation: 'modal' }} />
+        <Stack.Screen name="history" options={{ title: t('history.title') }} />
+        <Stack.Screen name="transaction/[id]" options={{ title: t('tx.title') }} />
+        <Stack.Screen name="categories/index" options={{ title: t('categories.title') }} />
+        <Stack.Screen name="categories/edit" options={{ title: t('categories.edit') }} />
       </Stack>
     </FinanceProvider>
   );

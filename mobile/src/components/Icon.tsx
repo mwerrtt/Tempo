@@ -128,12 +128,13 @@ const ICONS = {
   share: <Path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12" />,
   edit: <Path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   trash: <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  backspace: <Path d="M9 5h11a1 1 0 011 1v12a1 1 0 01-1 1H9l-6-7zM12 9l6 6M18 9l-6 6" />,
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof ICONS;
 
 /** Yön bildiren simgeler sağdan sola yerleşimde aynalanır (DESIGN_SYSTEM §11). */
-const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout', 'transfer']);
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout', 'transfer', 'backspace']);
 
 interface Props {
   name: IconName;

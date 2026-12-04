@@ -44,3 +44,22 @@ export function money(amount: Minor, currency: CurrencyCode, options: Parameters
 /** Para biriminin ondalık basamağı yoksa (JPY) klavye ondalık tuşu göstermez. */
 export const keyboardFor = (currency: CurrencyCode): 'number-pad' | 'decimal-pad' =>
   minorDigits(currency) === 0 ? 'number-pad' : 'decimal-pad';
+
+/**
+ * Elle girilen kur: "36,50" ya da "36.50" → "36.50". Pozitif, en çok 12 tam ve
+ * 12 ondalık basamak (SQL numeric(24,12) ile aynı sınır). Geçersizse `null`.
+ */
+export function parseRate(text: string): string | null {
+  let v = text.trim().replace(/\s/g, '');
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  if (!/^\d{1,12}(\.\d{1,12})?$/.test(v)) return null;
+  if (!/[1-9]/.test(v)) return null;
+  return v.replace(/^0+(?=\d)/, '');
+}
+
+/** Saklanan kuru Türkçe girişe çevirir: "36.500000000000" → "36,5". */
+export function rateInputText(rate: string): string {
+  const [int, frac = ''] = rate.split('.');
+  const trimmed = frac.replace(/0+$/, '');
+  return trimmed ? `${int},${trimmed}` : (int ?? '');
+}
