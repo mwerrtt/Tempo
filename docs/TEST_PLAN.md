@@ -16,7 +16,7 @@
 | `mobile` | jest-expo 58 + RNTL 14 | 14 (5 dosya): tema, katalog, görünüm tercihi, ana ekran, gezinme | ✅ geçti |
 | Lint | ESLint 9 + eslint-config-expo (`npm run lint`) | mobil; ham renk ve yön bağımlı stil yasağı | ✅ 0 sorun |
 | Tip denetimi | TypeScript 6.0 strict | motor + DB + tasarım araçları + mobil | ✅ |
-| iOS Simulator, yerel uygulama | Expo Release derlemesi, iPhone 17 (iOS 26.1) | ana ekran ve Görünüm; üç tercih × cihaz açık/koyu; iki soğuk açılış ekran kaydı | ✅ `mobile/screenshots/ios/` (8 kare) |
+| iOS Simulator, yerel uygulama | Expo Release derlemesi, iPhone 17 (iOS 26.1) | ana ekran ve Görünüm; üç tercih × cihaz açık/koyu; iki soğuk açılış ekran kaydı; 61,5 sn altyazılı demo videosu (kapat-aç kalıcılığı dahil) | ✅ `mobile/screenshots/ios/` (8 kare + özet), `review/tempo-demo-ios.mp4` |
 
 Faz 2 başında eklenen: mobil 14 test, tema modülü güncellik testi (1). Faz 1 tabanı: motor 113, DB 27. Artış: denetim regresyon testleri (AUDIT_2026-12), `series.test.ts` (7), `fx.test.ts` (14), `privileges.test.ts` (6), `concurrency.test.ts` (3, yalnızca gerçek sunucu), `http.test.ts` (12, yalnızca Supabase yığını).
 

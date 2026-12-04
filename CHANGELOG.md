@@ -4,6 +4,32 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### İnceleme hazırlığı (2026-12-04)
+
+Kod ve ürün davranışı değişmedi; Faz 3 başlamadı. Bu bölüm kullanıcının kapsamlı incelemesi için hazırlanan paketi kaydeder.
+
+Test sonuçları (hepsi yeniden çalıştırıldı):
+- `npm test`: tasarım 100 kontrast çifti + 3/3 · motor 150/150 · mobil 14/14 · DB (PGlite) 53 geçti, 15 atlandı.
+- `npm run test:db:pg`: 56 geçti, 12 atlandı. `npm run test:db:http`: 68/68.
+- `npm run typecheck`, `npm run lint`: çıkış 0. `expo-doctor` 20/20.
+
+#### Eklendi
+- `mobile/screenshots/ios/`: ekran kareleri yenilendi. İki ekran, Sistem modunda cihaz açık ve koyu iken çekildi; ayrıca sabit Açık ve Koyu modları cihazın tersi temadayken. Toplam 8 kare, `overview.png` özeti ve iki soğuk açılış dizisi.
+- Demo videosu `review/tempo-demo-ios.mp4`: 61,5 sn, Türkçe altyazılı 10 adım; uygulamadaki tüm işlevleri gösterir.
+- İnceleme ZIP'i `review/tempo-review-2026-12-04.zip`: kaynak, belgeler ve video. Bağımlılıklar, üretilmiş native klasörler, önbellekler ve gizli dosyalar hariç; temiz kopyada doğrulandı (ADR-034).
+- README: "Running the mobile demo locally" bölümü ve güncel test sonuçları.
+
+#### Değişti
+- `README.md` ve `assets/testing.svg` güncel test sayılarını ve mobil temelin durumunu gösteriyor. Eski sayılar 113/27/140 idi.
+- `PROJECT_STATUS.md` inceleme özetiyle yeniden düzenlendi: kesin sonuçlar, çalışan özellikler, sınırlamalar, kalan sorunlar, gizli bilgi denetimi.
+- `.gitignore`: `review/` eklendi.
+
+#### Kaldırıldı
+- `appearance-system-device-light.png` ve `appearance-system-device-dark.png`. Yerlerini `appearance-light.png` ve `appearance-dark.png` aldı.
+
+#### Doğrulandı
+- Gizli bilgi taraması: izlenen dosyalar, 30 commit'in tüm farkları ve izlenmeyen dosyalar. Anahtar, token ya da `.env` bulunmadı.
+
 ### Faz 2 başlangıcı — Supabase HTTP doğrulaması ve mobil temel (2026-12-04)
 
 Son durum:
@@ -30,7 +56,7 @@ Son durum:
   - jest-expo + RNTL: 14 test.
 - `design/tools/render-app-icons.mjs`: marka SVG'lerinden simge, açılış ve Android uyarlanabilir simge PNG'leri.
 - Kök betikler `lint` ve `test:db:http`. Kök `overrides` React'i tek kopyaya (19.3.0) sabitler.
-- `mobile/screenshots/ios/`: yerel uygulamanın 8 simülatör karesi, iki soğuk açılış dizisi dahil.
+- `mobile/screenshots/ios/`: yerel uygulamanın 8 simülatör karesi, iki soğuk açılış dizisi dahil (inceleme hazırlığında yenilendi).
 
 #### Düzeltildi
 Simülatörde bulunan iki hata düzeltildi; ikisi de jest'te görünmüyordu:

@@ -38,11 +38,13 @@
 
 ## Faz 2 — Uygulama temeli 🔄 (temel kuruldu, 2026-12-04)
 
-Giriş kapısı: Faz 1 ölçütleri ✓. Hazırlık listesi: [PROJECT_STATUS.md](../PROJECT_STATUS.md) "Faz 2 hazırlık".
+Giriş kapısı: Faz 1 ölçütleri ✓. Durum ve kalan işler: [PROJECT_STATUS.md](../PROJECT_STATUS.md) "Faz 2 durumu".
+
+**İnceleme noktası (2026-12-04):** Faz 3'e geçmeden önce kullanıcı projeyi inceliyor. Paket: test sonuçları, iki ekranın açık/koyu kareleri, demo videosu ve kaynak ZIP'i (PROJECT_STATUS "İnceleme özeti", ADR-034). Faz 3 bu inceleme bitmeden başlamaz.
 
 - [x] `mobile/` Expo SDK 58 + Expo Router + TypeScript strict (ADR-032). Sürümler `npx expo install` ile seçildi, `expo-doctor` 20/20. iOS Simulator'da yerel Release derlemesi açıldı.
 - [x] Token'ların koda aktarımı (`mobile/tools/generate-theme.mjs` → `tokens.generated.ts`, güncellik testi `npm test` içinde), `useTheme()`, ham renk ve yön bağımlı stil lint kuralları
-- [ ] Görünüm tercihi `system | light | dark`: kalıcı, ilk karede doğru tema, yerel yüzeyler uyumlu (ADR-026)
+- [x] Görünüm tercihi `system | light | dark`: kalıcı, ilk karede doğru tema, yerel yüzeyler uyumlu (ADR-026). Simülatörde kareler ve ekran kaydıyla doğrulandı. iOS açılış görseli cihaz temasını yaklaşık 50 ms izler (platform sınırı).
 - [ ] Türkçe anahtarlı çeviri kataloğu; motor içgörü/hataları kod + parametre ile arayüzde çevrilir (ADR-028) — kısmi: `mobile/src/i18n/` anahtarlı `tr` kataloğu ve `t()` var; kütüphane seçimi ve motor hata kodlarının çevirisi açık
 - [ ] Dil/bölge/saat dilimi/para birimi ayrı ayarlar (BCP 47); `Intl` kapsamı Hermes'te doğrulanır
 - [ ] Mantıksal `start`/`end` stiller, RTL'ye hazır simge ve gezinme; kodda sabit para biçimi yok (motor + `Intl`) — kısmi: `left`/`right`/`marginLeft`… lint ile yasak, geri oku RTL'de aynalanır; para biçimi henüz ekranda yok
@@ -50,7 +52,7 @@ Giriş kapısı: Faz 1 ölçütleri ✓. Hazırlık listesi: [PROJECT_STATUS.md]
 - [ ] Onboarding ve kimlik doğrulama (e-posta; Apple/Google yapılandırma sonrası)
 - [ ] Supabase projesi (AB bölgesi, ücretsiz katman — **onay gerekli**), migration'ların uygulanması; AUDIT A7 kapısının kapanması
 - [ ] Biyometrik kilit, güvenli oturum
-- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: jest-expo + RNTL 12 test; Maestro Java 17 bekliyor
+- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: jest-expo + RNTL 14 test; Maestro Java 17 bekliyor
 
 **Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir · açık/koyu/sistem tercihi yanıp sönmeden çalışır · Android emülatörde açılır · RLS testleri gerçek Supabase'e karşı da geçer · CI yeşil.
 

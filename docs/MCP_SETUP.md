@@ -68,7 +68,7 @@
 | Canva | Bağlı, test edilmedi | — | Sosyal medya görselleri (opsiyonel) |
 | Playwright | Bağlı, test edilmedi | — | Davet açılış sayfası ve web prototip testleri |
 | Chrome DevTools | Bağlı, test edilmedi | — | Açılış sayfası performans/erişilebilirlik denetimi |
-| iOS Simulator (Claude Code) | ✅ Çalışıyor (2026-12-04) | `attach`, `launch`, `tap`, `screenshot` ve `set_appearance` yerel Tempo uygulamasında denendi | Simülatörde görsel QA. Kareler: `mobile/screenshots/ios/` |
+| iOS Simulator (Claude Code) | ✅ Çalışıyor (2026-12-04) | `attach`, `launch`, `tap`, `screenshot` ve `set_appearance` yerel Tempo uygulamasında denendi | Simülatörde görsel QA. Kareler: `mobile/screenshots/ios/`. Not: `xcrun simctl io … screenshot`, Masaüstü'ndeki mevcut bir dosyanın üzerine yazamıyor (`Operation not permitted`; macOS dosya koruması). Yeni dosya oluşturabiliyor. Kareyi geçici klasöre alıp kabukla kopyalayın. `simctl ui … appearance` aynı hatayı yazsa da ayarı uygulayabiliyor; sonucu `simctl ui <udid> appearance` ile okuyun. |
 | codebase-memory | Bağlı | — | Kod tabanı büyüyünce indeksleme |
 | GitHub (plugin) | 🔒 Yetkilendirme gerekli (`/mcp`) | — | Alternatif: `gh` CLI çalışıyor ✅ |
 | **Supabase** | ❌ Bağlı değil | Registry'de mevcut: `https://mcp.supabase.com/mcp` | Faz 2'de önerilir (salt okunur + proje kapsamlı) |

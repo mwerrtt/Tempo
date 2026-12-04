@@ -185,3 +185,12 @@
   - `supabase status` değerleri yalnızca test sürecinin ortamına verilir; anahtarlar ekrana ya da dosyaya yazılmaz. Service role anahtarı testlere verilmez.
   - Betik yığını kendisi başlattıysa sonda durdurur; veri hacmi korunur. Zaten çalışan yığına dokunmaz.
 - **Alternatifler:** CLI'nin önerdiği deneysel yerel yığın (`experimental.stack`) daha hafif ama `supabase/config.jsonc` içindeki sabit portların kaldırılmasını gerektirir. Şimdilik uygulanmadı; ihtiyaç olursa ayrı kararla.
+
+## ADR-034 — İnceleme paketi: kaynak ZIP'i ve demo videosu depo dışında · Kabul
+- **Bağlam:** Faz 3'ten önce kullanıcı projeyi kapsamlı inceleyecek ve GitHub'a kendisi gönderecek (2026-12-04). İnceleme için kaynak arşivi, ekran görüntüleri ve kısa bir demo videosu istendi.
+- **Karar:**
+  - Arşiv `git ls-files -co --exclude-standard` listesinden kurulur, yani izlenen dosyalar ve git dışı bırakılmamış yeni dosyalar girer. `.gitignore` kapsamındaki her şey (bağımlılıklar, `mobile/ios`, `mobile/android`, `.expo`, önbellekler, `.env`, anahtar dosyaları, `supabase/.temp`) böylece kendiliğinden dışarıda kalır. İzlenmeyen kullanıcı notları (ör. `KURULUM.md`) adıyla ayrıca çıkarılır.
+  - ZIP ve demo videosu `review/` altında durur; `review/` git dışında. Video ikili bir inceleme çıktısıdır; her yenilemede depo geçmişini büyütmemesi için commit edilmez. Video ZIP'in içinde `review-media/` altında da bulunur.
+  - Ekran görüntüleri (`mobile/screenshots/ios/`) depoda kalır: küçükler ve belgeler onlara başvurur.
+  - Arşiv, açıldığı temiz klasörde `npm ci`, `npm test` ve `npm run typecheck` ile doğrulanmadan teslim edilmez.
+- **Alternatifler:** `git archive HEAD`, commit edilmemiş inceleme belgelerini dışarıda bırakırdı. Videoyu Git LFS ile tutmak ek hizmet ve yapılandırma gerektirir.

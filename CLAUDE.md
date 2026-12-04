@@ -84,8 +84,14 @@ npm run typecheck
 - Denetim A1–A7 yerelde kapandı ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)): gerçek Postgres 16 ✓, yerel Supabase HTTP katmanı ✓ (68 test). Barındırılan projede tekrar onay bekliyor.
 - i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`), çeviri ve kur SQL'i yok.
 - **Faz 2 başladı:** `mobile/` temeli, tema modülü, kalıcı görünüm tercihi ve Türkçe katalog hazır. iOS Simulator'da yerel olarak doğrulandı. Ürün özelliği (onboarding, kimlik doğrulama, ana ekran verisi) henüz yok. Sıradaki işler [PROJECT_STATUS.md](PROJECT_STATUS.md) içinde.
+- **İnceleme noktası (2026-12-04):** kullanıcı Faz 3'ten önce projeyi inceliyor (paket `review/`, ADR-034). Kullanıcı onay vermeden Faz 3'e başlanmaz.
 - Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
-- Simülatör dersleri: `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür); durum çubuğu stilini native-stack `statusBarStyle` ile ver (iOS'ta görünüm denetleyicisi tabanlı durum çubuğu açık).
+- Simülatör dersleri:
+  - `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür).
+  - Durum çubuğu stilini native-stack `statusBarStyle` ile ver (iOS'ta görünüm denetleyicisi tabanlı durum çubuğu açık).
+  - `simctl io screenshot` Masaüstü'ndeki mevcut dosyanın üzerine yazamaz; kareyi scratchpad'e alıp kopyala.
+  - Kayıt (`recordVideo`) değişken kare hızlıdır; kırpmadan önce `fps=30` uygula.
+  - Makinede iki "iPhone 17" var (iOS 26.1 `750380C9…`, 27.2).
 - Git: uzak depoya **gönderme yapılmaz** (kullanıcı kendisi gönderir). Commit mesajlarına `Co-Authored-By` satırı eklenmez (kullanıcı geçmişten temizledi).
 
 ## Belge dizini
