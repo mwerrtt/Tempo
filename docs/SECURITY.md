@@ -11,6 +11,9 @@
 | Kullanıcı düzeyinde izolasyon | RLS + bileşik sahiplik FK'leri | ✅ |
 | Grup üyeliğine dayalı yetki | `is_group_member` / `is_group_admin` (definer, `search_path=''`) | ✅ |
 | Sunucu tarafı doğrulama | CHECK kısıtları, ertelenmiş denge tetikleyicileri, RPC içi denetimler | ✅ |
+| Defter yalnızca eklenebilir | `authenticated` doğrudan INSERT/`voided_at` UPDATE yapamaz; yazma yalnızca definer RPC (`search_path=''`), ters kayıt aslının aynası (AUDIT A2, ADR-027) | ✅ (PGlite + Postgres 16) |
+| Varsayılan yetkilerin daraltılması | Supabase her yeni nesneyi API rollerine açar; migration'lar geri alır. Test düzeneği bu varsayılanı taklit eder. `privileges.test.ts` şunları denetler: her tabloda RLS, `anon` için yalnızca `currencies` okuma, `anon` için sıfır fonksiyon, 16 RPC'lik izin listesi, definer fonksiyonlarda sabit `search_path` (ADR-031). | ✅ (PGlite + Postgres 16) |
+| Para birimi bütünlüğü | ISO 4217 kaydı (`public.currencies`), yeni kayıtta yalnızca aktif kod, hassasiyet varsayılmaz (AUDIT A1, ADR-024) | ✅ |
 | Güvenli oturum | Supabase Auth, kısa ömürlü erişim belirteci | 🟡 |
 | Güvenli belirteç saklama | SecureStore (Keychain/Keystore) + şifreli oturum | 🟡 |
 | Biyometrik kilit | expo-local-authentication | 🟡 |
@@ -41,13 +44,24 @@
 | Eski üyenin grup verisini görmesi | `left_at` dolu üye `is_group_member` dışında |
 | Davet token'ı tahmini / kaba kuvvet | 244 bit; tek tip hata; hız sınırı (⏳) |
 | Davet sızıntısı | Kısa süre (varsayılan 72 sa), kullanım sınırı, iptal |
-| Kur ile grup bakiyesini şişirme | Sunucu dönüştürülmüş toplamı kurla doğrular (±1) |
-| Tutarsız bölüşüm | Ödeyen/pay toplamları commit anında denetlenir |
-| Yarış / çift gönderim | İstemci UUID, idempotency anahtarı, `for update` kilitleri, iyimser sürüm |
+| Kur ile grup bakiyesini şişirme | Sunucu dönüştürülmüş toplamı ve tüm payları motorla aynı yöntemle türetir; tolerans yok (AUDIT A3) |
+| Toplamı koruyarak payları kaydırma | Paylar sunucuda türetilir; istemci değeri eşleşmezse 22023 (AUDIT A3) |
+| Kaydedilmiş işleme sonradan satır ekleme | Doğrudan INSERT yetkisi yok; yalnızca RPC (AUDIT A2a) |
+| Yarış / çift gönderim | İstemci UUID, içerik özetli idempotency anahtarı (farklı içerik → PT409), danışma kilidi, iyimser sürüm (AUDIT A4) |
+| Kur kaydını sonradan değiştirerek geçmişi bozma | Kaydedilmiş dönüşüm donar; gösterge değer ayrı hesaplanır, geri yazılmaz (ADR-029) |
+| Çeviri/yapay zekâ hizmetine veri sızması | Çeviri sürecine yalnızca katalog anahtarları gider; finans verisi gönderilmez (ADR-022, ADR-028) |
 | Rol yükseltme | `role` sütununa istemci yazamaz; yalnızca definer RPC'ler |
 | Cihaz kaybı | Biyometrik kilit, uzaktan oturum kapatma (Faz 7), yerel veritabanı şifreleme değerlendirmesi (SQLCipher) |
 
 ## 4. Açık maddeler
+
+- **Gerçek Supabase doğrulaması (AUDIT A7):**
+  - Kapananlar: RLS, varsayılan yetkiler ve eşzamanlı bağlantılar gerçek Postgres 16.14'te sınandı (`npm run test:db:pg`, 56 test).
+  - Açık kalanlar:
+    - PostgREST hata eşlemesi ve GoTrue/JWT rol geçişi: `http.test.ts` yazıldı ama Supabase yığını bu ortamda başlatılamadı;
+    - barındırılan projenin kimlik doğrulama ayarları (parola uzunluğu, e-posta onayı, oran sınırları; yerel `config.jsonc` yalnızca varsayılanlar);
+    - Supabase güvenlik danışmanı çıktısı.
+  - Bu bir güvenlik sertifikası değildir.
 
 - RPC hız sınırlama yöntemi (Supabase ağ kısıtları vs. Edge ağ geçidi) Faz 5'te seçilecek.
 - Yerel SQLite şifrelemesi: expo-sqlite SQLCipher desteği performans ölçümüyle değerlendirilecek.

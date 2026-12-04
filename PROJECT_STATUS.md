@@ -1,70 +1,102 @@
 # Proje Durumu
 
-> Son güncelleme: 2026-12-04 · Aşama: Faz 0 tamam, Faz 1 kullanıcı kararı bekliyor.
-> Son test çalıştırması (2026-12-04): `npm test` → motor 113/113, DB 27/27 geçti · `npm run typecheck` → hata yok.
+> Son güncelleme: 2026-12-04 · Dal: `phase1/gelgit-integrity` · Aşama: Faz 1 tamamlanma ölçütleri karşılandı; Faz 2 başlamadı.
+> Son test çalıştırması (2026-12-04):
+> - `npm test` → tasarım 100 kontrast çifti + 2 test · motor 150/150 · DB (PGlite) 53 geçti, 9 atlandı.
+> - `npm run test:db:pg` (Postgres 16.14) → 56 geçti, 6 atlandı (HTTP).
+> - `npm run typecheck` → çıkış 0.
 
 ## Kullanıcıdan beklenenler
 
-1. **Tasarım yönü seçimi:** Pusula, Metronom veya Gelgit. Tuval: [Tempo — Tasarım Yönleri](https://claude.ai/artifact/PrfVrv8hkXPtbhrvthDf4n) · gerekçeler ve karşılaştırma: [docs/DESIGN_DIRECTIONS.md](docs/DESIGN_DIRECTIONS.md).
-2. **Xcode kurulumu:** iOS Simulator için gerekli. Adımlar [docs/MCP_SETUP.md §5](docs/MCP_SETUP.md)'te.
-3. **Docker Desktop'ı açmak ve Supabase CLI kurmak:** RLS testlerini gerçek Supabase'e karşı da çalıştırmak için.
-4. **Onay gerektirenler:** Supabase projesinin açılması (AB bölgesi, ücretsiz katman; ADR-008); Apple Developer ve Google Play hesapları (ücretli).
+1. **Onay gerektirenler:**
+   - Supabase projesinin açılması (AB bölgesi, ücretsiz katman; ADR-008);
+   - Apple Developer ve Google Play hesapları (ücretli; Simulator için gerekmez).
+2. **Java 17 kurulumu.** Maestro (kurulu, 2.13.0) ve Android derlemesi JDK 17+ ister; şu an OpenJDK 11 var:
 
-## ✅ Tamamlanan
+   ```bash
+   brew install --cask zulu@17
+   ```
 
-**Ortam ve araştırma**
-- Geliştirme ortamı ve MCP bağlantıları gerçek çağrılarla denendi → [docs/MCP_SETUP.md](docs/MCP_SETUP.md).
-- Rakip ve tasarım araştırması → [docs/MARKET_RESEARCH.md](docs/MARKET_RESEARCH.md).
-- Ürün belgeleri: vizyon, gereksinimler, özellik matrisi, kullanıcı akışları, ekran envanteri.
+3. **İsteğe bağlı: Supabase yerel yığını.** `supabase start` bu ortamda hiçbir çıktı vermeden takıldı (aşağıda "Engelli"). Docker Desktop yeniden başlatılıp tekrar denenebilir. HTTP testleri (`supabase/tests/http.test.ts`) yığını bekliyor.
 
-**Finansal kurallar ve mimari**
-- Finansal kurallar: [ACCOUNTING_RULES](docs/ACCOUNTING_RULES.md), [FINANCIAL_ENGINE](docs/FINANCIAL_ENGINE.md), [GROUP_EXPENSES](docs/GROUP_EXPENSES.md).
-- Teknik mimari ve veritabanı şeması: [ARCHITECTURE](docs/ARCHITECTURE.md), [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md), `supabase/migrations/20261203000000_initial_schema.sql` (RLS dahil).
+## ✅ Bu oturumda tamamlananlar (Faz 1 devamı)
 
-**Kod ve testler**
-- Finans motoru `packages/financial-engine`: dönem, havuz, günlük/haftalık harcama alanı, tempo, tahmin, kategori bütçesi, satın alma simülasyonu, hedefler, borçlar, grup bakiyeleri, borç sadeleştirme, finansal takvim. **113 test.**
-- DB testleri (PGlite): kısıtlar, tetikleyiciler, RPC'ler, RLS izolasyonu, motor ↔ SQL eşleşmesi. **27 test.**
-- Güvenlik ve gizlilik: [SECURITY](docs/SECURITY.md), [PRIVACY](docs/PRIVACY.md); test planı: [TEST_PLAN](docs/TEST_PLAN.md); yol haritası: [ROADMAP](docs/ROADMAP.md).
+**Denetim ve bütünlük** → [docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)
+- A1–A6 bulguları önce testle yeniden üretildi, sonra düzeltildi. Kapsam:
+  - ISO 4217 kaydı;
+  - yalnızca RPC ile yazılan defter;
+  - ters kayıt aynası;
+  - sunucuda grup bölüşümü;
+  - içerik özetli idempotency;
+  - tatil penceresi;
+  - `scheduled_on` anahtarı;
+  - takvim ve taşma.
+- Veritabanı değişiklikleri yalnızca ileriye dönük migration ile yapıldı (`20261204000000_phase1_integrity.sql`).
+- A7, gerçek Postgres 16'da kısmen kapandı:
+  - eşzamanlı idempotency (3 test, 8 ardışık koşuda kararlı);
+  - Supabase varsayılan yetkilerinin taklidi ve yetki kataloğu testleri (6 test, ADR-031).
 
-**Tasarım**
-- Üç tasarım yönü; her biri bir marka panosu ve beş ekrandan oluşuyor: Bugün, Ortak harcama, Hedefler, Hızlı ekleme, Finansal takvim.
-  - Ekranlardaki rakamlar `prototype-scenario.test.ts` ile motora bağlı.
-  - Fontlarda ₺ ve Türkçe karakter denetimi yapıldı; geçemeyen üç font değiştirildi.
-  - Temel renk çiftlerinin AA kontrast denetimi yapıldı; bir sorun bulunup düzeltildi.
-- Kararlar: ADR-001…023 → [DECISIONS.md](DECISIONS.md).
+**Tasarım: Gelgit** (ADR-019 kapandı, ADR-025)
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md).
+- `design/tokens/gelgit.tokens.json`: açık ve koyu anlamsal token'lar, tek kaynak. 100 kontrast çifti WCAG AA'dan geçer (`npm test`).
+- Görünüm tercihi `system | light | dark` (ADR-026).
+- Bağımsız önizleme `design/preview/`:
+  - 12 ekran ve 38 ekranlık envanter görünümü;
+  - gerçek tema seçici;
+  - sözde yerelleştirme, RTL ve yazı ölçeği denemeleri.
+
+  Çalıştırmak için `npm run preview:serve`, ardından http://127.0.0.1:4173/ açılır.
+- Ekran görüntüleri:
+  - `design/preview/screenshots/`: 27 tarayıcı karesi (12 ekran × açık/koyu ve 3 dayanıklılık karesi);
+  - `simulator/`: iOS Simulator'da Safari ile çekilmiş 11 kare. Bunlar yerel uygulama değil, tarayıcı önizlemesidir.
+- Logo ve ikon kaynakları: `design/brand/`.
+
+**Motor** (150 test)
+- `cycleSeries`: günlük dönem serisi, grafikler için.
+- `fx.ts`: kur kaydı, ters yön, eskime, eksik kur, kaydedilmiş ve gösterge değer ayrımı, tarihî değişmezlik (ADR-029, 14 test).
+- İçgörü yüzdesinde `mulDiv`; Türkçe yazım düzeltmesi.
+
+**Uluslararasılaştırma mimarisi** (ADR-028)
+- BCP 47; altı hedef dil: tr, en, zh-Hans, hi, es, ar.
+- Dil, bölge, saat dilimi ve para birimi ayrı ayarlar. `profiles.locale` kısıtı genişletildi.
+- Uygulama Faz 2'de başlar ve V2'de tamamlanır; çeviriler bu oturumda yapılmadı.
+
+**Belgeler**
+- Güncellenenler: ROADMAP, FEATURE_MATRIX, REQUIREMENTS, SCREEN_INVENTORY, ARCHITECTURE, FINANCIAL_ENGINE, DATABASE_SCHEMA, SECURITY, TEST_PLAN, DESIGN_DIRECTIONS, MCP_SETUP, DECISIONS (ADR-024…031), CHANGELOG.
 
 ## 🔄 Sürüyor
 
-- **Faz 1 — Marka ve kullanıcı deneyimi:** yön seçimi bekleniyor. Seçim gelene kadar tasarıma bağlı iş başlatılmayacak (ADR-019).
+- Yok. Faz 2 hazırlık listesindeki dış adımlar bekleniyor.
 
-## ⛔ Engelli
+## ⛔ Engelli / açık kapılar
 
 | Konu | Neden | Çözüm |
 |---|---|---|
-| Tasarım sistemi, `mobile/` iskeleti | Yön seçilmedi | Kullanıcı kararı |
-| iOS Simulator doğrulaması, Maestro E2E | Xcode kurulu değil | Xcode kurulumu (kullanıcı eylemi) |
-| RLS testlerinin gerçek Supabase'e karşı çalışması | Docker daemon kapalı, Supabase CLI yok | Docker'ı açmak ve `brew install supabase/tap/supabase` |
+| Supabase HTTP testleri (GoTrue, PostgREST, PT409 → 409) | `supabase start` (CLI 3.5.0) iki kez denendi, `--debug` dahil. Docker kilidini aldı, sonra çıktı vermeden ve imaj çekmeden bekledi; süreç durduruldu. | Docker Desktop'ı yeniden başlatıp `supabase start` → `supabase db reset` → `supabase status -o env`; değerleri `TEMPO_DB_URL`, `TEMPO_API_URL`, `TEMPO_ANON_KEY` olarak verip `npm run test:db` |
 | Supabase projesi | Dış sistemde kaynak açar | Kullanıcı onayı (ADR-008) |
+| Maestro E2E, Android derlemesi | Java 11 kurulu; JDK 17+ gerekli. Android Studio yok. | `brew install --cask zulu@17`; Android Studio Faz 2 sonunda |
 | Mağaza hesapları | Ücretli | Kullanıcı onayı |
-| Illustrator MCP | Komut, uygulamada açık bir diyalog yüzünden reddedildi | Diyalog kapatılınca tekrar denenecek (ikon üretimi için) |
-| GitHub eklenti MCP'si | Yetkilendirme gerekli (`/mcp`) | `gh` CLI çalışıyor, şimdilik o kullanılıyor |
+| 320 pt takvim hücresi 38 pt | HIG 44 pt'nin altında (WCAG 2.5.8 geçer) | Faz 2'de hafta/liste görünümü |
 
-## 📋 Planlanan
+## Faz 2 hazırlık
 
-**Yön seçildikten hemen sonra**
-- `docs/DESIGN_SYSTEM.md` ve token JSON'u (renk, tipografi, boşluk, köşe, gölge, hareket).
-- `docs/BRAND_GUIDELINES.md`.
-- Tüm boyutlarda uygulama ikonu (Illustrator) ve Figma kütüphanesi.
-- Açık/koyu tema ve durum ekranları.
-
-**Faz 2**
-- `mobile/` iskeleti: Expo SDK 58, Expo Router, TypeScript strict.
-- i18n (tr), onboarding ve kimlik doğrulama, Supabase bağlantısı.
-- jest-expo bileşen testleri, Maestro E2E, GitHub Actions CI.
-
-**Sonraki fazlar:** [docs/ROADMAP.md](docs/ROADMAP.md). `docs/RELEASE_PLAN.md` Faz 7'de yazılacak.
+| # | Madde | Durum | Sonraki adım |
+|---|---|---|---|
+| 1 | Tasarım yönü ve token kaynağı | ✅ Gelgit, `gelgit.tokens.json`, DESIGN_SYSTEM, BRAND_GUIDELINES | Token'ları tema modülüne aktaran üreteç (Faz 2 ilk iş) |
+| 2 | Açık/koyu/sistem kuralı | ✅ ADR-026; önizlemede kanıtlandı | `useColorScheme` + kalıcı tercih; açılışta yanıp sönme testi |
+| 3 | Finans motoru | ✅ 150 test, bağımlılıksız | `mobile/` içinde workspace bağımlılığı olarak kullanmak |
+| 4 | Veritabanı şeması ve RLS | ✅ 2 migration; PGlite ve Postgres 16 testleri | Supabase yığınında `http.test.ts`; sonra barındırılan proje (onay) |
+| 5 | Xcode ve simülatör | ✅ Xcode 27.2, iOS 26.1 / 27.2 | `npx create-expo-app` ile `mobile/` iskeleti; `npx expo install`, `npx expo-doctor` ile sürüm doğrulaması |
+| 6 | CocoaPods, Watchman | ✅ 1.17.0 / 2026.11.30 | — |
+| 7 | Maestro | ⚠️ kurulu, Java 17 yok | `brew install --cask zulu@17` (kullanıcı) |
+| 8 | Android | ❌ Android Studio yok | Faz 2 sonunda kurulum |
+| 9 | CI | ⏳ | GitHub Actions: `npm ci` → typecheck → `npm test`; ayrı işte `npm run test:db:pg` |
+| 10 | i18n | ✅ karar (ADR-028); Türkçe katalog yok | Anahtarlı `tr` kataloğu; motor hataları kod + parametre |
+| 11 | Kur | ✅ motor temeli (ADR-029); SQL yok | Faz 3'te `fx_rates` migration'ı ve motor ↔ SQL eşleşme testi |
+| 12 | Gizli bilgi | ✅ depoda `.env` ya da anahtar yok; `supabase/config.jsonc` yalnızca `env()` başvuruları içeriyor | Mobilde yalnızca anon anahtarı ve `EXPO_PUBLIC_` değişkenleri; service role asla |
 
 ## Depo
 
-- Yerel git deposu, `main` dalı. Uzak depo yok; GitHub'a gönderim kullanıcı isteyince yapılacak.
-- Tasarım tuvalinin özgün kopyası tuvalde; depodaki `design/prototypes/` aynı dosyaların kopyası.
+- Uzak depo: `origin` → GitHub. Ekleme ve gönderimi kullanıcı kendisi yaptı.
+- Bu oturumdaki commit'ler yalnızca yerelde, `phase1/gelgit-integrity` dalında; gönderilmedi.
+- Tasarım tuvalinin özgün kopyası tuvalde; depodaki `design/prototypes/` aynı dosyaların kopyası. Pusula ve Metronom arşiv olarak duruyor.

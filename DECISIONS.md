@@ -60,8 +60,9 @@
 - **Karar:** `group_members.user_id` boş olabilir; hesap silinince üyelik yer tutucuya dönüşür, bakiye ve geçmiş bozulmaz. Kişisel veriler kaskadla silinir.
 
 ## ADR-015 — DB testleri PGlite ile · Kabul
-- **Bağlam:** Docker çalışmıyor; Supabase CLI yerel yığını kurulamadı.
+- **Bağlam (2026-12-03):** Docker çalışmıyordu; Supabase CLI yerel yığını kurulamadı.
 - **Karar:** Gerçek Postgres 17 (WASM) üzerinde Supabase rolleri ve `auth.uid()` taklidiyle RLS testleri. Faz 2'de aynı testler gerçek Supabase'e karşı da çalıştırılacak.
+- **Güncelleme (2026-12-04):** PGlite varsayılan arka uç olarak kaldı. Aynı testler artık gerçek Postgres 16'da da çalışıyor (ADR-031).
 
 ## ADR-016 — Yazı tipleri: OFL lisanslı açık fontlar · Kabul
 - **Bağlam:** Adobe Fonts lisansı mobil uygulamaya gömmeye izin vermez.
@@ -75,8 +76,9 @@
 ## ADR-018 — İstemci durum yönetimi · Önerildi
 - **Karar:** TanStack Query (sunucu durumu), Zustand (UI durumu), React Hook Form + Zod (formlar). Faz 2'de iskeletle doğrulanacak.
 
-## ADR-019 — `mobile/` iskeleti tasarım yönü seçilene kadar ertelendi · Kabul
+## ADR-019 — `mobile/` iskeleti tasarım yönü seçilene kadar ertelendi · Kapandı (2026-12-04)
 - **Gerekçe:** Tasarım sistemi olmadan kurulan bileşen katmanı yeniden yazılırdı (çalışma kuralı 22). Bu sürede tasarımdan bağımsız iş (motor, şema, testler, belgeler) tamamlandı.
+- **Kapanış:** Ürün sahibi Gelgit'i (C) seçti; bkz. ADR-025. Pusula (A) ve Metronom (B) arşiv olarak [DESIGN_DIRECTIONS.md](docs/DESIGN_DIRECTIONS.md) içinde kalır. `mobile/` iskeleti Faz 2 giriş kapısına bağlıdır (ROADMAP).
 
 ## ADR-020 — Oturum saklama · Önerildi
 - **Karar:** AES anahtarı SecureStore'da, şifreli Supabase oturumu AsyncStorage'da (SecureStore 2 KB sınırı).
@@ -89,3 +91,66 @@
 
 ## ADR-023 — Varsayılan kategoriler `system_key` ile · Kabul
 - **Karar:** Varsayılan kategoriler adsız, anahtarla saklanır; arayüz i18n'den çevirir. Kullanıcı adı verirse o gösterilir. Sağlık ve araç bakımı varsayılan olarak tempo dışı (`pace_exempt`).
+
+## ADR-024 — Para birimi kaydı: ISO 4217 List One, kesin üsler · Kabul
+- **Bağlam:** `assertCurrency` yalnızca üç büyük harfi denetliyordu. Bilinmeyen kodlar geçiyor, hassasiyet sessizce 2 sayılıyordu (ISK, VND, CLP gibi 0 haneli paralar yanlış işleniyordu). Bkz. [AUDIT_2026-12.md](docs/AUDIT_2026-12.md) A1.
+- **Karar:** Tek kaynak SIX'in yayımladığı ISO 4217 List One (2026-09-17). 155 aktif itibari para `active`; List Three'den 2015 sonrası kaldırılan 10 kod `historical` (yalnızca eski kayıtları okumak için). Fonlar, metaller, SDR, test ve "para birimi yok" kodları dışarıda. Motor (`currency.ts`) ve SQL (`public.currencies`) aynı satırları taşır; bir DB testi eşitliği denetler. Bilinmeyen kod `UNSUPPORTED_CURRENCY`, bozuk biçim `INVALID_CURRENCY`. Hassasiyet asla varsayılmaz.
+- **Güncelleme yolu:** Liste değişince yeni motor sürümü + ileriye dönük migration. Eski migration düzenlenmez; geri çekilen kod `historical` olur, eski kayıtlar korunur.
+- **Alternatifler:** `Intl.supportedValuesOf('currency')` (cihazın ICU sürümüne bağlı, fon kodlarını da içerir, üs bilgisi vermez); popüler para birimlerinin elle seçilmiş listesi (MKD gibi gereken kodları kaçırır).
+
+## ADR-025 — Tasarım kimliği Gelgit; token dosyası tek kaynak · Kabul
+- **Bağlam:** Üç yön (Pusula, Metronom, Gelgit) hazırlandı; ürün sahibi 2026-12-04'te Gelgit'i seçti. Gelgit bir tasarım kimliğidir, ürün adı Tempo olarak kalır.
+- **Karar:** Renk, yazı, ölçü ve hareket değerlerinin tek kaynağı `design/tokens/gelgit.tokens.json`. Açık ve koyu tema aynı rol adlarını taşır; ekranlar ham hex kullanmaz. `design/tools/check-tokens.mjs` 100 ön plan/arka plan çiftini (iki tema × 50) WCAG eşiklerine göre `npm test` içinde denetler. Önizlemenin `tokens.css` dosyası bu JSON'dan üretilir.
+- **Gerekçe:** Tek kaynak, Faz 2'de tema ve yerel bileşenlerin tasarımdan sapmasını önler; kontrast regresyonu test olarak yakalanır.
+- **Alternatifler:** Figma değişkenleri (Figma bağlantısı doğrulanmadı ve kaynak dosya yok); yalnızca belge içinde renk tablosu (denetlenemez).
+
+## ADR-026 — Görünüm tercihi: system | light | dark · Kabul
+- **Karar:** Varsayılan `system`; seçim cihazda kalıcı saklanır ve ilk çizimden önce uygulanır (yanıp sönme yok). `system` açıkken cihaz değişikliğine anında uyulur. Durum çubuğu, klavye, alt sayfa, seçiciler ve grafikler temaya uyar. Hesapla eşitleme V2.
+- **Kanıt:** Bağımsız önizlemede çalışır (localStorage anahtarı `tempo.appearance`); iOS Simulator Safari'sinde sistem görünümüne canlı uyduğu ve seçimin yeniden yüklemede korunduğu görüldü. Yerel uygulamada Faz 2 kabul ölçütüdür (DESIGN_SYSTEM §2).
+
+## ADR-027 — Defter yalnızca RPC ile; grup payları sunucuda türetilir; içerik özetli idempotency · Kabul
+- **Bağlam:** AUDIT A2–A4: istemci doğrudan defter satırı ekleyebiliyor, ters kaydı aslından farklı yazabiliyor, grup paylarını toplamı koruyarak kaydırabiliyor; aynı anahtarla farklı içerik sessizce "tekrar" sayılıyordu.
+- **Karar:** `authenticated` rolünün `transactions`/`transaction_entries` üzerindeki INSERT ve `voided_at` UPDATE yetkisi kaldırıldı. Yazma yalnızca `security definer`, `search_path=''` RPC'lerle; kimlik oturumdan alınır. Ters kayıt aslının aynası olmalıdır. Grup gideri payları ve kur dönüşümü sunucuda motorla aynı yöntemle (half-even, en büyük kalan) türetilir; istemci değeri eşleşmezse reddedilir. İdempotency anahtarı içerik özetiyle eşleşir; farklı içerik PT409.
+- **Sınır:** PGlite gerçek Supabase değildir. Eşzamanlılık ve Supabase varsayılan yetkileri gerçek Postgres 16'da doğrulandı (ADR-031); HTTP katmanı ve barındırılan proje hâlâ açık kapıdır (AUDIT A7). İstemci service-role anahtarı kullanmaz; RLS gevşetilmedi.
+
+## ADR-028 — Uluslararasılaştırma: BCP 47, altı hedef dil, ayrı yerel ayarlar · Kabul
+- **Bağlam:** İlk yayın Türkçe. Ürün sahibi, toplam (ana dil + ikinci dil) konuşan sayısına göre en yaygın beş dili hedefliyor. Planlama kaynağı Ethnologue 2026; sıralama yayından önce yeniden doğrulanacak.
+- **Karar:**
+  - Hedef: `tr` (uygulanan ilk katalog), `en`, `zh-Hans`, `hi`, `es`, `ar`. Bu bir yol haritası hedefidir; çeviri V2 uluslararası sürümündedir.
+  - Kimlikler BCP 47: dil (2–3 harf), isteğe bağlı yazı (`Hans`), isteğe bağlı bölge (2 harf veya 3 rakam: `es-419`). `profiles.locale` kısıtı ileriye dönük migration ile buna genişletildi.
+  - Dil, bölge, saat dilimi ve varsayılan para birimi **ayrı** ayarlardır. Dilden para birimi çıkarılmaz.
+  - Faz 2: anahtarlı çeviri kataloğu; motor içgörü ve hataları kod + parametre döndürür, metni arayüz kurar. Sayı, tarih, çoğul ve rakam sistemi `Intl` (Hermes'te doğrulanacak) ile; para hesabı asla float değildir. Mevcut deterministik `formatMinor` yalnızca tr-TR test ve ekran görüntüsü kararlılığı içindir.
+  - Yerleşim `start`/`end` mantıksal özelliklerle; yön bildiren simgeler RTL'de aynalanır. Yazıya özgü yedek fontlar (Arapça, Devanagari, Basitleştirilmiş Çince) Faz 2'de glif denetimiyle seçilir.
+- **Gizlilik:** Gerçek kullanıcı finans verisi çeviri veya yapay zekâ hizmetine gönderilmez (ADR-022).
+- **Alternatifler:** Yalnızca `xx-YY` biçimi (`zh-Hans`'ı kapsamaz); dil başına sabit para birimi (yanlış varsayım).
+
+## ADR-029 — Kur: anlık kayıt, kaydedilmiş ve gösterge değer ayrımı · Kabul
+- **Karar:**
+  - Her dönüşüm bir **kur kaydı** taşır: yön (1 `base` = `rate` `quote`), en çok 12 ondalıklı kur, gözlem zamanı (ISO 8601, ofsetli), kaynak (`manual` / `provider` / `official`) ve atıf etiketi. Motor: `fx.ts`.
+  - **Kaydedilmiş değer** (`bookConversion`): kayıt anında bir kez hesaplanır, kurla birlikte saklanır ve sonradan değişmez. Kur değişince geçmiş kayıt yeniden yazılmaz.
+  - **Gösterge değer** (`valueHoldings`): raporlama para biriminde güncel değerleme. Önce her para birimi kendi içinde kesin toplanır, sonra bir kez çevrilir. Kur yoksa toplam `null` olur ve eksik para birimi listelenir; eski kur (eşik aşımı) işaretlenir. Çapraz kur uydurulmaz. Farklı para birimleri ham toplanmaz (`sumSameCurrency` → `CURRENCY_MISMATCH`).
+  - Ters yön aynı kayıtla, yuvarlanmış ters kur üretmeden tek bölmeyle hesaplanır.
+  - Raporlama para birimi cüzdan, gider, grup, borç, hedef ve dil ayarlarından bağımsızdır; ilk sürümde varsayılan TRY, seçim Faz 3'te açılır. Grup kendi para biriminde hesaplaşır; üyenin kişisel para birimi grubu etkilemez.
+  - Bu oturumda canlı kur sağlayıcısı veya ücretli API yok. Faz 6–7'de lisanslı kaynaklar karşılaştırılır (MKD kapsamı, güncelleme sıklığı, oran sınırları, önbellek, atıf, yedek). Planlama kuru ile işlem yapılabilir kotasyon ayrı kavramlardır; Tempo para transferi yapmaz.
+- **Test:** `test/fx.test.ts` (14 test): TRY/USD/EUR/MKD, JPY/KRW, KWD/BHD, desteklenmeyen kod, half-even, ters yön, eskime, eksik kur, tarihî değişmezlik, çok para birimli gezi.
+
+## ADR-030 — Taahhüt örnekleri planlanan tarihle anahtarlanır · Kabul
+- **Bağlam:** AUDIT A5b: `commitment_instances` anahtarı `(commitment_id, due_on)` idi; iş günü kaydırması iki ödemeyi aynı güne düşürünce biri kayboluyor, tatil takvimi değişince ödenmiş örnek yeniden "ödenmemiş" görünüyordu.
+- **Karar:** Anahtar `(commitment_id, scheduled_on)`. `due_on` kaydırılmış tarihtir ve görüntüleme/sıralama içindir. Motor `occurrenceDetails` her ödeme için `{ scheduledOn, dueOn }` döner.
+
+## ADR-031 — DB testleri için gerçek Postgres arka ucu ve Supabase varsayılan yetkilerinin taklidi · Kabul
+- **Bağlam:**
+  - AUDIT A7: PGlite tek bağlantılıdır ve gerçek eşzamanlılığı sınayamaz.
+  - Taslak, Supabase'in yeni nesneleri API rollerine açan varsayılan yetkilerini içermiyordu. Bu yüzden `revoke` unutan bir migration PGlite'ta görünmezdi.
+  - Supabase CLI yığını bu ortamda başlatılamadı: çıktı vermeden takıldı.
+- **Karar:**
+  - Test düzeneği iki arka uçlu oldu. Varsayılan arka uç, her dosya için yeni bir PGlite örneğidir. `TEMPO_DB_URL` verilirse gerçek bir Postgres sunucusu kullanılır; bu sunucu ya Supabase CLI yığınıdır ya da boş bir Postgres'tir (`TEMPO_DB_BOOTSTRAP=plain`, `global-setup.ts`).
+  - `pg` ve `@types/pg` yalnızca geliştirme bağımlılığı olarak eklendi; mobil uygulamaya girmez. Seçilme nedeni: Node'un fiilî standardı olması, yerel derleme gerektirmemesi ve MIT lisansı.
+  - `int8` ve `date` ayrıştırması PGlite ile aynı yapıldı; böylece aynı beklentiler iki arka uçta da geçer.
+  - `npm run test:db:pg` geçici bir `postgres:16-alpine` kapsayıcısı açar ve testten sonra kaldırır. Kapsayıcı yalnızca 127.0.0.1'e bağlanır ve veriyi tmpfs'te tutar. Bulut yok, gerçek veri yok.
+  - Taslak, Supabase'in `alter default privileges` davranışını taklit eder. `privileges.test.ts` katalog üzerinden RLS'i, rol yetkilerini, RPC izin listesini ve `search_path` sabitlemesini denetler.
+- **Sınır:** Boş Postgres, GoTrue'yu, PostgREST'i ve Supabase'in gerçek `auth` şemasını içermez. `http.test.ts` yalnızca Supabase yığınıyla çalışır; o kapı açıktır (AUDIT A7).
+- **Alternatifler:**
+  - `postgres` (porsager) paketi: API'si farklı, düzenekle eşleme maliyeti daha yüksek.
+  - pgTAP: Supabase yığını gerektirir.
+  - Taklitsiz PGlite ile devam etmek: eşzamanlılığı ve unutulan `revoke`'u yakalamaz.

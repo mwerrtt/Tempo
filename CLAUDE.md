@@ -17,11 +17,14 @@ Ayrıntı: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) · [docs/REQUIREMENT
 | `packages/financial-engine/` | Saf TypeScript finans motoru (`@tempo/financial-engine`). Dış bağımlılık yok. Tek giriş noktası `evaluateCycle`; ayrıca `simulatePurchase`, `evaluateGoals`, `groupBalances`, `simplifyDebts`, `buildCalendar` vb. |
 | `packages/financial-engine/test/` | Vitest testleri. `fixtures.ts` ortak senaryo, `prototype-scenario.test.ts` prototip rakamlarının doğrulaması. |
 | `supabase/migrations/` | Postgres şeması, RLS politikaları, RPC'ler. |
-| `supabase/tests/` | PGlite (WASM Postgres) üzerinde şema, RLS ve motor ↔ SQL eşleşme testleri. |
-| `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). |
-| `design/tools/check-font-glyphs.mjs` | Fontlarda ₺ ve Türkçe karakter denetimi. |
+| `supabase/tests/` | Şema, RLS, yetki kataloğu ve motor ↔ SQL eşleşme testleri. Varsayılan PGlite (WASM Postgres); `TEMPO_DB_URL` ile gerçek Postgres (ADR-031). |
+| `supabase/tools/test-real-postgres.mjs` | `npm run test:db:pg`: geçici Docker Postgres 16 açar, DB testlerini çalıştırır, kapsayıcıyı kaldırır. |
+| `design/tokens/gelgit.tokens.json` | **Seçilen yön Gelgit.** Açık/koyu anlamsal token'ların tek kaynağı (ADR-025). |
+| `design/preview/` | Bağımsız Gelgit önizlemesi (12 ekran + 38 ekran envanteri); `screenshots/` ve `screenshots/simulator/` gerçek kareler. |
+| `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). Pusula ve Metronom arşiv. |
+| `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (100 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
 | `docs/` | Tüm proje belgeleri (Türkçe). |
-| `mobile/` | **Henüz yok.** Tasarım yönü seçilene kadar ertelendi (ADR-019). |
+| `mobile/` | **Henüz yok.** Faz 2'nin ilk işi; hazırlık listesi PROJECT_STATUS.md'de. |
 
 ## Komutlar
 
@@ -37,7 +40,9 @@ npm test
 npm run typecheck
 ```
 
-- `npm test` motoru (Vitest) ve DB testlerini (PGlite) çalıştırır. Son durum: motor 113, DB 27 test, hepsi geçiyor (2026-12-04).
+- `npm test`: tasarım (kontrast + önizleme verisi), motor ve DB (PGlite). Son durum (2026-12-04): tasarım 100 çift + 2, motor 150, DB 53 geçti / 9 atlandı.
+- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (56 geçti, 6 HTTP testi atlandı). HTTP testleri için Supabase yığını ve `TEMPO_API_URL` / `TEMPO_ANON_KEY` gerekir.
+- `npm run preview:build` önizleme verisini motordan üretir; `npm run preview:serve` → http://127.0.0.1:4173/; `npm run preview:screens` kareleri yeniler.
 - Bu makinede `rtk` kabuk kancası vitest çıktısını özetlerken bazen bozar. Ham çıktı gerekirse: `rtk proxy npx vitest run <dosya> --disableConsoleIntercept --silent=false`.
 
 ## Değişmez kurallar
@@ -70,15 +75,17 @@ npm run typecheck
 
 ## Şu anki durum (özet)
 
-- Faz 0 tamam; yalnızca iOS Simulator doğrulaması Xcode kurulumunu bekliyor.
-- Faz 1'de üç tasarım yönü (Pusula, Metronom, Gelgit) beşer ekranla hazır. **Kullanıcının seçimi bekleniyor.** Bkz. [docs/DESIGN_DIRECTIONS.md](docs/DESIGN_DIRECTIONS.md).
-- Seçimden sonraki iş: `docs/DESIGN_SYSTEM.md` ve `docs/BRAND_GUIDELINES.md`, token JSON'u, ardından Faz 2 (`mobile/` iskeleti).
-- Engeller: Xcode yok · Docker daemon kapalı (DB testleri PGlite ile) · Supabase projesi kullanıcı onayı bekliyor (ADR-008) · Apple/Google geliştirici hesapları ücretli, onay gerekli.
+- Faz 0 ve Faz 1 tamam. **Gelgit seçildi** (ADR-025); tasarım sistemi, marka kuralları ve açık/koyu token'lar hazır. Yeniden yön seçimi sorulmaz.
+- Denetim A1–A6 düzeltildi ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)). A7 kısmen kapandı: gerçek Postgres 16 ✓, Supabase HTTP katmanı ve barındırılan proje açık.
+- i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`), çeviri ve kur SQL'i yok.
+- Sıradaki iş: Faz 2 (`mobile/` iskeleti, token → tema modülü). Hazırlık listesi [PROJECT_STATUS.md](PROJECT_STATUS.md).
+- Engeller: `supabase start` bu ortamda takılıyor · Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli.
+- Git: uzak depoya **gönderme yapılmaz** (kullanıcı kendisi gönderir). Commit mesajlarına `Co-Authored-By` satırı eklenmez (kullanıcı geçmişten temizledi).
 
 ## Belge dizini
 
 - **Ürün:** PRODUCT_VISION · MARKET_RESEARCH · REQUIREMENTS · FEATURE_MATRIX · USER_FLOWS · SCREEN_INVENTORY
-- **Tasarım:** DESIGN_DIRECTIONS (DESIGN_SYSTEM ve BRAND_GUIDELINES seçimden sonra yazılacak)
+- **Tasarım:** DESIGN_SYSTEM · BRAND_GUIDELINES · DESIGN_DIRECTIONS (arşiv + seçim gerekçesi)
 - **Teknik:** ARCHITECTURE · DATABASE_SCHEMA · FINANCIAL_ENGINE · ACCOUNTING_RULES · GROUP_EXPENSES
-- **Güvence:** SECURITY · PRIVACY · TEST_PLAN
+- **Güvence:** SECURITY · PRIVACY · TEST_PLAN · AUDIT_2026-12
 - **Süreç:** MCP_SETUP · ROADMAP (RELEASE_PLAN Faz 7'de yazılacak)

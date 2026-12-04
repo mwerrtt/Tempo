@@ -1,6 +1,6 @@
 # Geliştirme Ortamı ve MCP Bağlantıları
 
-> Son doğrulama: 2026-12-03. Bu dosyadaki her "✅" gerçekten çalıştırılmış bir komut veya araç çağrısına dayanır. Test edilmeyenler açıkça "test edilmedi" olarak işaretlenmiştir.
+> Son doğrulama: 2026-12-04 (araç envanteri; MCP bölümleri 2026-12-03). Bu dosyadaki her "✅" gerçekten çalıştırılmış bir komut veya araç çağrısına dayanır. Test edilmeyenler açıkça "test edilmedi" olarak işaretlenmiştir.
 
 ## 1. Donanım ve işletim sistemi
 
@@ -19,15 +19,16 @@
 | bun | 1.3.14 | Kurulu, kullanılmıyor |
 | Git | ✅ 2.55.0 | |
 | GitHub CLI | ✅ 2.97.0, oturum açık | Depo/PR işlemleri `gh` ile yapılabilir |
-| **Xcode** | ❌ **Kurulu değil** (yalnızca Command Line Tools) | **iOS Simulator, `xcodebuild`, `simctl` çalışmıyor. Kritik blokaj.** |
-| CocoaPods | ❌ | Expo development build için gerekli (Xcode'dan sonra) |
-| Watchman | ❌ | Opsiyonel, büyük projelerde dosya izleme performansı |
-| Java | ⚠️ OpenJDK 11 | Android Gradle Plugin için JDK 17+ gerekir |
+| Xcode | ✅ 27.2 (27B52); simülatör çalışma zamanları iOS 26.1 ve 27.2 | `simctl` ile tema geçişi, `openurl` ve ekran görüntüsü denendi; Safari'de önizleme doğrulandı. Yerel uygulama derlemesi Faz 2'de. |
+| CocoaPods | ✅ 1.17.0 | Expo development build için. Terminal UTF-8 uyarısı veriyor (`LANG=en_US.UTF-8`). |
+| Watchman | ✅ 2026.11.30.00 | Metro dosya izleme |
+| Java | ⚠️ OpenJDK 11.0.16 | Android Gradle Plugin ve Maestro JDK 17+ ister |
 | Android SDK / Studio | ❌ | Android emülatör testi şu an mümkün değil |
-| Docker | ⚠️ 29.5.2 kurulu, daemon kapalı | Supabase yerel yığını için gerekli |
-| Supabase CLI | ❌ | Yerel Supabase, migration yönetimi |
-| PostgreSQL | ❌ | DB testleri şimdilik PGlite (WASM Postgres) ile çalıştırılıyor |
-| Maestro | ❌ | E2E testleri |
+| Google Chrome | ✅ 158 | Headless ekran görüntüleri (`npm run preview:screens`) ve tarayıcı denetimi |
+| Docker | ✅ Docker Desktop 29.5.2, daemon çalışıyor | `npm run test:db:pg` ile DB testleri geçici bir Postgres 16 kapsayıcısında çalıştırıldı (56 geçti) |
+| Supabase CLI | ⚠️ 3.5.0 kurulu; `supabase start` takıldı | `supabase init` çalıştı (`supabase/config.jsonc`). `start` iki kez denendi (`--debug` ile de): Docker kilidini aldıktan sonra çıktı vermeden ve imaj çekmeden bekledi. HTTP testleri bu yüzden atlanıyor (AUDIT A7). |
+| PostgreSQL | ✅ Docker imajı `postgres:16-alpine` (16.14); yerel `psql` yok | Varsayılan DB testleri PGlite ile; gerçek sunucu testleri Docker kapsayıcısında |
+| Maestro | ⚠️ 2.13.0 kurulu, Java 17+ olmadığı için çalışmıyor | E2E testleri (Faz 2); `brew install --cask zulu@17` gerekli |
 | EAS CLI | ❌ | `npx eas-cli` ile kurulum gerekmeden kullanılabilir |
 | Homebrew | ✅ 7.0.18 | |
 | Python | 3.14.7 | Gerekmiyor |
@@ -106,11 +107,17 @@ sudo xcodebuild -license accept && xcodebuild -runFirstLaunch
 brew install cocoapods watchman
 ```
 
-3. **Supabase CLI** (Docker Desktop açık olmalı)
+3. **Supabase CLI** (kurulu; Docker Desktop açık olmalı). Yığın başlatılınca HTTP testleri:
 
 ```bash
-brew install supabase/tap/supabase
+supabase start
 ```
+
+```bash
+supabase db reset
+```
+
+   `supabase status -o env` çıktısındaki API adresi ve anon anahtarı `TEMPO_API_URL` / `TEMPO_ANON_KEY`, veritabanı adresi `TEMPO_DB_URL` olarak verilip `npm run test:db` çalıştırılır. Anon anahtarı yereldir; yine de commit edilmez.
 
 4. **Maestro** (E2E)
 
@@ -145,7 +152,7 @@ claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
 ## 6. MCP olmadan yapılabilenler
 
 - Finans motoru ve testleri: tamamen yerel (Node + Vitest).
-- Veritabanı şeması ve RLS testleri: PGlite (WASM Postgres) ile Docker gerektirmeden.
+- Veritabanı şeması ve RLS testleri: PGlite (WASM Postgres) ile Docker gerektirmeden; gerçek Postgres 16 için `npm run test:db:pg` (Docker).
 - Tasarım prototipleri: tasarım tuvalinde HTML/CSS panolar; kaynakları `design/prototypes/` altında.
 - Font glif denetimi: `node design/tools/check-font-glyphs.mjs` (yalnızca ağ erişimi gerekir).
 - iOS uygulamasının kendisi: **Xcode olmadan çalıştırılamaz.** Expo Go web önizlemesi tasarım kontrolü için kısmi alternatif olabilir, ancak native davranışın (haptik, SecureStore, biyometri) yerine geçmez.

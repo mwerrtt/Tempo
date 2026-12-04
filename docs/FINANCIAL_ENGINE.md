@@ -1,7 +1,7 @@
 # Finansal Hesaplama Motoru
 
 > Paket: `packages/financial-engine` (`@tempo/financial-engine`). Saf TypeScript, sıfır çalışma zamanı bağımlılığı, deterministik.
-> Çalıştırma: `npm run test:engine` (Vitest). Son durum: 9 test dosyası, 108 test, tümü geçiyor.
+> Çalıştırma: `npm run test:engine` (Vitest). Son durum (2026-12-04): 13 test dosyası, 150 test, tümü geçiyor.
 
 ## 1. Tasarım ilkeleri
 
@@ -15,7 +15,9 @@
 
 | Modül | Sorumluluk |
 |---|---|
+| `currency` | ISO 4217 kaydı (ADR-024): 155 aktif, 10 tarihî kod; `assertCurrency`, `assertSelectableCurrency`, `minorDigits` (asla varsayılan yok) |
 | `money` | `allocate` (en büyük kalan), `mulDiv`, yuvarlama kipleri, `convert`, `parseMajor` ("1.234,56"), `formatMinor` ("₺1.234,56") |
+| `fx` | Kur kaydı, iki yönlü dönüşüm, eskime, karışık para birimi değerlemesi, donmuş kaydedilmiş dönüşüm (ADR-029) |
 | `date`, `recurrence` | Takvim aritmetiği, gün kırpma (31 → şubat sonu), iş günü kaydırma, tekrar kuralları |
 | `cycle` | Maaş günü veya sabit uzunluklu dönemler; dönemin günü, kalan gün |
 | `ledger` | Çift taraflı defter, işlem kurucuları, bakiyeler, dönem özeti, bütçe kayıtlarına dönüşüm, taksit yükümlülükleri |
@@ -29,6 +31,7 @@
 | `debts` | Borç özeti, taksit planı, gecikme |
 | `simulator` | Satın alma simülasyonu |
 | `calendar` | Gün gün gerçek ve tahmini nakit |
+| `series` | Dönem grafiği için günlük seri: gerçek, plan ve bu hızla (`cycleSeries`) |
 
 ## 3. Dönem planı
 
@@ -88,10 +91,38 @@ atCurrentPace  = base − ortalama günlük harcama × kalan gün
 ifReceivablesCollected = atCurrentPace + beklenen alacaklar      (ayrı satır, ana rakama eklenmez)
 ```
 
+### 6.1 Günlük dönem serisi (`cycleSeries`)
+
+Bugün ekranındaki gelgit grafiği bu seriyi çizer; ara değer uydurulmaz. Her dönem günü için:
+
+```
+freeToday   = allowance.cashCapacityAfterToday                       (bugün sonu serbest nakit)
+opening     = freeToday + bugüne kadar tempoya sayılan harcama + tempo dışı harcama
+actual[d]   = opening − d gününe kadarki bağlantısız harcama           (yalnızca geçmiş ve bugün)
+plan[d]     = opening − d'ye kadar tempo dışı − mulDiv(max(0, effectivePool), ağırlık[≤d], toplam ağırlık)
+pace[d]     = freeToday − ortalama günlük harcama × (d − bugün)          (yalnızca bugün ve sonrası)
+```
+
+- `plan`, `pace.expectedByNow` ile aynı eğriyi kullanır; gün ağırlıkları (`dayWeights`) varsa onlara uyar.
+- Her nokta `phase` taşır: `past`, `today` veya `future`. Arayüz geçmişi "gerçek", geleceği "tahmin" diye etiketler.
+- Negatif değerler kesilmez: grafik sıfırın altını `chart.negative` ile çizer ve tutarı `−₺…` diye yazar.
+- `spendableCash` yoksa `null` döner.
+- Test: `series.test.ts` (7 test). Örnek senaryoda 21 Aralık planı +₺1.240,00, bu hızla −₺1.009,94'tür. Bu değerler `projection` çıktısıyla aynıdır.
+
+### 6.2 Kur ve karışık para birimi (`fx`)
+
+- `convertWithSnapshot`: Aynı kur kaydı iki yönde de kullanılır. Ters yönde yuvarlanmış ters kur üretilmez; dönüşüm tek bölme ve tek half-even yuvarlamayla yapılır.
+- `pickRate`: Değerleme anından önceki en yeni kaydı seçer. Sonraki kayıtları yok saydığı için geçmiş değerleme tekrarlanabilir.
+- `classifyRate`: Kur eşikten eskiyse `stale` döner. Gelecekteki bir kur değerlemede kullanılırsa hata verir.
+- `valueHoldings`: Para birimi başına kesin ara toplam alır, sonra her birini bir kez çevirir. Kur eksikse `total = null` olur ve `missing` listesi döner. Çapraz kur uydurulmaz.
+- `bookConversion`: Donmuş kayıt üretir. Sonraki kurlar bu kaydı değiştirmez.
+- `sumSameCurrency`: Farklı para birimi gelirse `CURRENCY_MISMATCH` hatası verir.
+
 ## 7. İçgörü öncelikleri
 
 `plan.deficit` (100) > `pace.exceeded` (90) > `pace.at_risk` (80) > `plan.cash_limited` (70) > `pace.above` (60) > `category.exceeded` (55) > `spending.unplanned_essential` (50) > `category.warning` (45) > `pace.below` (40) > `pace.on_pace` (30).
 Ana ekranda yalnızca en yüksek öncelikli içgörü öne çıkar; bildirimler ayrıca tekilleştirilir.
+`category.warning` yüzdesi `mulDiv(harcanan, 100, limit, 'half_up')` ile hesaplanır (2026-12-04; önceden `Math.round` float kullanıyordu). Türkçe metinlerde "Tempon/temponu" yazımı düzeltildi.
 
 ## 8. Hedefler
 
@@ -117,3 +148,7 @@ Girdinin kopyası üzerinde çalışır (test: girdi değişmez). Nakit alım �
 | `groups.test.ts` | Şartname örneği, tüm bölüşüm yöntemleri, çoklu ödeyen, sadeleştirme, çoklu para birimi, bütçe |
 | `debts-sim-calendar.test.ts` | Borç yaşam döngüsü, fazla ödeme, taksit FIFO, simülatör, takvim |
 | `invariants.test.ts` | 500'er rastgele vaka: bölüşüm toplamı, grup bakiyesi = 0, sadeleştirme herkesi sıfırlar |
+| `audit-phase1.test.ts` | AUDIT_2026-12 bulguları A1, A5, A6: ISO 4217 kaydı, uzun tatil penceresi, takvim ve taşma |
+| `series.test.ts` | Günlük dönem serisi: uç değerler projeksiyonla aynı, gün ağırlıkları, tempo dışı harcama, ilk gün |
+| `fx.test.ts` | TRY/USD/EUR/MKD, JPY/KRW, KWD/BHD, ters yön, half-even, eskime, eksik kur, tarihî değişmezlik, çok para birimli gezi |
+| `prototype-scenario.test.ts` | Tasarım önizlemesindeki ana rakamlar |
