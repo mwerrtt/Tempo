@@ -56,7 +56,7 @@ Giriş kapısı: Faz 1 ölçütleri ✓. Durum ve kalan işler: [PROJECT_STATUS.
 - [x] Onboarding: iki adım (dil ve bölge → maaş günü ve hafta sonu kuralı), dönem önizlemesi motordan, tek RPC ile kayıt (ADR-035)
 - [ ] Supabase projesi (AB bölgesi, ücretsiz katman — **onay gerekli**), migration'ların uygulanması; AUDIT A7 kapısının kapanması
 - [ ] Biyometrik kilit (güvenli oturum tamam; biyometri ayrı karar)
-- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: 43 mobil test, akışlar `expo-router/testing-library` ile; Maestro JDK 17 bekliyor
+- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: 49 mobil test, akışlar `expo-router/testing-library` ile; Maestro JDK 17 bekliyor
 - [x] Faz 2 inceleme bulguları: kur zaman damgası doğrulaması, tema kaydı hatası, Node sürüm tutarsızlığı, motor ↔ SQL farkları (`voided`, ters kayıt kuralları, eşleşme testleri) — ADR-038
 
 **Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir ✓ (2026-12-04, yerel Supabase, `mobile/screenshots/ios/`) · açık/koyu/sistem tercihi yanıp sönmeden çalışır ✓ · Android emülatörde açılır ✗ (Android Studio ve JDK 17 yok) · RLS testleri gerçek Supabase'e karşı da geçer: yerel yığında ✓, barındırılan projede ✗ (ADR-008 onayı) · CI yeşil ✗ (CI yok).

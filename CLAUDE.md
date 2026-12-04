@@ -42,7 +42,7 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-04, Faz 2.1): tasarım 100 çift + 10, motor 163, mobil 43, DB 64 geçti / 18 atlandı.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-04, Faz 2.1): tasarım 100 çift + 10, motor 163, mobil 49, DB 64 geçti / 18 atlandı.
 - `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
 - `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (67 geçti, 15 HTTP testi atlandı).
 - `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında, Mailpit dahil (82 geçti). Docker Desktop açık olmalı.

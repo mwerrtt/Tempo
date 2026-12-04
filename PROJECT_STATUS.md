@@ -26,16 +26,16 @@ Hepsi 2026-12-04'te bu makinede çalıştırıldı (Apple M4 Pro, macOS 26.6.2, 
 | `npm test` | çıkış 0 |
 | ↳ tasarım | 100 kontrast çifti (iki tema × 50) ve anahtar eşleşmesi · Vitest 10/10 (önizleme verisi, token CSS'i, tema modülü güncelliği, belge tutarlılığı 7) |
 | ↳ finans motoru | 163/163 (13 dosya) |
-| ↳ mobil (jest-expo + RNTL + `expo-router/testing-library`) | 43/43 (10 dosya) |
+| ↳ mobil (jest-expo + RNTL + `expo-router/testing-library`) | 49/49 (11 dosya) |
 | ↳ veritabanı (PGlite) | 64 geçti, 18 atlandı. Atlananlar gerçek sunucu ister ve aşağıdaki iki komutta çalışır. |
 | `npm run test:db:pg` (Docker, Postgres 16.14) | 67 geçti, 15 atlandı (HTTP testleri) |
 | `npm run test:db:http` (yerel Supabase: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31) | 82/82, 15 HTTP testi dahil |
 | `npm run typecheck` | çıkış 0 (motor, DB testleri, tasarım araçları, mobil) |
 | `npm run lint` | çıkış 0 |
 
-Toplam (tam yığında): motor 163 + DB 82 + mobil 43 + tasarım 10 = **298 test**, ayrıca 100 kontrast çifti.
+Toplam (tam yığında): motor 163 + DB 82 + mobil 49 + tasarım 10 = **304 test**, ayrıca 100 kontrast çifti.
 
-Faz 2.1'de eklenen testler: motor 13, DB 11, HTTP 3, mobil 29, belge tutarlılığı 7.
+Faz 2.1'de eklenen testler: motor 13, DB 11, HTTP 3, mobil 35, belge tutarlılığı 7.
 
 ## Uygulamada çalışan özellikler
 
@@ -51,6 +51,7 @@ iPhone 17 Simulator (iOS 26.1), Release derlemesi, yerel Supabase yığını. Ka
 | Bugün: tarih, selamlama, maaşa kalan gün, dönem aralığı ve günü; harcanabilir tutar yerine nedenini anlatan boş durum; devre dışı sekmeler | `today-light.png`, `today-dark.png` |
 | Ayarlar: profil, Görünüm, Dil ve bölge, Maaş günü, erişilebilirlik, çıkış, sürüm ve sunucu | `settings-light.png`, `settings-dark.png` |
 | Tercih kaydı: para birimi EUR seçildi, başarı bildirimi göründü; değer veritabanında doğrulandı | `preferences-saved-light.png` |
+| Saat dilimi ve para birimi seçicileri: Türkçe adlar (İstanbul, Londra…), İstanbul ve Türk lirası başta, diğerleri Türk alfabesine göre; aramada I/İ ve ı/i farkı takılmaz ("ısv" → İsveç kronu, İsviçre frangı) | `language-region-light.png`, `timezone-picker-light.png`, `timezone-picker-dark.png`, `currency-picker-light.png`, `currency-search-light.png` |
 | Maaş günü ayarı | `cycle-dark.png` |
 | Görünüm: Sistem / Açık / Koyu; kalıcı, cihazdan bağımsız | `appearance-*.png` |
 | Onaylı çıkış (uyarı penceresi), sonra yeniden giriş | elle doğrulandı |
@@ -65,6 +66,13 @@ iPhone 17 Simulator (iOS 26.1), Release derlemesi, yerel Supabase yığını. Ka
 
 1. **Parola göster/gizle çalışmıyordu.** Ekranlar `secureToggle` ile birlikte `secureTextEntry` veriyordu; prop yayılımı hesaplanan değerin üzerine yazdığı için parola hiç görünmüyordu. Çözüm: `TextField` içinde yayılım en başa alındı. Test: `textField.test.tsx` (3). Yeniden derlemeden sonra giriş ve kayıt ekranlarında doğrulandı.
 2. **Onboarding'de kaydırılan içerik durum çubuğunun altına giriyordu.** Başlıksız ekranlarda üst güvenli alan kaydırma alanının içindeydi. Çözüm: `Screen` üst boşluğu kaydırma alanının dışına aldı. Test: `screen.test.tsx` (2; eski kodla başarısız olduğu doğrulandı). Yeniden derlemeden sonra doğrulandı (`onboarding-2-scrolled-dark.png`).
+
+### Sonradan düzeltilen küçük arayüz kusurları
+
+İlk raporda açık bırakılan iki kusur kullanıcı onayıyla aynı gün düzeltildi; testler önce eski kodla başarısız oldu, düzeltmeden sonra geçti. Release derlemesiyle simülatörde açık ve koyu modda doğrulandı.
+
+1. **Saat dilimi "Istanbul" yazıyordu** (IANA kimliğinden türetiliyordu). Sık kullanılan şehirler katalogda Türkçe adıyla (`tz.*`); Ayarlar özeti de "İstanbul · TRY" gösteriyor. Test: `preferences.test.ts`, `flows.test.tsx`.
+2. **Para birimleri ISO kodu sırasıyla geliyordu.** Artık Türk lirası başta, adı olanlar Türk alfabesine göre, adı olmayanlar koda göre sonda. Seçici araması Türkçe I/İ ve ı/i farkını yok sayıyor (`lib/search.ts`). Test: `preferences.test.ts` (6).
 
 ### Simülatörde denenmeyenler
 
@@ -101,7 +109,7 @@ Güvenlik politikaları ve finansal değişmezler değişmedi: RLS gevşetilmedi
 - **Barındırılan Supabase yok.** HTTP testleri yalnızca yerel yığında geçti; "Supabase entegrasyonu tamam" denemez (ADR-008).
 - **Biyometrik kilit yok** (güvenli oturum var; biyometri ayrı karar).
 - **i18n:** Türkçe katalog kütüphanesiz (`t()`); motor hata kodlarının çevirisi ve kütüphane seçimi açık (ADR-028).
-- **Saat dilimi etiketi** IANA kimliğinden türetiliyor: "Istanbul" Türkçe "İ" ile yazılmıyor. Para birimi seçici Türkçe ada göre değil ISO koduna göre sıralı. İkisi de küçük; Faz 3 öncesi düzeltilebilir.
+- **Saat dilimi adları:** yalnızca sık kullanılan 37 şehir katalogda Türkçe adlı; diğer saat dilimleri IANA kimliğinden okunur (ör. "Buenos Aires"). Adı katalogda olmayan para birimleri yalnızca ISO koduyla görünür.
 - **iOS parola önerisi:** Otomatik Doldurma açıkken iOS yeni parola alanlarında güçlü parola katmanı gösteriyor. Simülatörde bir kez bu katman ad alanında asılı kaldı; gerçek cihazda denenmeli.
 - **Açılış görseli:** iOS yerel açılış görselini cihaz temasıyla çizer; tercih farklıysa yaklaşık 50 ms öbür tema görünür (platform sınırı).
 - **`npm audit`:** 20 orta düzey uyarı (`minimatch`/`glob`; Expo CLI ve Jest araç zincirinde, uygulama paketine girmiyor). `--force` Expo'yu 52'ye indireceği için uygulanmadı.
@@ -159,12 +167,14 @@ Doğrulanmış komutlar [README](README.md#running-the-mobile-demo-locally) içi
 ## Depo
 
 - Uzak depo: `origin` → GitHub. Gönderimi kullanıcı yapar; bu oturumda gönderim ve `main`'e birleştirme **yapılmadı**.
-- Faz 2.1 değişiklikleri `phase1/gelgit-integrity` dalında 5 yerel commit'tedir (`origin`'in 5 önünde):
+- Faz 2.1 değişiklikleri `phase1/gelgit-integrity` dalında 7 yerel commit'tedir (`origin`'in 7 önünde):
   1. `fix(engine)`: kur zaman damgası ve ters kayıt kuralları;
   2. `feat(db)`: profil tercihleri, onboarding RPC'si, kodla parola sıfırlama;
   3. `chore`: Node sürüm şartı;
   4. `feat(mobile)`: gezinme, kimlik doğrulama, onboarding, Bugün, Ayarlar;
-  5. `docs`: Faz 2.1 durumu, simülatör kareleri, ürün iş listesi.
+  5. `docs`: Faz 2.1 durumu, simülatör kareleri, ürün iş listesi;
+  6. `fix(mobile)`: Türkçe saat dilimi adları, para birimi sırası, Türkçe duyarlı arama;
+  7. `docs`: bu düzeltmenin kareleri ve test sayıları.
 - **İnceleme arşivi:** `review/tempo-faz2.1-review-2026-12-04.zip` (git dışında). `git archive` ile yalnızca izlenen dosyalardan kurulur: kaynak, belgeler, migration'lar, testler ve ekran kareleri. `node_modules`, `mobile/ios`, `mobile/android`, önbellekler, `.env*` ve `review/` içermez; video yok. Önceki arşiv ve demo videosu (`review/tempo-review-2026-12-04.zip`, `review/tempo-demo-ios.mp4`) Faz 2 başlangıcına aittir; yerinde bırakıldı.
 - `KURULUM.md` kullanıcının README görsel paketi notudur (kullanıcı commit etti). İçindeki `git push` komutları bu oturumda uygulanmadı.
 - `mobile/ios`, `mobile/android`, `mobile/.env.local` ve `review/` git dışında.

@@ -9,7 +9,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 Faz 3 başlamadı. Tüm doğrulamalar yalnızca bu makinede ve **yerel** Supabase yığınında yapıldı; barındırılan Supabase projesi yok (ADR-008 onay bekliyor). Android çalıştırılmadı.
 
 Test sonuçları (hepsi yeniden çalıştırıldı):
-- `npm test`: tasarım 100 kontrast çifti + 10/10 · motor 163/163 · mobil 43/43 · DB (PGlite) 64 geçti, 18 atlandı.
+- `npm test`: tasarım 100 kontrast çifti + 10/10 · motor 163/163 · mobil 49/49 · DB (PGlite) 64 geçti, 18 atlandı.
 - `npm run test:db:pg` (Postgres 16): 67 geçti, 15 atlandı (HTTP). `npm run test:db:http` (yerel yığın, Mailpit dahil): 82/82, HTTP 15.
 - `npm run typecheck`, `npm run lint`: çıkış 0.
 
@@ -23,7 +23,7 @@ Test sonuçları (hepsi yeniden çalıştırıldı):
 - **Gelgit bileşenleri:** `Button`, `TextField`, `Banner`, `RowList`/`Row`, `Screen`, `LoadingView`/`EmptyState`/`ErrorView`, `ProgressBar`, `IconButton`, `PhaseBadge`, `RadioRow`, `DayPicker`, `PickerSheet`, `Icon`, `TabBar`, `CycleHero`.
 - **Veritabanı:** migration `20261205000000_phase2_profile_onboarding.sql` (`profiles.region`, `profiles.onboarded_at`, saat dilimi doğrulama tetikleyicisi, `complete_onboarding`). `supabase/templates/recovery.html` (Türkçe kod e-postası).
 - **Araçlar:** `npm run env:local -w @tempo/mobile` yerel yığından `mobile/.env.local` yazar (yalnızca URL ve publishable anahtar). `.nvmrc`.
-- **Testler:** `onboarding.test.ts`, `engine-sql-parity.test.ts`, 3 HTTP testi (OTP sıfırlama Mailpit üzerinden, onboarding RPC, zayıf parola), mobilde 29 yeni test (akışlar `expo-router/testing-library` ve sahte Supabase istemcisiyle), `docs-consistency.test.ts`.
+- **Testler:** `onboarding.test.ts`, `engine-sql-parity.test.ts`, 3 HTTP testi (OTP sıfırlama Mailpit üzerinden, onboarding RPC, zayıf parola), mobilde 35 yeni test (akışlar `expo-router/testing-library` ve sahte Supabase istemcisiyle), `docs-consistency.test.ts`.
 - **Belgeler:** `docs/PRODUCT_BACKLOG.md` (yalnızca belge: merkezî kur API'si, tarihsel kurlar, altı dil, seyahat bütçeleri, fiş OCR, Tax Free tahmini, tanıtım videoları, MCP doğrulaması). ADR-035 – ADR-038.
 
 #### Düzeltildi (Faz 2 inceleme bulguları)
@@ -35,10 +35,13 @@ Test sonuçları (hepsi yeniden çalıştırıldı):
 #### Düzeltildi (iOS Simulator doğrulamasında)
 - `TextField`: parola göster/gizle düğmesi parolayı hiç göstermiyordu; çağıranın `secureTextEntry` değeri prop yayılımıyla hesaplanan değerin üzerine yazılıyordu. Yayılım sırası düzeltildi (`textField.test.tsx`, 3 test).
 - `Screen`: başlıksız ekranlarda (onboarding, kimlik ekranları) kaydırılan içerik saydam durum çubuğunun altına giriyordu. Üst güvenli alan kaydırma alanının dışına alındı (`screen.test.tsx`, 2 test; eski kodla başarısız olduğu doğrulandı).
+- Saat dilimi etiketi IANA kimliğinden türetildiği için "Istanbul" (noktasız I) görünüyordu. Sık kullanılan saat dilimleri katalogda Türkçe adıyla (`tz.*`: İstanbul, Londra, Zürih…); listede bunlar başta, İstanbul ilk. Ayarlar'daki Dil ve bölge özeti de kimlik yerine adı gösteriyor ("İstanbul · TRY"; `flows.test.tsx` iddiası).
+- Para birimi seçici sunucunun ISO kodu sırasıyla geliyordu. Artık Türk lirası başta, adı olanlar Türk alfabesine göre, adı olmayanlar koda göre sonda.
+- Seçici araması Türkçe I/İ ve ı/i farkında takılmıyor ("Isv" → İsviçre frangı). Üç düzeltme `preferences.test.ts` (6 test) ile korunuyor; testler eski kodla başarısız oldu.
 
 #### Doğrulandı (iPhone 17 Simulator, iOS 26.1, Release derleme, yerel Supabase)
 - Kayıt (doğrulama hataları dahil) → onboarding (maaş günü 15 ve 31; ay sonu kaydırması motorla) → Bugün; Ayarlar'da tercihlerin kaydı (veritabanında doğrulandı), görünüm ve maaş günü; onaylı çıkış; giriş ve parola göster/gizle; uygulama yeniden açıldığında oturumun geri gelmesi; `onboarded_at` boşken onboarding'e yönlendirme.
-- 21 yeni ya da yenilenmiş kare (açık ve koyu) ve `overview.png`, `mobile/screenshots/ios/` altında.
+- 26 yeni ya da yenilenmiş kare (açık ve koyu) ve `overview.png`, `mobile/screenshots/ios/` altında; saat dilimi ve para birimi seçicilerinin kareleri düzeltmeden sonra çekildi.
 - Simülatörde denenmedi: parola sıfırlama (HTTP testi Mailpit üzerinden ve jest akış testiyle doğrulandı), VoiceOver, %200 yazı boyutu. Android çalıştırılmadı.
 
 #### Değişti

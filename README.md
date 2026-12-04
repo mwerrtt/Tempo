@@ -190,11 +190,11 @@ For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug 
 
 Latest local results (December 4, 2026), all run on the development machine:
 
-![163 engine, 82 database and 43 mobile tests; 298 passing in total, local results from December 4, 2026](assets/testing.svg)
+![163 engine, 82 database and 49 mobile tests; 304 passing in total, local results from December 4, 2026](assets/testing.svg)
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 43/43 · database (PGlite) 64 passed, 18 skipped (they need a real server) |
+| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 49/49 · database (PGlite) 64 passed, 18 skipped (they need a real server) |
 | `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 67 passed, 15 skipped (HTTP tests) |
 | `npm run test:db:http` (local Supabase stack with Mailpit) | 82/82, including 15 HTTP tests (sign-up, password reset by e-mail code, onboarding RPC) |
 | `npm run typecheck` · `npm run lint` | No errors |
@@ -258,7 +258,7 @@ Finans motorunda günlük/haftalık harcama alanı, kategori bütçeleri, nakit 
 
 **Mevcut durum (4 Aralık 2026):** Faz 2.1 tamamlandı; Faz 2 kabul incelemesi bekleniyor. iOS uygulamasında kayıt, giriş, çıkış ve e-posta koduyla parola sıfırlama, iki adımlı onboarding (dil, bölge, saat dilimi, para birimi; maaş günü ve motordan dönem önizlemesi), Bugün ekranı (maaşa kalan gün ve dönem) ve Ayarlar var. Uygulama **yerel** Supabase yığınına bağlı ve iPhone 17 Simulator'da uçtan uca denendi. Harcanabilir tutar ya da bakiye gösterilmez: gelir, cüzdan ve işlemler Faz 3'te gelir. Barındırılan Supabase projesi, Android ve mağaza yayınları henüz yok. Yerel test sonuçları:
 
-- `npm test`: motor 163/163, mobil 43/43, veritabanı (PGlite) 64 geçti, 18 atlandı, tasarım denetimleri geçti;
+- `npm test`: motor 163/163, mobil 49/49, veritabanı (PGlite) 64 geçti, 18 atlandı, tasarım denetimleri geçti;
 - yerel Supabase yığınında veritabanı ve HTTP testleri 82/82.
 
 **Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Docker Desktop, Node.js 22.13+, 24.3+ ya da 26+): depo kökünde `npm ci`, yerel Supabase yığınını başlatma ve `npm run env:local -w @tempo/mobile`, sonra `mobile` klasöründe şu komut:
