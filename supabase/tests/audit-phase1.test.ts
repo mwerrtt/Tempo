@@ -179,9 +179,10 @@ describe('A4 — idempotency', () => {
 });
 
 describe('A3 — grup gideri bölüşümü sunucuda doğrulanır', () => {
-  const base = (over: Partial<GroupExpense> = {}): GroupExpense => ({
-    id: crypto.randomUUID(), total: 10_000, currency: 'TRY', payers: { [members[0]!]: 10_000 }, split: { method: 'equal', members }, ...over,
-  });
+  const base = (over: Partial<GroupExpense> = {}): GroupExpense => {
+    const total = over.total ?? 10_000;
+    return { id: crypto.randomUUID(), total, currency: 'TRY', payers: { [members[0]!]: total }, split: { method: 'equal', members }, ...over };
+  };
 
   it('aynı para biriminde amount_group satırlar arasında kaydırılamaz', async () => {
     const p = groupExpensePayload(base(), groupId, 'TRY', members, { description: 'Kaydırma', occurredOn: '2026-12-03' });

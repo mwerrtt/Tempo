@@ -140,13 +140,21 @@ export function groupExpensePayload(
       amount,
       amount_group: normalized.paid.get(member) ?? 0,
     })),
-    shares: [...shares].map(([member, amount]) => ({
+    // Every weighted participant gets a row, even when its share rounds to 0:
+    // the server re-allocates with the full weight list.
+    shares: participants(expense, shares).map(([member, amount]) => ({
       member_id: member,
       weight: weight(member),
       amount,
       amount_group: normalized.shares.get(member) ?? 0,
     })),
   };
+}
+
+function participants(expense: GroupExpense, shares: Map<string, number>): [string, number][] {
+  const split = expense.split;
+  const keys = split.method === 'percent' ? Object.keys(split.basisPoints) : split.method === 'shares' ? Object.keys(split.shares) : [...shares.keys()];
+  return keys.map((m) => [m, shares.get(m) ?? 0]);
 }
 
 export function saveGroupExpense(tx: Tx, payload: ReturnType<typeof groupExpensePayload>, expectedVersion: number | null = null) {

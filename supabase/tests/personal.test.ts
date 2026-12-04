@@ -154,8 +154,9 @@ describe('ledger', () => {
       (await tx.query<{ s: string }>('select sum(amount)::text as s from public.transaction_entries where wallet_id = $1', [wallet])).rows[0]!.s,
     );
     expect(Number(net)).toBe(0);
-    const voided = await asUser(db, userA, (tx) => tx.query('update public.transactions set voided_at = now() where id = $1', [t.id]));
-    expect(voided.affectedRows).toBe(1);
+    // Faz 1 denetimi (A2): ters kayıt dışında iptal yolu yok.
+    expect((await pgError(asUser(db, userA, (tx) => tx.query('update public.transactions set voided_at = now() where id = $1', [t.id])))).code)
+      .toBe('42501');
   });
 
   it("cannot post against another user's wallet or category", async () => {
