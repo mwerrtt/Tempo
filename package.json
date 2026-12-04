@@ -11,6 +11,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p supabase/tsconfig.json && tsc --noEmit -p design/tsconfig.json",
     "test:engine": "npm run test -w @tempo/financial-engine",
     "test:db": "vitest run --config supabase/vitest.config.mts",
+    "test:db:pg": "node supabase/tools/test-real-postgres.mjs",
     "test:design": "node design/tools/check-tokens.mjs && vitest run --config design/vitest.config.mts",
     "preview:build": "UPDATE_PREVIEW=1 vitest run --config design/vitest.config.mts",
     "preview:screens": "node design/tools/capture-screens.mjs",
@@ -22,6 +23,8 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

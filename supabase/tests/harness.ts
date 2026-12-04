@@ -1,13 +1,28 @@
 /**
- * In-process Postgres (PGlite) with a minimal stand-in for the parts of
- * Supabase the migrations rely on: the anon/authenticated/service_role roles,
- * auth.users and auth.uid() reading request.jwt.claims (as PostgREST sets it).
+ * Database test harness with two backends:
+ *
+ *  - default: in-process Postgres (PGlite) with a minimal stand-in for the
+ *    parts of Supabase the migrations rely on: the anon/authenticated/
+ *    service_role roles, auth.users and auth.uid() reading request.jwt.claims
+ *    (as PostgREST sets it). Every test file gets a fresh database.
+ *  - TEMPO_DB_URL set: a real Postgres server shared by all test files, so
+ *    tests only touch their own users. Two ways to prepare it:
+ *      · the local Supabase stack (`supabase start` → `supabase db reset`):
+ *        real roles, real auth schema, migrations applied by the CLI;
+ *      · an empty Postgres with TEMPO_DB_BOOTSTRAP=plain: global-setup.ts
+ *        applies the same stand-in and the migrations once.
+ *
+ * The stand-in copies Supabase's default privileges (new tables, functions and
+ * sequences in public are granted to anon/authenticated/service_role), so a
+ * migration that forgets to revoke shows up here, not first in production.
+ *
  * All data is synthetic.
  */
-import { PGlite, type Transaction } from '@electric-sql/pglite';
+import { PGlite } from '@electric-sql/pglite';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 import type { GroupExpense, LedgerTransaction } from '../../packages/financial-engine/src';
 import { computeShares, normalizeExpense } from '../../packages/financial-engine/src';
 
@@ -30,27 +45,107 @@ const SUPABASE_STUB = `
     select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
   $$;
   grant execute on function auth.uid() to anon, authenticated, service_role;
+  -- Supabase grants every new object in public to the API roles; migrations must revoke.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
-export type Db = PGlite;
-export type Tx = Transaction;
+/** Applies the Supabase stand-in and every migration, in order, to an empty database. */
+export async function bootstrapSchema(exec: (sql: string) => Promise<unknown>): Promise<void> {
+  await exec(SUPABASE_STUB);
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
+    await exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+  }
+}
+
+export interface QueryResult<T> {
+  rows: T[];
+  affectedRows?: number;
+}
+
+/** The subset of the PGlite API the tests use; the pg adapter implements the same shape. */
+export interface Tx {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query<T = any>(sql: string, params?: unknown[]): Promise<QueryResult<T>>;
+  exec(sql: string): Promise<unknown>;
+}
+
+export interface Db extends Tx {
+  transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+}
+
+export const realDatabaseUrl = process.env.TEMPO_DB_URL;
+
+// Match PGlite's parsing so assertions hold on both backends.
+pg.types.setTypeParser(20, (v) => Number(v)); // int8 → number (amounts are safe integers)
+pg.types.setTypeParser(1082, (v) => new Date(`${v}T00:00:00Z`)); // date → UTC midnight
+
+class PgTx implements Tx {
+  constructor(private readonly client: pg.PoolClient | pg.Pool) {}
+
+  async query<T>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
+    const result = await this.client.query(sql, params);
+    return { rows: result.rows as T[], affectedRows: result.rowCount ?? 0 };
+  }
+
+  exec(sql: string): Promise<unknown> {
+    return this.client.query(sql);
+  }
+}
+
+class PgDb extends PgTx implements Db {
+  constructor(private readonly pool: pg.Pool) {
+    super(pool);
+  }
+
+  async transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('begin');
+      const out = await fn(new PgTx(client));
+      await client.query('commit'); // deferred constraint triggers raise here
+      return out;
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}
+
+let pool: pg.Pool | undefined;
+
+/** A second, independent connection pool for concurrency tests (real backend only). */
+export function openPool(): pg.Pool {
+  if (!realDatabaseUrl) throw new Error('TEMPO_DB_URL is not set');
+  return new pg.Pool({ connectionString: realDatabaseUrl, max: 4, allowExitOnIdle: true });
+}
+
+export function wrapPool(p: pg.Pool): Db {
+  return new PgDb(p);
+}
 
 export async function createDb(): Promise<Db> {
-  const db = await PGlite.create();
-  await db.exec(SUPABASE_STUB);
-  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+  if (realDatabaseUrl) {
+    pool ??= openPool();
+    const db = new PgDb(pool);
+    // Fail fast if neither the CLI nor global-setup.ts has applied the migrations.
+    await db.query('select 1 from public.currencies limit 1');
+    return db;
   }
+  const db = await PGlite.create();
+  await bootstrapSchema((sql) => db.exec(sql));
   return db;
 }
 
-let counter = 0;
 export async function createUser(db: Db, displayName: string): Promise<string> {
-  counter += 1;
   const id = crypto.randomUUID();
+  // Unique per user: on the shared real database, parallel files and reruns must not collide.
   await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [
     id,
-    `synthetic-${counter}@example.test`,
+    `synthetic-${id}@example.test`,
     JSON.stringify({ display_name: displayName }),
   ]);
   return id;
