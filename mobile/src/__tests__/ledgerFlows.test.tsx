@@ -39,6 +39,12 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (k: string) => void mockKeychain.delete(k)),
 }));
 beforeEach(() => mockKeychain.clear());
+const mockShared: { name: string; content: string; options: unknown }[] = [];
+jest.mock('../lib/shareFile', () => ({
+  ...jest.requireActual('../lib/shareFile'),
+  shareTextFile: jest.fn(async (name: string, content: string, options: unknown) => void mockShared.push({ name, content, options })),
+}));
+beforeEach(() => mockShared.splice(0));
 // Onay pencereleri: yıkıcı düğmeye basılmış sayılır.
 beforeEach(() =>
   jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons?: AlertButton[]) => {
@@ -365,5 +371,92 @@ describe('geçmiş ve kategoriler', () => {
     await screen.findByTestId('categories-archived');
     expect(fake.finance.state.categories.find((c) => c.id === hobby.id)!.archived_at).not.toBeNull();
     expect(fake.finance.state.categories).toContainEqual(expect.objectContaining({ id: hobby.id }));
+  });
+});
+
+describe('analiz', () => {
+  function withSpending() {
+    const fake = seededFake();
+    const spend = (id: string, on: string, category: string, amount: number, extra: Record<string, unknown> = {}) =>
+      fake.finance.postTransaction(
+        { id, kind: 'expense', occurred_on: on, ...extra },
+        [
+          { account_type: 'wallet', wallet_id: 'w-bank', amount: String(-amount), currency: 'TRY' },
+          { account_type: 'category', category_id: category, amount: String(amount), currency: 'TRY' },
+        ],
+        null,
+      );
+    spend('tx-g1', '2026-12-06', 'cat-groceries', 200_000);
+    spend('tx-g2', '2026-12-08', 'cat-groceries', 100_000, { description: '=1+1' });
+    spend('tx-d1', '2026-12-09', 'cat-dining', 100_000);
+    spend('tx-nov', '2026-11-20', 'cat-dining', 70_000);
+    return fake;
+  }
+
+  it('dönem toplamları, kategori payları, kayıtlara inme ve önceki dönem', async () => {
+    const fake = withSpending();
+    await start(fake);
+    // Bugün: bu dönemin gerçekleşenleri ve en çok harcanan kategoriler.
+    expect(screen.getByTestId('today-period-income').props.accessibilityLabel).toContain(tl(3_000_000));
+    expect(screen.getByTestId('today-period-spent').props.accessibilityLabel).toContain(tl(400_000));
+    expect(screen.getByTestId('today-top-categories')).toBeTruthy();
+
+    await press('tab-analysis');
+    await screen.findByTestId('analysis-screen');
+    expect(screen.getByTestId('analysis-period').props.children).toBe('Bu dönem · 1 Ara – 31 Ara · 10/31. gün');
+    expect(screen.getByTestId('analysis-next').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('analysis-income-amount').props.children).toBe(tl(3_000_000));
+    expect(screen.getByTestId('analysis-fixed-value').props.children).toBe(`${tl(1_200_000)} / ${tl(1_200_000)} · %100`);
+    // Serbest plan: 30.000 − 12.000 = 18.000; harcama 4.000 → %22.
+    expect(screen.getByTestId('analysis-free-value').props.children).toBe(`${tl(400_000)} / ${tl(1_800_000)} · %22`);
+    expect(screen.getByTestId('analysis-kept-amount').props.children).toBe(tl(3_000_000 - 1_200_000 - 400_000));
+    expect(screen.getByTestId('analysis-remaining')).toBeTruthy();
+
+    await press('analysis-tab-categories');
+    expect(screen.getByTestId('analysis-judged-amount').props.children).toBe(tl(400_000));
+    expect(screen.getByTestId('analysis-category-cat-groceries-share').props.children).toBe('%75,00');
+    expect(screen.getByTestId('analysis-category-cat-dining-share').props.children).toBe('%25,00');
+    expect(screen.getByTestId('analysis-fixed-cat-rent')).toBeTruthy();
+
+    // Önceki dönem: kalan bütçe yok, Kasım harcaması görünür.
+    await press('analysis-prev');
+    await waitFor(() => expect(screen.getByTestId('analysis-period').props.children).toBe('Geçmiş dönem · 1 Kas – 30 Kas'));
+    await waitFor(() => expect(screen.getByTestId('analysis-category-cat-dining-share').props.children).toBe('%100,00'));
+    expect(screen.queryByTestId('analysis-category-cat-groceries')).toBeNull();
+    await press('analysis-tab-month');
+    expect(screen.getByTestId('analysis-income-amount').props.children).toBe(tl(0));
+    expect(screen.queryByTestId('analysis-remaining')).toBeNull();
+    await press('analysis-next');
+    await waitFor(() => expect(screen.getByTestId('analysis-period').props.children).toContain('Bu dönem'));
+    await press('analysis-tab-categories');
+    await screen.findByTestId('analysis-category-cat-groceries');
+
+    // Kategoriye dokununca o dönemin o kategorideki kayıtları açılır.
+    await press('analysis-category-cat-groceries');
+    await screen.findByTestId('history-screen');
+    expect(screen.getByTestId('history-clear-period')).toBeTruthy();
+    expect(screen.getByTestId('history-clear-category')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId(/^tx-row-/).map((n) => n.props.testID).sort()).toEqual(['tx-row-tx-g1', 'tx-row-tx-g2']));
+    await press('history-clear-category');
+    await waitFor(() => expect(screen.getAllByTestId(/^tx-row-/)).toHaveLength(5));
+    expect(screen.queryByTestId('tx-row-tx-nov')).toBeNull();
+  });
+
+  it('CSV dışa aktarma: dönemin geçerli kayıtları, güvenli hücreler, gizli bilgi yok', async () => {
+    const fake = withSpending();
+    await start(fake);
+    await press('tab-analysis');
+    await screen.findByTestId('analysis-export');
+    await press('analysis-export');
+    await waitFor(() => expect(mockShared).toHaveLength(1));
+    const [{ name, content, options }] = mockShared as [(typeof mockShared)[number]];
+    expect(name).toBe('tempo-2026-12-01_2026-12-31.csv');
+    expect(options).toMatchObject({ mimeType: 'text/csv', uti: 'public.comma-separated-values-text' });
+    const lines = content.slice(1).trimEnd().split('\r\n');
+    // Başlık + maaş, kira ve üç harcama; Kasım kaydı bu dönemde değil.
+    expect(lines).toHaveLength(6);
+    expect(content).toContain(`2026-12-08;"Gider";"'=1+1";"Market";"Banka";"";-1000,00;TRY;;;"";"Geçerli";tx-g2`);
+    expect(content).not.toContain('tx-nov');
+    for (const secret of ['erisim', 'yenileme', 'sb_publishable', 'me@example.test']) expect(content).not.toContain(secret);
   });
 });

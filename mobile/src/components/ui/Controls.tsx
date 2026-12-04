@@ -14,12 +14,15 @@ export function ProgressBar({
   max,
   label,
   onHero = false,
+  tone = 'water',
   testID,
 }: {
   value: number;
   max: number;
   label: string;
   onHero?: boolean;
+  /** `water` ilerleme (birikim, dönem günü); `spend` harcama payı (önizleme `.bar`). */
+  tone?: 'water' | 'spend';
   testID?: string;
 }) {
   const { color, radius } = useTheme();
@@ -44,7 +47,7 @@ export function ProgressBar({
           width: `${ratio * 100}%`,
           height: '100%',
           borderRadius: radius.pill,
-          backgroundColor: onHero ? color.chart.flow : color.chart.goalWater,
+          backgroundColor: onHero ? color.chart.flow : tone === 'spend' ? color.chart.barFill : color.chart.goalWater,
         }}
       />
     </View>
@@ -52,12 +55,26 @@ export function ProgressBar({
 }
 
 /** Yuvarlak simge düğmesi (önizleme `.icon-btn`): 44 pt, ince çerçeve. */
-export function IconButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled = false,
+  testID,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID?: string;
+}) {
   const { color, radius, borderWidth, minTarget } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -72,7 +89,7 @@ export function IconButton({ icon, label, onPress, testID }: { icon: IconName; l
         },
       ]}
     >
-      <Icon name={icon} color={color.text.primary} />
+      <Icon name={icon} color={disabled ? color.text.disabled : color.text.primary} />
     </Pressable>
   );
 }

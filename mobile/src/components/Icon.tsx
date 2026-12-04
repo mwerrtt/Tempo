@@ -8,6 +8,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
  */
 const ICONS = {
   back: <Path d="M15 5l-7 7 7 7" />,
+  forward: <Path d="M9 5l7 7-7 7" />,
   close: <Path d="M6 6l12 12M18 6L6 18" />,
   gear: (
     <>
@@ -134,7 +135,7 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** Yön bildiren simgeler sağdan sola yerleşimde aynalanır (DESIGN_SYSTEM §11). */
-const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'logout', 'transfer', 'backspace']);
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'forward', 'logout', 'transfer', 'backspace']);
 
 interface Props {
   name: IconName;

@@ -44,7 +44,10 @@ export function combine<T extends unknown[]>(
 }
 
 export interface CycleView {
+  /** Değerlendirme günü: içinde bulunulan dönemde bugün, geçmiş dönemde dönemin son günü. */
   today: LocalDate;
+  /** İçinde bulunulan dönem mi (geçmiş dönemde bakiye ve kalan bütçe gösterilmez)? */
+  isCurrent: boolean;
   currency: string;
   ctx: CycleContext;
   evaluation: CycleEvaluation;
@@ -54,10 +57,16 @@ export interface CycleView {
   plans: Plans;
 }
 
-/** Bugün ve hızlı ekleme: dönem girdisi + motor değerlendirmesi. Dönem ayarı yoksa `null`. */
-export function useCycleView(): Combined<[Wallet[], Category[], Plans, unknown]> & { view: CycleView | null } {
+/**
+ * Bugün, hızlı ekleme ve Analiz: dönem girdisi + motor değerlendirmesi. Dönem
+ * ayarı yoksa `null`. `anchor` verilirse o günü içeren geçmiş dönem, son günü
+ * "bugün" sayılarak değerlendirilir (Analiz'de önceki dönemler).
+ */
+export function useCycleView(anchor?: LocalDate | null): Combined<[Wallet[], Category[], Plans, unknown]> & { view: CycleView | null } {
   const { profile, cycle } = useAccount();
-  const today = todayIn(profile.timezone);
+  const realToday = todayIn(profile.timezone);
+  const today = anchor ?? realToday;
+  const isCurrent = today === realToday;
   const range = cycle ? cycleRange(cycle, today) : null;
   const ledgerKey = range ? `${KEYS.ledger}:${range.fetchFrom}:${range.fetchTo}` : `${KEYS.ledger}:none`;
   const ledgerFetcher = useCallback(
@@ -75,8 +84,9 @@ export function useCycleView(): Combined<[Wallet[], Category[], Plans, unknown]>
     const [w, c, p, l] = combined.data;
     const ctx = buildCycleContext({ settings: cycle, today, currency: profile.currency, wallets: w, categories: c, plans: p, ledger: l });
     const evaluation = evaluateCycle(ctx.input);
-    return { today, currency: profile.currency, ctx, evaluation, series: cycleSeries(ctx.input, evaluation), wallets: w, categories: c, plans: p };
-  }, [combined.data, cycle, today, profile.currency]);
+    const series = isCurrent ? cycleSeries(ctx.input, evaluation) : null;
+    return { today, isCurrent, currency: profile.currency, ctx, evaluation, series, wallets: w, categories: c, plans: p };
+  }, [combined.data, cycle, today, isCurrent, profile.currency]);
 
   return { ...combined, view };
 }

@@ -11,11 +11,12 @@ import { ThemedText } from '../../../components/ThemedText';
 import { Badge, type BadgeTone } from '../../../components/ui/Badge';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
-import { IconButton } from '../../../components/ui/Controls';
+import { IconButton, ProgressBar } from '../../../components/ui/Controls';
 import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
 import { EmptyState } from '../../../components/ui/States';
+import { analyzePeriod, shareText } from '../../../data/analysis';
 import { categoryLabel, useCycleView, type CycleView } from '../../../data/hooks';
 import { t } from '../../../i18n';
 import { money } from '../../../lib/amount';
@@ -114,6 +115,7 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
   const hasIncomePlan = ctx.occurrences.some((o) => o.kind === 'income');
   const upcoming = ctx.occurrences.filter((o) => o.settledBy === null || compareDates(o.dueOn, today) >= 0);
   const recent = ctx.activeRows.slice(0, 5);
+  const period = analyzePeriod(view);
 
   return (
     <>
@@ -161,6 +163,52 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
           <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
             {t('today.breakdown.note')}
           </ThemedText>
+        </Section>
+      ) : null}
+
+      <Section title={t('today.period')} testID="today-period">
+        <RowList>
+          <Row label={t('today.period.income')} value={money(period.receivedIncome, currency)} testID="today-period-income" />
+          <Row label={t('today.period.bills')} value={money(period.commitmentsPaid, currency)} divider testID="today-period-bills" />
+          <Row label={t('today.period.spent')} value={money(period.spent, currency)} divider testID="today-period-spent" />
+        </RowList>
+        <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+          {t('today.period.note')}
+        </ThemedText>
+      </Section>
+
+      {period.categories.length >= 2 ? (
+        <Section
+          title={t('today.topCategories')}
+          action={<Button variant="text" label={t('today.openAnalysis')} onPress={() => router.push('/analysis')} testID="today-open-analysis" />}
+          testID="today-top-categories"
+        >
+          <RowList>
+            {period.categories.slice(0, 3).map((c, i) => {
+              const label = names[c.categoryId] ?? categoryLabel(undefined);
+              return (
+                <View
+                  key={c.categoryId}
+                  accessible
+                  accessibilityLabel={t('analysis.categoryA11y', { name: label, amount: money(c.amount, currency), x: shareText(c.shareBp) })}
+                  style={[
+                    { paddingVertical: space[3], paddingHorizontal: space[5], gap: space[2] },
+                    i > 0 && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
+                  ]}
+                >
+                  <View style={[styles.ends, { gap: space[3], alignItems: 'center' }]}>
+                    <ThemedText variant="body" style={styles.flex} numberOfLines={1}>
+                      {label}
+                    </ThemedText>
+                    <ThemedText variant="label" tone="secondary">
+                      {`${money(c.amount, currency)} · %${shareText(c.shareBp)}`}
+                    </ThemedText>
+                  </View>
+                  <ProgressBar value={c.shareBp} max={10_000} label={label} tone="spend" />
+                </View>
+              );
+            })}
+          </RowList>
         </Section>
       ) : null}
 

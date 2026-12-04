@@ -17,7 +17,7 @@ import { correctionStatus, fetchTransactions, type Cursor, type LedgerRow, type 
 import { categoryLabel, combine, useCategories, useWallets } from '../../data/hooks';
 import { KEYS, useFinance, useResource } from '../../data/store';
 import { t } from '../../i18n';
-import { formatWeekdayDate } from '../../lib/dates';
+import { formatDayMonth, formatWeekdayDate } from '../../lib/dates';
 import { useTheme } from '../../theme/ThemeProvider';
 
 const KIND_FILTERS: readonly { value: string; kinds: TransactionKind[] | null }[] = [
@@ -48,6 +48,7 @@ export default function History() {
   const [kind, setKind] = useState(KIND_FILTERS.some((k) => k.value === params.kind) ? params.kind! : 'all');
   const [walletId, setWalletId] = useState(params.walletId ?? null);
   const [categoryId, setCategoryId] = useState(params.categoryId ?? null);
+  const [period, setPeriod] = useState<{ from: LocalDate; to: LocalDate } | null>(params.from && params.to ? { from: params.from as LocalDate, to: params.to as LocalDate } : null);
   const [showCorrections, setShowCorrections] = useState(false);
 
   useEffect(() => {
@@ -64,14 +65,13 @@ export default function History() {
 
   const filter: TransactionFilter = useMemo(
     () => ({
-      ...(params.from ? { from: params.from as LocalDate } : {}),
-      ...(params.to ? { to: params.to as LocalDate } : {}),
+      ...(period ? { from: period.from, to: period.to } : {}),
       ...(KIND_FILTERS.find((k) => k.value === kind)?.kinds ? { kinds: KIND_FILTERS.find((k) => k.value === kind)!.kinds! } : {}),
       ...(walletId ? { walletId } : {}),
       ...(categoryId ? { categoryId } : {}),
       ...(search ? { search, searchCategoryIds } : {}),
     }),
-    [params.from, params.to, kind, walletId, categoryId, search, searchCategoryIds],
+    [period, kind, walletId, categoryId, search, searchCategoryIds],
   );
   const key = `${KEYS.history}:${JSON.stringify(filter)}`;
   const fetchFirst = useCallback((c: Parameters<typeof fetchTransactions>[0]) => fetchTransactions(c, filter, null), [filter]);
@@ -123,6 +123,15 @@ export default function History() {
           onPress={() => setCategoryId(null)}
           role="checkbox"
           testID="history-clear-category"
+        />
+      ) : null}
+      {period ? (
+        <Chip
+          label={`${t('history.filter.period', { range: `${formatDayMonth(period.from)} – ${formatDayMonth(period.to)}` })} ✕`}
+          selected
+          onPress={() => setPeriod(null)}
+          role="checkbox"
+          testID="history-clear-period"
         />
       ) : null}
       <RowList>

@@ -101,10 +101,11 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(screen.getByTestId('today-cycle-payday').props.children).toMatch(/^(Maaşa \d+ gün|Maaş yarın)$/);
     // Gelir ve cüzdan yokken hiçbir para tutarı gösterilmez.
     expect(screen.queryByText(/₺|TRY \d|\d+,\d{2}/)).toBeNull();
-    // Bugün ve hızlı ekleme çalışır; Gruplar ve Hedefler sonraki fazlarda.
+    // Bugün, Analiz ve hızlı ekleme çalışır; Gruplar ve Hedefler sonraki fazlarda.
     expect(screen.getByTestId('tab-index').props.accessibilityState).toMatchObject({ selected: true, disabled: false });
+    expect(screen.getByTestId('tab-analysis').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
     expect(screen.getByTestId('tab-quick-add').props.accessibilityState).toMatchObject({ disabled: false });
-    for (const tab of ['analysis', 'groups', 'goals']) {
+    for (const tab of ['groups', 'goals']) {
       expect(screen.getByTestId(`tab-${tab}`).props.accessibilityState).toMatchObject({ disabled: true });
     }
   });
