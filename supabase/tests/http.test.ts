@@ -278,20 +278,51 @@ describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: kayıt kuralları ve onbo
 });
 
 describe.skipIf(!API || !ANON || !MAIL)('gerçek Supabase HTTP: e-postadaki kodla parola kurtarma (ADR-036)', () => {
-  async function recoveryCode(email: string): Promise<string> {
+  interface Mail {
+    Subject?: string;
+    Text?: string;
+    HTML?: string;
+  }
+
+  async function recoveryMail(email: string): Promise<{ code: string; mail: Mail }> {
     for (let attempt = 0; attempt < 20; attempt++) {
       const search = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
       const found = (await search.json()) as { messages?: { ID: string }[] };
       const id = found.messages?.[0]?.ID;
       if (id) {
-        const message = (await (await fetch(`${MAIL}/api/v1/message/${id}`)).json()) as { Text?: string; HTML?: string };
-        const code = /\b(\d{6})\b/.exec(`${message.Text ?? ''} ${message.HTML ?? ''}`)?.[1];
-        if (code) return code;
+        const mail = (await (await fetch(`${MAIL}/api/v1/message/${id}`)).json()) as Mail;
+        const code = /\b(\d{6})\b/.exec(`${mail.Text ?? ''} ${mail.HTML ?? ''}`)?.[1];
+        if (code) return { code, mail };
       }
       await new Promise((r) => setTimeout(r, 250));
     }
     throw new Error('recovery email not received');
   }
+  const recoveryCode = async (email: string) => (await recoveryMail(email)).code;
+
+  it('kurtarma e-postası Tempo şablonuyla gelir: Türkçe konu, 6 haneli kod, bağlantıya gerek yok', async () => {
+    const s = await signUp();
+    expect((await auth('recover', { email: s.email })).status).toBe(200);
+    const { code, mail } = await recoveryMail(s.email);
+    expect(mail.Subject).toBe('Tempo parola sıfırlama kodu');
+    expect(mail.HTML).toContain('Tempo parola sıfırlama');
+    expect(mail.HTML).toContain(code);
+    // Şablon yalnızca kodu taşır; uygulamanın açamayacağı bir doğrulama bağlantısı yok (ADR-036).
+    expect(mail.HTML ?? '').not.toMatch(/href=/i);
+  });
+
+  it('yerel yığında e-posta doğrulaması kapalı: kayıt oturum döndürür ve adres doğrulanmış sayılır', async () => {
+    const email = `synthetic-${crypto.randomUUID()}@example.test`;
+    const res = await fetch(`${API}/auth/v1/signup`, {
+      method: 'POST',
+      headers: { apikey: ANON!, 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password: `${crypto.randomUUID()}Aa1!` }),
+    });
+    const body = (await res.json()) as { access_token?: string; user?: { email_confirmed_at?: string | null } };
+    expect(res.status).toBe(200);
+    expect(body.access_token).toBeTruthy();
+    expect(body.user?.email_confirmed_at).toBeTruthy();
+  });
 
   it('kod doğrulanınca yeni parola belirlenir; eski parola artık çalışmaz; yanlış kod reddedilir', async () => {
     const s = await signUp();

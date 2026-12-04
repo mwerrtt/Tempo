@@ -77,7 +77,9 @@ describe('A1 — para birimi kaydı SQL ile motor aynı', () => {
       id: crypto.randomUUID(), date: '2026-12-04', fromWalletId: legacy, toWalletId: eur, amount: 753_450, currency: 'HRK',
       toAmount: 100_000, toCurrency: 'EUR',
     });
-    await asUser(db, alice, (tx) => postTx(tx, fx));
+    // Faz 3: farklı para birimli transfer elle girilen kur kaydını taşır (1 EUR = 7,5345 HRK).
+    await asUser(db, alice, (tx) =>
+      postTx(tx, fx, { fx_base: 'EUR', fx_quote: 'HRK', fx_rate: '7.5345', fx_observed_at: '2026-12-04T09:00:00Z', fx_source: 'manual' }));
     const balances = await q<{ currency: string; s: string }>(alice,
       'select currency, sum(amount)::text as s from public.transaction_entries where wallet_id in ($1, $2) group by currency order by currency', [legacy, eur]);
     expect(balances).toEqual([{ currency: 'EUR', s: '100000' }, { currency: 'HRK', s: '-753450' }]);
@@ -119,11 +121,12 @@ describe('A2 — defter yalnızca eklenebilir; düzeltmeler RPC ile ve denetlene
   });
 
   it('ters kaydın ters kaydı yapılamaz; ikinci ters kayıt reddedilir', async () => {
-    const fix = reverseTransaction(posted, crypto.randomUUID(), '2026-12-02');
+    // Faz 3: ters kayıt aslıyla aynı tarihi taşır.
+    const fix = reverseTransaction(posted, crypto.randomUUID(), '2026-12-01');
     await asUser(db, alice, (tx) => postTx(tx, fix));
-    expect((await pgError(asUser(db, alice, (tx) => postTx(tx, reverseTransaction(fix, crypto.randomUUID(), '2026-12-03'))))).code)
+    expect((await pgError(asUser(db, alice, (tx) => postTx(tx, reverseTransaction(fix, crypto.randomUUID(), '2026-12-01'))))).code)
       .toBe('22023');
-    expect((await pgError(asUser(db, alice, (tx) => postTx(tx, reverseTransaction(posted, crypto.randomUUID(), '2026-12-03'))))).code)
+    expect((await pgError(asUser(db, alice, (tx) => postTx(tx, reverseTransaction(posted, crypto.randomUUID(), '2026-12-01'))))).code)
       .toBe('23505');
   });
 

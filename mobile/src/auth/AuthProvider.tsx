@@ -14,6 +14,7 @@ import {
 import type { MessageKey } from '../i18n';
 import type { AuthStatus, ProfileState } from '../navigation/routeGroup';
 import { errorMessageKey } from './errors';
+import { recoveryMarker } from './recoveryMarker';
 import { normalizeEmail } from './validation';
 
 /** Ekranlara Türkçe anahtarla ulaşan hata; sunucu mesajı gösterilmez. */
@@ -81,25 +82,46 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
   // Hesap verisi kullanıcı kimliğiyle saklanır: oturum kapanınca ya da kullanıcı değişince
   // eski kullanıcının profili hiçbir karede görünmez (türetilmiş değer, efekt gerekmez).
   const [loaded, setLoaded] = useState<LoadedAccount | null>(null);
+  // Kurtarma işareti Keychain'den okunana kadar durum 'loading' kalır (ADR-039).
+  const [markerLoaded, setMarkerLoaded] = useState(false);
   const [recoveryPending, setRecoveryPending] = useState(false);
+  const verifying = useRef(false);
   const requestId = useRef(0);
   const userId = session?.user.id ?? null;
   const current = loaded && loaded.userId === userId ? loaded : null;
   const account = current?.account ?? null;
   const profileState: ProfileState = !userId ? 'idle' : (current?.state ?? 'loading');
 
-  // Oturum olayları: ilk oturum (Keychain'den), giriş, çıkış, belirteç yenileme.
+  // Önce kalıcı kurtarma işareti, sonra oturum olayları: ilk oturum (Keychain'den),
+  // giriş, çıkış, belirteç yenileme. Sıra önemli: işaret okunmadan oturum
+  // görünürse kurtarma oturumu bir kare bile uygulamaya geçmemeli.
   useEffect(() => {
-    const { data } = client.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      setInitialized(true);
-      // Çıkışta önceki kullanıcının profili bellekten silinir.
-      if (!next) {
-        requestId.current++;
-        setLoaded(null);
-      }
+    let active = true;
+    let unsubscribe = () => {};
+    void recoveryMarker.read().then((pending) => {
+      if (!active) return;
+      setRecoveryPending(pending);
+      setMarkerLoaded(true);
+      const { data } = client.auth.onAuthStateChange((_event, next) => {
+        setSession(next);
+        setInitialized(true);
+        if (!next) {
+          // Çıkışta önceki kullanıcının profili bellekten silinir.
+          requestId.current++;
+          setLoaded(null);
+          // Oturum yoksa kurtarma da yoktur (kod doğrulanırken gelen ara olaylar hariç).
+          if (!verifying.current) {
+            setRecoveryPending(false);
+            recoveryMarker.clear().catch(() => undefined);
+          }
+        }
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [client]);
 
   // Belirteç yenileme yalnızca uygulama öndeyken (Supabase React Native önerisi).
@@ -144,11 +166,18 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
     setLoaded((prev) => (prev && prev.userId === id && prev.account ? { ...prev, account: patch(prev.account) } : prev));
   }, []);
 
+  /** Parolayla kanıtlanmış yeni oturum: eski (bayat) kurtarma işareti geçersizdir. */
+  const endRecovery = useCallback(async () => {
+    await recoveryMarker.clear().catch(() => undefined);
+    setRecoveryPending(false);
+  }, []);
+
   const signIn = useCallback(
     async (email: string, password: string) => {
       check(await run(() => client.auth.signInWithPassword({ email: normalizeEmail(email), password })));
+      await endRecovery();
     },
-    [client],
+    [client, endRecovery],
   );
 
   const signUp = useCallback(
@@ -163,10 +192,11 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
           }),
         ),
       );
+      await endRecovery();
       // E-posta doğrulaması açık bir sunucuda (barındırılan proje) oturum dönmez.
       return data.session ? 'signedIn' : 'confirmEmail';
     },
-    [client],
+    [client, endRecovery],
   );
 
   const signOut = useCallback(async () => {
@@ -185,29 +215,43 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
   const verifyRecoveryCode = useCallback(
     async (email: string, code: string) => {
       // Doğrulama oturum açar; yeni parola kaydedilene kadar kullanıcı kimlik ekranlarında kalmalı.
-      setRecoveryPending(true);
+      // İşaret oturumdan ÖNCE kalıcı yazılır; yazılamazsa kod hiç denenmez (kapalı hata).
+      verifying.current = true;
       try {
-        check(await run(() => client.auth.verifyOtp({ email: normalizeEmail(email), token: code.trim(), type: 'recovery' })));
-      } catch (error) {
-        setRecoveryPending(false);
-        throw error;
+        await run(() => recoveryMarker.set());
+        setRecoveryPending(true);
+        try {
+          check(await run(() => client.auth.verifyOtp({ email: normalizeEmail(email), token: code.trim(), type: 'recovery' })));
+        } catch (error) {
+          await endRecovery();
+          throw error;
+        }
+      } finally {
+        verifying.current = false;
       }
     },
-    [client],
+    [client, endRecovery],
   );
 
   const updatePassword = useCallback(
     async (password: string) => {
       check(await run(() => client.auth.updateUser({ password })));
-      setRecoveryPending(false);
+      // İşaret silinemezse yeniden açılışta parola adımı tekrar gelir (güvenli taraf).
+      await endRecovery();
     },
-    [client],
+    [client, endRecovery],
   );
 
+  /**
+   * Kurtarmadan vazgeçiş yalnızca yerel oturum gerçekten silinirse tamamlanır.
+   * Silinemezse (ağ, Keychain) kurtarma sürer, hata fırlatılır ve ekran yeniden
+   * denemeyi sunar; kullanıcı parolasını belirlemeden uygulamaya geçemez.
+   */
   const cancelRecovery = useCallback(async () => {
-    if (recoveryPending) await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
-    setRecoveryPending(false);
-  }, [client, recoveryPending]);
+    if (!recoveryPending) return;
+    check(await run(() => client.auth.signOut({ scope: 'local' })));
+    await endRecovery();
+  }, [client, recoveryPending, endRecovery]);
 
   const reloadAccount = useCallback(async () => {
     if (!userId) return;
@@ -249,7 +293,7 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
     [client, requireUser, patchAccount],
   );
 
-  const status: AuthStatus = !initialized ? 'loading' : session ? 'signedIn' : 'signedOut';
+  const status: AuthStatus = !initialized || !markerLoaded ? 'loading' : session ? 'signedIn' : 'signedOut';
 
   const value = useMemo<AuthContextValue>(
     () => ({

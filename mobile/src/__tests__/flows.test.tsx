@@ -21,6 +21,15 @@ jest.mock('expo-localization', () => ({
   getCalendars: () => [{ timeZone: 'Europe/Istanbul' }],
 }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+// Keychain benzetimi: uygulama yeniden açıldığında (yeni render) içerik korunur.
+const mockKeychain = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'afterFirstUnlockThisDeviceOnly',
+  getItemAsync: jest.fn(async (k: string) => mockKeychain.get(k) ?? null),
+  setItemAsync: jest.fn(async (k: string, v: string) => void mockKeychain.set(k, v)),
+  deleteItemAsync: jest.fn(async (k: string) => void mockKeychain.delete(k)),
+}));
+beforeEach(() => mockKeychain.clear());
 
 const APP_DIR = resolve(__dirname, '..', 'app');
 const start = (fake: FakeSupabase, initialUrl = '/') => {
@@ -168,6 +177,72 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     await type('forgot-confirm-password', 'yeni-parola-2');
     await press('forgot-save');
     expect(fake.auth.updateUser).toHaveBeenCalledWith({ password: 'yeni-parola-2' });
+    expect(await screen.findByTestId('today-screen')).toBeTruthy();
+  });
+
+  it('kurtarma: iptal başarısızsa yerel oturum ve kalıcı işaret korunur, uygulamaya geçilmez; yeniden denenebilir', async () => {
+    const fake = createFakeSupabase({ profile: onboarded });
+    await start(fake, '/forgot-password');
+    await screen.findByTestId('forgot-email');
+    await type('forgot-email', 'me@example.test');
+    await press('forgot-send');
+    await screen.findByTestId('forgot-code');
+    await type('forgot-code', '123456');
+    await press('forgot-verify');
+    await screen.findByTestId('forgot-new-password');
+    // İşaret oturumla aynı güvenli depoda: uygulama kapanırsa kurtarma durumu kaybolmaz.
+    expect(mockKeychain.get('tempo.recovery-pending')).toBe('1');
+
+    // Ağ yokken vazgeçiş: yerel oturum silinemedi; ekran kalır, hata görünür, uygulamaya geçilmez.
+    fake.state.failSignOut = true;
+    await press('forgot-cancel');
+    expect(await screen.findByTestId('forgot-error')).toBeTruthy();
+    expect(screen.getByTestId('forgot-step-password')).toBeTruthy();
+    expect(screen.queryByTestId('today-screen')).toBeNull();
+    expect(mockKeychain.get('tempo.recovery-pending')).toBe('1');
+
+    // Bağlantı gelince yeniden deneme: yerel oturum ve işaret silinir, karşılamaya dönülür.
+    fake.state.failSignOut = false;
+    await press('forgot-cancel');
+    expect(await screen.findByTestId('welcome-screen')).toBeTruthy();
+    expect(fake.auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+    expect(mockKeychain.has('tempo.recovery-pending')).toBe(false);
+  });
+
+  it('kurtarma: yeniden açılışta (Keychain’de oturum + işaret) yalnızca parola adımı; parola kaydı uygulamaya geçirir', async () => {
+    mockKeychain.set('tempo.recovery-pending', '1');
+    const fake = createFakeSupabase({ session: signedIn(), profile: onboarded });
+    await start(fake);
+    expect(await screen.findByTestId('forgot-step-password')).toBeTruthy();
+    expect(screen.queryByTestId('today-screen')).toBeNull();
+    expect(screen.queryByTestId('welcome-screen')).toBeNull();
+
+    await type('forgot-new-password', 'yeni-parola-2');
+    await type('forgot-confirm-password', 'yeni-parola-2');
+    await press('forgot-save');
+    expect(await screen.findByTestId('today-screen')).toBeTruthy();
+    expect(fake.auth.updateUser).toHaveBeenCalledWith({ password: 'yeni-parola-2' });
+    expect(mockKeychain.has('tempo.recovery-pending')).toBe(false);
+  });
+
+  it('kurtarma: işaret okunamazsa (Keychain hatası) kapalı hata, uygulamaya geçilmez', async () => {
+    const SecureStore = jest.requireMock('expo-secure-store') as { getItemAsync: jest.Mock };
+    SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keychain kilitli'));
+    await start(createFakeSupabase({ session: signedIn(), profile: onboarded }));
+    expect(await screen.findByTestId('forgot-step-password')).toBeTruthy();
+    expect(screen.queryByTestId('today-screen')).toBeNull();
+  });
+
+  it('kurtarma: işaret var ama oturum yoksa (kod doğrulanmadan kapandı) işaret temizlenir, giriş normal çalışır', async () => {
+    mockKeychain.set('tempo.recovery-pending', '1');
+    const fake = createFakeSupabase({ profile: onboarded });
+    await start(fake);
+    expect(await screen.findByTestId('welcome-screen')).toBeTruthy();
+    await waitFor(() => expect(mockKeychain.has('tempo.recovery-pending')).toBe(false));
+    await press('welcome-sign-in');
+    await type('sign-in-email', 'me@example.test');
+    await type('sign-in-password', 'dogru-parola');
+    await press('sign-in-submit');
     expect(await screen.findByTestId('today-screen')).toBeTruthy();
   });
 

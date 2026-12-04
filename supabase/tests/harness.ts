@@ -195,10 +195,11 @@ export function toRpc(tx: LedgerTransaction): [Record<string, unknown>, Record<s
   return [payload, entries];
 }
 
-export function postTx(tx: Tx, ledgerTx: LedgerTransaction) {
+/** `extra`: Faz 3 alanları (kur kaydı, plan bağı) motor işleminde yoktur; ödemeye eklenir. */
+export function postTx(tx: Tx, ledgerTx: LedgerTransaction, extra: Record<string, unknown> = {}) {
   const [p, e] = toRpc(ledgerTx);
   return tx.query<{ transaction_id: string; duplicate: boolean }>('select * from public.post_transaction($1, $2)', [
-    JSON.stringify(p),
+    JSON.stringify({ ...p, ...extra }),
     JSON.stringify(e),
   ]);
 }

@@ -209,7 +209,7 @@
 - **Karar:** `resetPasswordForEmail` → kullanıcı e-postadaki kodu yazar → `verifyOtp({ type: 'recovery' })` → `updateUser({ password })`. E-posta şablonu `supabase/templates/recovery.html` yalnızca `{{ .Token }}` içerir, bağlantı içermez. Kod doğrulanınca oturum açılır ama `recoveryPending` bayrağı yeni parola kaydedilene kadar kullanıcıyı kimlik ekranlarında tutar; "Vazgeç" yerel oturumu kapatır.
   - Sunucu, e-postanın kayıtlı olup olmadığını söylemez; uygulama her durumda kod adımına geçer.
   - Yerelde e-postalar Mailpit'e düşer (`http://127.0.0.1:54324`); HTTP testi kodu Mailpit API'sinden okur. `email_sent` hız sınırı yalnızca yerel config'de 30'a çıkarıldı.
-- **Sınır:** Barındırılan projede SMTP ve şablon ayrıca yapılandırılmalı (ADR-008 onayı sonrası). Uygulama kod doğrulandıktan sonra kapatılırsa bayrak kalıcı değildir; kullanıcı oturum açmış kalır (e-posta sahipliğini kanıtlamıştır).
+- **Sınır:** Barındırılan projede SMTP ve şablon ayrıca yapılandırılmalı (ADR-008 onayı sonrası). ~~Uygulama kod doğrulandıktan sonra kapatılırsa bayrak kalıcı değildir.~~ Faz 3'te kapatıldı: işaret kalıcıdır (ADR-039).
 
 ## ADR-037 — Mobil kimlik doğrulama: Keychain'de parçalı oturum, korumalı rota grupları · Kabul
 - **Bağlam:** Faz 2.1 "güvenli oturum saklama, kimlik durumu yönetimi, korumalı rotalar".
@@ -231,3 +231,35 @@
 - **Ertelenen:** SQL'de ters yönlü kur dönüşümü yok; çağıran SQL kodu ve kur tablosu henüz olmadığından Faz 3'te kur tablosuyla birlikte eklenecek (PRODUCT_BACKLOG B1).
 - **Node:** En düşük sürüm bağımlılıkların `engines` kesişimi: `^22.13.0 || ^24.3.0 || >=26.0.0` (23 ve 25 hariç). Kök `package.json`, `.nvmrc` (24), README, PROJECT_STATUS ve MCP_SETUP aynı; `design/tools/docs-consistency.test.ts` tutarlılığı korur.
 - **Tema tercihi yazma hatası:** `writeAppearancePreference` artık fırlatmaz, başarıyı döndürür. Hata olursa tema bu oturumda yine uygulanır ve Görünüm ekranı kaydedilemediğini söyler (testli).
+
+## ADR-039 — Kalıcı parola kurtarma durumu ve parçalı depoda kesintiye dayanıklılık · Kabul
+- **Bağlam:** Faz 3 ön denetimi. `cancelRecovery()` `signOut({ scope: 'local' })` hatasını yutuyor ve başarısızlıkta da `recoveryPending` bayrağını kapatıyordu. Bayrak yalnızca bellekteydi; doğrulanmış kurtarma oturumu Keychain'de yeniden açılışa kalıyor ve kullanıcı parolasını belirlemeden uygulamaya geçebiliyordu. Parçalı depo karakter sayısıyla bölüyor (UTF-8 bayt değil), yarıda kalan değiştirmede eski sayaç yeni ve eski parçaları karıştırabiliyordu.
+- **Karar:**
+  - Kurtarma işareti (`tempo.recovery-pending`) oturumla aynı güvenli depoda, kod doğrulamadan **önce** yazılır; yazılamazsa kod denenmez. Parola kaydedilince ya da yerel oturum gerçekten silinince kaldırılır. Okunamazsa "kurtarma sürüyor" sayılır (kapalı hata). Oturum yoksa (kod doğrulanmadan kapanma) işaret temizlenir; parolayla giriş ve kayıt bayat işareti siler.
+  - `AuthProvider` işaret okunmadan oturum olaylarını dinlemez; durum `loading` kalır, kurtarma oturumu bir kare bile uygulamaya geçmez.
+  - Vazgeçiş yalnızca yerel oturum silinirse tamamlanır; silinemezse hata Türkçe gösterilir, ekran kalır, yeniden denenir.
+  - Kimlik yığını kurtarma sürerken yalnızca parola sıfırlama ekranını açık tutar (`Stack.Protected`); yönlendirme bileşeni kullanılmaz (yığındaki ekran yeniden çizildikçe formu sıfırlıyordu).
+  - Parçalı depo: en çok 1800 **UTF-8 bayt** parça, kod noktası bölünmez. İki kuşak (`a`/`b`); işaretçi (`.n` = `a:3`) tüm parçalar yazıldıktan sonra tek yazmayla değişir. Silme önce işaretçiyi kaldırır, parçaları sondan başa siler; artıklar sonraki yazma/silmede yoklanarak temizlenir. Eski biçim okunur ve ilk yazmada taşınır.
+- **Sınır:** Bu bir istemci akış korumasıdır, sunucu sınırı değildir. Kurtarma kodu GoTrue'da normal bir oturum açar; sunucu, JWT `amr` iddiası dışında bu oturumu ayırt etmez. RLS'te `amr` ile kurtarma oturumlarını kısıtlamak PRODUCT_BACKLOG'da.
+- **Test:** `secureStorage.test.ts` (10), `flows.test.tsx` kurtarma senaryoları (iptal başarısız/başarılı, yeniden açılış, Keychain hatası, bayat işaret); HTTP: kurtarma şablonu konusu ve gövdesi, yerelde e-posta doğrulamasının kapalı olduğu.
+
+## ADR-040 — Defterde türe göre anlamsal doğrulama, aynı tarihli ters kayıt ve atomik düzeltme · Kabul
+- **Bağlam:** `post_transaction` yalnızca dengeyi ve sahipliği denetliyordu; gelir kategorisine gider, eşit tutarlı cüzdan–özsermaye "gideri", arşivli cüzdana kayıt ya da aynı cüzdana transfer kabul ediliyordu. Düzenleme iki ayrı çağrıydı (ters kayıt + yeni kayıt); arada kesinti yarım düzeltme bırakabilirdi.
+- **Karar (migration `20261206000000_phase3_personal_finance.sql`, eski dosyalar değişmedi):**
+  - Her türün satır biçimi sabit: gelir (cüzdan +, gelir kategorisi −), gider (cüzdan −, gider kategorisi +), iade (cüzdan +, gider kategorisi −), transfer (iki farklı cüzdan; farklı para biriminde iki `fx` satırı ve elle kur kaydı), açılış/düzeltme (cüzdan + özsermaye), borç türleri (cüzdan + karşı taraf). Kur kaydı yoksa tek para birimi.
+  - Arşivli cüzdan ve kategori yeni kayıt almaz. **Ters kayıtlar bu denetimden muaftır**: yalnızca aslını aynalar, yeni hesap getiremez; arşivlenmiş kategorideki eski bir hatayı silmek için geri yükleme gerekmez.
+  - Tutar küçük birimde, sıfırdan farklı tamsayı (metin ya da JSON sayısı), en çok ±9007199254740991 (satır kısıtı da var). Tarih 1990-01-01 ile kullanıcının yerel bugünü + 1 gün (saat kayması payı) arasında.
+  - Ters kayıt aslıyla aynı tarihi taşır: hatalı kayıt kendi döneminde netleşir, geçmiş dönem özetleri doğru kalır. İade ayrı türdür ve kendi tarihindedir. (Faz 1 testleri bu kurala güncellendi.)
+  - `correct_transaction(original, reversal_id, replacement?)`: ters kaydı sunucu üretir, yenisi `replaces_id` ile bağlanır; tek işlem, idempotent (aynı kimliklerle tekrar `duplicate`), başka cihaz önce düzelttiyse `PT409`. `replaces_id` yalnızca bu yoldan yazılır.
+  - Cüzdan başına tek geçerli açılış bakiyesi; değişiklik düzeltmeyle. Plan örneği (`income_source_id`/`commitment_id` + `planned_on`) yalnızca bir geçerli kayıtla kapanır; tür ve para birimi planla aynı olmalı.
+  - Kaydedilmiş alanlar (tür, tarih, bağlar, kur kaydı, raporlama tutarı, istek özeti) tetikleyiciyle değişmez; yalnızca açıklama ve etiketler düzenlenir.
+  - Kayıt varken cüzdan para birimi ve borç/varlık türü değişmez. Sistem kategorisi silinmez (arşivlenir); kayıt varken kategori türü değişmez; kullanılmış kategori yabancı anahtarla silinemez.
+- **Test:** `phase3-ledger.test.ts` (26) PGlite, Postgres 16 ve yerel Supabase'de.
+
+## ADR-041 — Okuma RPC'lerinde metin tutar; elle kur kaydı ve SQL ters yön dönüşümü · Kabul
+- **Bağlam:** PostgREST `bigint` değerini JSON sayısı olarak yazar. Tek satır tutarı güvenli aralıkta sınırlı olsa da bakiye ve dönem toplamları 2^53'ü aşabilir; JavaScript sayısı bunu sessizce yuvarlar.
+- **Karar:**
+  - `wallet_balances()`, `period_totals(from, to)` ve `list_transactions(...)` tutarları kanonik ondalık metin döndürür (`'-120000'`). İstemci metni `BigInt` ile okur, güvenli aralık dışını reddeder; yazarken de tutarı metin gönderir. Ham `BigInt` `JSON.stringify`'a verilmez.
+  - Okuma RPC'leri `SECURITY INVOKER`dır (RLS geçerli). Geçmiş `(occurred_on, created_at, id)` azalan sırada imleçle sayfalanır; aynı işlemde oluşan kayıtlar `id` ile ayrışır. Arama açıklamada `ILIKE` (joker karakterler kaçırılır) ve istemcinin yerel adlarla eşlediği kategori kimlikleriyle yapılır (sistem kategorilerinin adı sunucuda yoktur, ADR-023).
+  - Farklı para birimli transfer elle girilen kurla kaydedilir: yön (`fx_base`/`fx_quote`), en çok 12 ondalıklı kur, gözlem anı, kaynak `manual`, isteğe bağlı etiket. Sunucu hedef tutarı `convert_with_rate` ile yeniden hesaplar ve istemcinin tutarıyla birebir eşleşmesini ister. Bir bacak raporlama para birimindeyse `reporting_amount` saklanır; değilse boş kalır ve ekran "kur eksik" der. Dış kur API'si yok.
+  - `convert_with_rate` iki yönü de kapsar; ters yön yuvarlanmış ters kur üretmeden tek bölmeyle hesaplanır ve motor `convertWithSnapshot` ile eşleşir (ADR-038'de ertelenen boşluk kapandı).

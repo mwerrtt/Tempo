@@ -23,8 +23,9 @@ type Step = 'email' | 'code' | 'password';
 export default function ForgotPassword() {
   const { space } = useTheme();
   const router = useRouter();
-  const { requestPasswordReset, verifyRecoveryCode, updatePassword, cancelRecovery } = useAuth();
-  const [step, setStep] = useState<Step>('email');
+  const { requestPasswordReset, verifyRecoveryCode, updatePassword, cancelRecovery, recoveryPending, status } = useAuth();
+  // Kod doğrulanmış ama parola kaydedilmeden uygulama kapanmışsa doğrudan parola adımı (ADR-039).
+  const [step, setStep] = useState<Step>(recoveryPending && status === 'signedIn' ? 'password' : 'email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +34,7 @@ export default function ForgotPassword() {
   const [confirmError, setConfirmError] = useState<MessageKey | null>(null);
   const [serverError, setServerError] = useState<MessageKey | null>(null);
   const [notice, setNotice] = useState<MessageKey | null>(null);
-  const [busy, setBusy] = useState<'send' | 'verify' | 'save' | 'resend' | null>(null);
+  const [busy, setBusy] = useState<'send' | 'verify' | 'save' | 'resend' | 'cancel' | null>(null);
   const local = supabaseConfig.ok && supabaseConfig.config.isLocal;
   const navigation = useNavigation();
 
@@ -91,10 +92,13 @@ export default function ForgotPassword() {
     void attempt('save', () => updatePassword(password));
   };
 
-  const cancel = async () => {
-    await cancelRecovery();
-    router.back();
-  };
+  // Yerel oturum silinemezse ekran kalır ve hata gösterilir; yeniden denenebilir.
+  const cancel = () =>
+    void attempt('cancel', async () => {
+      await cancelRecovery();
+      if (router.canGoBack()) router.back();
+      else router.replace('/welcome');
+    });
 
   return (
     <Screen withHeader testID={`forgot-step-${step}`}>
@@ -176,7 +180,7 @@ export default function ForgotPassword() {
             testID="forgot-confirm-password"
           />
           <Button label={t('forgot.save')} onPress={save} loading={busy === 'save'} testID="forgot-save" />
-          <Button label={t('forgot.cancel')} variant="text" onPress={cancel} testID="forgot-cancel" />
+          <Button label={t('forgot.cancel')} variant="text" onPress={cancel} loading={busy === 'cancel'} testID="forgot-cancel" />
         </View>
       )}
     </Screen>

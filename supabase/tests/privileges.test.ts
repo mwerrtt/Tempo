@@ -72,6 +72,11 @@ describe('katalog: RLS ve rol yetkileri', () => {
       [
         'accept_group_invite(text,text)',
         'complete_onboarding(text,text,text,text,integer,text)',
+        'correct_transaction(uuid,uuid,jsonb,jsonb)',
+        'create_wallet(jsonb,jsonb)',
+        'list_transactions(date,date,text[],uuid,uuid,text,uuid[],date,timestamp with time zone,uuid,integer)',
+        'period_totals(date,date)',
+        'wallet_balances()',
         'create_group(text,text,text,text)',
         'create_group_invite(uuid,integer,integer)',
         'currency_minor_digits(text)',
