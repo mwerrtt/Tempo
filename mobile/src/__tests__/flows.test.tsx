@@ -121,6 +121,8 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     await screen.findByTestId('settings-screen');
     expect(screen.getByText('me@example.test')).toBeTruthy();
     expect(screen.getByText('Her ayın 1. günü')).toBeTruthy();
+    // Özet satırı saat dilimini Türkçe adıyla gösterir ("Europe/Istanbul" değil).
+    expect(screen.getByText('İstanbul · TRY')).toBeTruthy();
 
     // Ağ yokken çıkış: oturum korunur ve kullanıcıya söylenir.
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {

@@ -3,6 +3,7 @@ import { FlatList, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../../i18n';
+import { matchesQuery } from '../../lib/search';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ThemedText } from '../ThemedText';
 import { Button } from './Button';
@@ -32,11 +33,7 @@ export function PickerSheet({ visible, title, options, selected, onSelect, onClo
   const { color, space, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return options;
-    return options.filter((o) => `${o.label} ${o.detail ?? ''} ${o.value}`.toLocaleLowerCase('tr-TR').includes(q));
-  }, [options, query]);
+  const filtered = useMemo(() => (query.trim() ? options.filter((o) => matchesQuery(o, query)) : options), [options, query]);
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>

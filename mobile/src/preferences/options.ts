@@ -55,26 +55,52 @@ export function timezoneIds(extra: readonly string[] = []): string[] {
   return [...new Set([...extra.filter(Boolean), ...ids])];
 }
 
-/** "Europe/Istanbul" → "Istanbul"; "America/Argentina/Buenos_Aires" → "Buenos Aires". */
+const hasTimezoneName = (id: string) => hasKey(keyOf('tz', id));
+
+/**
+ * Katalogdaki şehirler Türkçe adıyla ("Europe/Istanbul" → "İstanbul", "Europe/London" → "Londra");
+ * diğerleri kimliğin son bölümünden ("America/Argentina/Buenos_Aires" → "Buenos Aires").
+ */
 export function timezoneLabel(id: string): string {
+  const key = keyOf('tz', id);
+  if (hasKey(key)) return t(key);
   const city = id.split('/').pop() ?? id;
   return city.replace(/_/g, ' ');
 }
 
+/**
+ * Türkçe adı olan saat dilimleri başta (İstanbul ilk, diğerleri Türk alfabesine göre),
+ * ardından kalanlar kimlik sırasıyla. Seçili değer listede yoksa eklenir.
+ */
 export function timezoneOptions(extra: readonly string[] = []): PickerOption[] {
-  return timezoneIds(extra).map((id) => ({ value: id, label: timezoneLabel(id), detail: id }));
+  const collator = new Intl.Collator(locale);
+  const ids = timezoneIds(extra);
+  const named = ids
+    .filter(hasTimezoneName)
+    .sort((a, b) => (a === DEFAULT_PREFERENCES.timezone ? -1 : b === DEFAULT_PREFERENCES.timezone ? 1 : collator.compare(timezoneLabel(a), timezoneLabel(b))));
+  const rest = ids.filter((id) => !hasTimezoneName(id));
+  return [...named, ...rest].map((id) => ({ value: id, label: timezoneLabel(id), detail: id }));
 }
+
+const hasCurrencyName = (code: string) => hasKey(keyOf('currency', code));
 
 export function currencyLabel(code: string): string {
   const key = keyOf('currency', code);
   return hasKey(key) ? `${t(key)} (${code})` : code;
 }
 
-/** Sunucudaki etkin para birimleri; adı katalogda olanlar başta. */
+/**
+ * Sunucudaki etkin para birimleri: Türk lirası başta, adı katalogda olanlar Türkçe ada
+ * göre (Türk alfabesi), adı olmayanlar ISO koduna göre sonda.
+ */
 export function currencyOptions(codes: readonly string[]): PickerOption[] {
-  const named = codes.filter((c) => hasKey(keyOf('currency', c)));
-  const rest = codes.filter((c) => !hasKey(keyOf('currency', c)));
-  return [...named, ...rest].map((code) => ({ value: code, label: currencyLabel(code), detail: hasKey(keyOf('currency', code)) ? undefined : code }));
+  const collator = new Intl.Collator(locale);
+  const unique = [...new Set(codes)];
+  const named = unique
+    .filter(hasCurrencyName)
+    .sort((a, b) => (a === DEFAULT_PREFERENCES.currency ? -1 : b === DEFAULT_PREFERENCES.currency ? 1 : collator.compare(currencyLabel(a), currencyLabel(b))));
+  const rest = unique.filter((c) => !hasCurrencyName(c)).sort();
+  return [...named, ...rest].map((code) => ({ value: code, label: currencyLabel(code), detail: undefined }));
 }
 
 /**

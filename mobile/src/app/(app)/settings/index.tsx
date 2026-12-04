@@ -11,7 +11,7 @@ import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { supabaseConfig } from '../../../config';
 import { t, type MessageKey } from '../../../i18n';
-import { regionLabel } from '../../../preferences/options';
+import { regionLabel, timezoneLabel } from '../../../preferences/options';
 import { useAppearancePreference, useTheme } from '../../../theme/ThemeProvider';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -79,7 +79,7 @@ export default function Settings() {
           <Row
             label={t('settings.preferences')}
             value={regionLabel(profile.region)}
-            detail={`${profile.timezone} · ${profile.currency}`}
+            detail={`${timezoneLabel(profile.timezone)} · ${profile.currency}`}
             onPress={() => router.push('/settings/preferences')}
             divider
             testID="open-preferences"
