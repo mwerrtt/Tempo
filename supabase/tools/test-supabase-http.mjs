@@ -17,7 +17,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 
-const EXCLUDE = 'realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor';
+const EXCLUDE = 'realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor';
 const startTimeout = Number(process.env.SUPABASE_START_TIMEOUT_MS ?? 900_000);
 
 const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', ...opts });
@@ -56,7 +56,7 @@ if (run('docker', ['info', '--format', '{{.ServerVersion}}']).status !== 0) {
 let startedHere = false;
 let env = status();
 if (!env) {
-  console.log('Yerel Supabase başlatılıyor (Postgres, GoTrue, PostgREST, Kong)…');
+  console.log('Yerel Supabase başlatılıyor (Postgres, GoTrue, PostgREST, Kong, Mailpit)…');
   const code = await startStack();
   env = status();
   if (code !== 0 || !env) {
@@ -76,7 +76,14 @@ try {
   if (up.status !== 0) throw new Error('supabase migration up başarısız');
   const vitest = spawnSync('npx', ['vitest', 'run', '--config', 'supabase/vitest.config.mts', ...process.argv.slice(2)], {
     stdio: 'inherit',
-    env: { ...process.env, TEMPO_DB_URL: env.DB_URL, TEMPO_API_URL: env.API_URL, TEMPO_ANON_KEY: env.ANON_KEY },
+    env: {
+      ...process.env,
+      TEMPO_DB_URL: env.DB_URL,
+      TEMPO_API_URL: env.API_URL,
+      TEMPO_ANON_KEY: env.ANON_KEY,
+      // Parola kurtarma testi kodu yerel e-posta sunucusundan (Mailpit) okur; yoksa o test atlanır.
+      TEMPO_MAIL_URL: env.MAILPIT_URL ?? env.INBUCKET_URL ?? '',
+    },
   });
   exitCode = vitest.status ?? 1;
 } catch (err) {

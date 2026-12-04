@@ -12,6 +12,7 @@ import { groupExpensePayload, toRpc } from './harness';
 
 const API = process.env.TEMPO_API_URL;
 const ANON = process.env.TEMPO_ANON_KEY;
+const MAIL = process.env.TEMPO_MAIL_URL;
 
 interface Session {
   token: string;
@@ -231,5 +232,84 @@ describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: grup üyeleri birbirinin 
     const notAdmin = await post<{ code?: string }>('rpc/create_group_invite', member, { p_group_id: groupId });
     expect(notAdmin.status).toBe(403);
     expect(notAdmin.body.code).toBe('42501');
+  });
+});
+
+async function auth(path: string, body: unknown, token?: string, method = 'POST') {
+  const headers: Record<string, string> = { apikey: ANON!, 'content-type': 'application/json' };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await fetch(`${API}/auth/v1/${path}`, { method, headers, body: JSON.stringify(body) });
+  const text = await res.text();
+  return { status: res.status, body: (text ? JSON.parse(text) : null) as Record<string, unknown> | null };
+}
+
+describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: kayıt kuralları ve onboarding (Faz 2.1)', () => {
+  it('8 karakterden kısa parola reddedilir', async () => {
+    const res = await auth('signup', { email: `synthetic-${crypto.randomUUID()}@example.test`, password: 'Aa1!xyz' });
+    expect(res.status).toBe(422);
+    expect(res.body?.error_code).toBe('weak_password');
+  });
+
+  it('complete_onboarding RPC tercihleri ve dönemi kaydeder; anon çağıramaz', async () => {
+    const s = await signUp();
+    const rpc = await rest('rpc/complete_onboarding', {
+      method: 'POST', token: s.token,
+      body: { p_locale: 'tr-TR', p_region: 'TR', p_timezone: 'Europe/Istanbul', p_currency: 'TRY', p_payday: 22, p_payday_adjust: 'previous_business_day' },
+    });
+    expect(rpc.status).toBe(200);
+    const profile = await rest('profiles?select=region,timezone,default_currency,onboarded_at', { token: s.token });
+    const row = (profile.body as Record<string, unknown>[])[0]!;
+    expect(row).toMatchObject({ region: 'TR', timezone: 'Europe/Istanbul', default_currency: 'TRY' });
+    expect(row.onboarded_at).toBeTruthy();
+    const budget = await rest('budget_settings?select=payday,payday_adjust', { token: s.token });
+    expect(budget.body).toEqual([{ payday: 22, payday_adjust: 'previous_business_day' }]);
+
+    const bad = await rest('rpc/complete_onboarding', {
+      method: 'POST', token: s.token,
+      body: { p_locale: 'tr-TR', p_region: 'TR', p_timezone: 'Mars/Olympus', p_currency: 'TRY', p_payday: 1, p_payday_adjust: 'none' },
+    });
+    expect(bad.status).toBe(400);
+    const anon = await rest('rpc/complete_onboarding', {
+      method: 'POST',
+      body: { p_locale: 'tr-TR', p_region: 'TR', p_timezone: 'Europe/Istanbul', p_currency: 'TRY', p_payday: 1, p_payday_adjust: 'none' },
+    });
+    expect([401, 403]).toContain(anon.status);
+  });
+});
+
+describe.skipIf(!API || !ANON || !MAIL)('gerçek Supabase HTTP: e-postadaki kodla parola kurtarma (ADR-036)', () => {
+  async function recoveryCode(email: string): Promise<string> {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const search = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
+      const found = (await search.json()) as { messages?: { ID: string }[] };
+      const id = found.messages?.[0]?.ID;
+      if (id) {
+        const message = (await (await fetch(`${MAIL}/api/v1/message/${id}`)).json()) as { Text?: string; HTML?: string };
+        const code = /\b(\d{6})\b/.exec(`${message.Text ?? ''} ${message.HTML ?? ''}`)?.[1];
+        if (code) return code;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error('recovery email not received');
+  }
+
+  it('kod doğrulanınca yeni parola belirlenir; eski parola artık çalışmaz; yanlış kod reddedilir', async () => {
+    const s = await signUp();
+    expect((await auth('recover', { email: s.email })).status).toBe(200);
+    const code = await recoveryCode(s.email);
+
+    const wrong = await auth('verify', { type: 'recovery', email: s.email, token: code === '000000' ? '111111' : '000000' });
+    expect(wrong.status).toBe(403);
+
+    const verified = await auth('verify', { type: 'recovery', email: s.email, token: code });
+    expect(verified.status).toBe(200);
+    const token = verified.body?.access_token as string;
+    const newPassword = `${crypto.randomUUID()}Bb2?`;
+    expect((await auth('user', { password: newPassword }, token, 'PUT')).status).toBe(200);
+
+    expect((await signIn(s.email, newPassword)).status).toBe(200);
+    expect((await signIn(s.email, s.password)).status).toBe(400);
+    // Kod tek kullanımlıktır.
+    expect((await auth('verify', { type: 'recovery', email: s.email, token: code })).status).toBe(403);
   });
 });

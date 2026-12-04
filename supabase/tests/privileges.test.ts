@@ -71,6 +71,7 @@ describe('katalog: RLS ve rol yetkileri', () => {
     expect(fns).toEqual(
       [
         'accept_group_invite(text,text)',
+        'complete_onboarding(text,text,text,text,integer,text)',
         'create_group(text,text,text,text)',
         'create_group_invite(uuid,integer,integer)',
         'currency_minor_digits(text)',
