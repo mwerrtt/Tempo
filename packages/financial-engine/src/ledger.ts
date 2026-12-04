@@ -63,9 +63,11 @@ export interface LedgerTransaction {
   groupExpenseId?: string;
   debtId?: string;
   installmentPlan?: InstallmentPlan;
-  /** Voided transactions stay for audit but are excluded from every total. */
-  voided?: boolean;
-  /** Set on correction entries created by reverseTransaction. */
+  /**
+   * Set on correction entries created by reverseTransaction. There is no
+   * "voided" flag: like the server (append-only ledger, AUDIT A2c), a mistake
+   * is corrected by a reversal that nets the original to zero.
+   */
   reversesId?: string;
 }
 
@@ -76,6 +78,10 @@ export function accountKey(account: AccountRef): string {
 export function validateTransaction(tx: LedgerTransaction): void {
   parseLocalDate(tx.date);
   if (!tx.id) throw new EngineError('INVALID_TRANSACTION', 'transaction id is required');
+  if ('voided' in tx) {
+    // Old client data could still carry the flag; ignoring it would silently change totals.
+    throw new EngineError('INVALID_TRANSACTION', 'voiding is not supported; post a reversal (reverseTransaction)', { id: tx.id });
+  }
   if (tx.entries.length < 2) {
     throw new EngineError('INVALID_TRANSACTION', 'a transaction needs at least two entries', { id: tx.id });
   }
@@ -284,7 +290,34 @@ export function postTransaction(ledger: readonly LedgerTransaction[], tx: Ledger
     (t) => t.id === tx.id || (tx.idempotencyKey !== undefined && t.idempotencyKey === tx.idempotencyKey),
   );
   if (exists) return { ledger, duplicate: true };
+  if (tx.reversesId !== undefined) assertValidReversal(ledger, tx);
   return { ledger: [...ledger, tx], duplicate: false };
+}
+
+const entrySignature = (account: AccountRef, amount: Minor, currency: CurrencyCode): string =>
+  `${accountKey(account)}|${amount}|${currency}`;
+
+/**
+ * Same rules as the server's post_transaction (AUDIT A2b): the original must
+ * exist, must not itself be a reversal, may be reversed only once, and the
+ * reversal keeps its kind and mirrors every entry with the opposite sign.
+ */
+function assertValidReversal(ledger: readonly LedgerTransaction[], tx: LedgerTransaction): void {
+  const original = ledger.find((t) => t.id === tx.reversesId);
+  const details = { id: tx.id, reversesId: tx.reversesId };
+  if (!original) throw new EngineError('INVALID_TRANSACTION', 'transaction to reverse not found', details);
+  if (original.reversesId !== undefined) {
+    throw new EngineError('INVALID_TRANSACTION', 'a reversal cannot be reversed; post a new transaction instead', details);
+  }
+  if (tx.kind !== original.kind) throw new EngineError('INVALID_TRANSACTION', 'a reversal keeps the kind of the original', details);
+  if (ledger.some((t) => t.reversesId === tx.reversesId)) {
+    throw new EngineError('INVALID_TRANSACTION', 'this transaction has already been reversed', details);
+  }
+  const expected = original.entries.map((e) => entrySignature(e.account, negate(e.amount), e.currency)).sort();
+  const actual = tx.entries.map((e) => entrySignature(e.account, e.amount, e.currency)).sort();
+  if (expected.length !== actual.length || expected.some((sig, i) => sig !== actual[i])) {
+    throw new EngineError('INVALID_TRANSACTION', 'a reversal must mirror the entries of the original', details);
+  }
 }
 
 export type BalanceMap = Map<string, Map<CurrencyCode, Minor>>;
@@ -295,7 +328,6 @@ export function computeBalances(
 ): BalanceMap {
   const balances: BalanceMap = new Map();
   for (const tx of ledger) {
-    if (tx.voided) continue;
     if (options.until !== undefined && compareDates(tx.date, options.until) > 0) continue;
     for (const e of tx.entries) {
       const key = accountKey(e.account);
@@ -342,7 +374,7 @@ export function summarizePeriod(
     income: 0, expense: 0, net: 0, byCategory: {}, transfers: 0, lent: 0, borrowed: 0, repaymentsIn: 0, repaymentsOut: 0,
   };
   for (const tx of ledger) {
-    if (tx.voided || !isWithin(tx.date, range.start, range.endExclusive)) continue;
+    if (!isWithin(tx.date, range.start, range.endExclusive)) continue;
     for (const e of tx.entries) {
       if (e.currency !== currency) continue;
       if (e.account.type === 'category') {
@@ -393,7 +425,7 @@ export function toSpendingRecords(
   const policy = options.installmentPolicy ?? 'spread';
   const records: SpendingRecord[] = [];
   for (const tx of ledger) {
-    if (tx.voided || !isWithin(tx.date, range.start, range.endExclusive)) continue;
+    if (!isWithin(tx.date, range.start, range.endExclusive)) continue;
     for (const e of tx.entries) {
       if (e.account.type !== 'category' || e.currency !== currency) continue;
       const meta = categories[e.account.id];
@@ -430,7 +462,7 @@ export function installmentCommitments(
 ): InstallmentCommitment[] {
   const result: InstallmentCommitment[] = [];
   for (const tx of ledger) {
-    if (tx.voided || !tx.installmentPlan) continue;
+    if (!tx.installmentPlan) continue;
     const spent = sumMinor(tx.entries.filter((e) => e.account.type === 'category' && e.currency === currency && e.amount > 0).map((e) => e.amount));
     if (spent === 0) continue;
     const parts = allocateEvenly(spent, tx.installmentPlan.count);

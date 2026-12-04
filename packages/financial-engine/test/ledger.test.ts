@@ -158,9 +158,47 @@ describe('integrity', () => {
     expect(ledger[1]?.reversesId).toBe('e1');
   });
 
-  it('excludes voided transactions from totals', () => {
+  // AUDIT A2c: the server has no voiding (append-only ledger). The engine used to skip
+  // `voided` transactions while SQL balances counted them; now both net a mistake by reversal.
+  it('rejects the old voided flag instead of silently skipping the transaction', () => {
     const tx = { ...expenseTx({ ...base, id: 'e1', walletId: 'bank', categoryId: 'tech', amount: 1_000 }), voided: true };
-    expect(walletBalance([tx], 'bank', 'TRY')).toBe(0);
+    expect(() => validateTransaction(tx)).toThrowError(/reversal/);
+    expect(() => postTransaction([], tx)).toThrowError(EngineError);
+  });
+
+  describe('reversal rules match the server (post_transaction, AUDIT A2b)', () => {
+    const tx = expenseTx({ ...base, id: 'e1', walletId: 'bank', categoryId: 'tech', amount: 1_000 });
+    const rev = reverseTransaction(tx, 'e1-rev', '2026-12-04');
+    const codeOf = (fn: () => unknown) => {
+      try {
+        fn();
+      } catch (e) {
+        return e instanceof EngineError ? `${e.code}: ${e.message}` : String(e);
+      }
+      return 'no-error';
+    };
+
+    it('accepts a mirrored reversal of an existing transaction', () => {
+      const { ledger } = postTransaction(ledgerOf(tx), rev);
+      expect(walletBalance(ledger, 'bank', 'TRY')).toBe(0);
+    });
+
+    it('rejects a reversal whose original is unknown', () => {
+      expect(codeOf(() => postTransaction([], rev))).toMatch(/INVALID_TRANSACTION: transaction to reverse not found/);
+    });
+
+    it('rejects reversing a reversal and reversing twice', () => {
+      const ledger = postTransaction(ledgerOf(tx), rev).ledger;
+      expect(codeOf(() => postTransaction(ledger, reverseTransaction(rev, 'e1-rev-rev', '2026-12-05')))).toMatch(/cannot be reversed/);
+      expect(codeOf(() => postTransaction(ledger, { ...rev, id: 'e1-rev-2' }))).toMatch(/already been reversed/);
+    });
+
+    it('rejects a reversal with another kind or entries that do not mirror the original', () => {
+      expect(codeOf(() => postTransaction(ledgerOf(tx), { ...rev, kind: 'refund' }))).toMatch(/keeps the kind/);
+      const partial = expenseTx({ ...base, id: 'e1-part', walletId: 'bank', categoryId: 'tech', amount: 400 });
+      const wrong = { ...rev, id: 'e1-rev-wrong', entries: partial.entries.map((e) => ({ ...e, amount: -e.amount })) };
+      expect(codeOf(() => postTransaction(ledgerOf(tx), wrong))).toMatch(/must mirror/);
+    });
   });
 });
 

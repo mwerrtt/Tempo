@@ -21,28 +21,79 @@ export interface RateSnapshot {
   quote: CurrencyCode;
   /** Positive decimal string, at most 12 decimals (same limit as SQL numeric(24,12)). */
   rate: string;
-  /** ISO 8601 instant with Z or ±HH:MM offset, when the rate was observed. */
+  /** ISO 8601 instant (seconds and up to 6 fraction digits allowed) with Z or ±HH:MM offset, when the rate was observed. */
   observedAt: string;
   source: RateSource;
   /** Attribution label for provider/official rates. Never user data. */
   sourceLabel?: string;
 }
 
-const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:Z|([+-])(\d{2}):(\d{2}))$/;
+/**
+ * Strict ISO 8601 / RFC 3339 instant: date, `T`, hours and minutes, optional
+ * seconds with up to 6 fraction digits (Postgres timestamptz precision), then
+ * `Z` or a ±HH:MM offset. No space separator, no lowercase `z`.
+ */
+const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(?:Z|([+-])(\d{2}):(\d{2}))$/;
 
-/** Minutes since the Unix epoch for a strict ISO 8601 instant. Deterministic, no device time zone. */
-export function instantToEpochMinutes(value: string): number {
-  const m = INSTANT.exec(value);
-  if (!m) throw new EngineError('INVALID_DATE', `Invalid instant "${value}" (expected ISO 8601 with Z or offset)`, { value });
-  const [, y, mo, d, h, mi, , sign, oh, om] = m;
-  const year = Number(y), month = Number(mo), day = Number(d), hour = Number(h), minute = Number(mi);
-  const ms = Date.UTC(year, month - 1, day, hour, minute);
+/** Offsets in use world-wide run from UTC−12:00 to UTC+14:00. */
+const MAX_OFFSET_MINUTES = { '+': 14 * 60, '-': 12 * 60 } as const;
+
+interface ParsedInstant {
+  /** Whole milliseconds since the Unix epoch (UTC). */
+  epochMs: number;
+  /** Exact microseconds since the Unix epoch (UTC); used for ordering. */
+  epochMicros: bigint;
+}
+
+function invalidInstant(value: unknown, reason: string): EngineError {
+  return new EngineError('INVALID_DATE', `Invalid instant "${String(value)}": ${reason}`, { value });
+}
+
+function parseInstant(value: string): ParsedInstant {
+  const m = typeof value === 'string' ? INSTANT.exec(value) : null;
+  if (!m) throw invalidInstant(value, 'expected ISO 8601 with Z or ±HH:MM offset');
+  const [, y, mo, d, h, mi, s = '0', frac = '', sign, oh, om] = m;
+  const year = Number(y), month = Number(mo), day = Number(d);
+  const hour = Number(h), minute = Number(mi), second = Number(s);
+  if (hour > 23 || minute > 59 || second > 59) throw invalidInstant(value, 'time out of range');
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second);
   const back = new Date(ms);
-  if (back.getUTCFullYear() !== year || back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day || hour > 23 || minute > 59) {
-    throw new EngineError('INVALID_DATE', `Invalid instant "${value}"`, { value });
+  if (back.getUTCFullYear() !== year || back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day) {
+    throw invalidInstant(value, 'no such calendar date');
   }
-  const offset = sign ? (sign === '+' ? 1 : -1) * (Number(oh) * 60 + Number(om)) : 0;
-  return ms / 60_000 - offset;
+  let offsetMinutes = 0;
+  if (sign === '+' || sign === '-') {
+    const hours = Number(oh), minutes = Number(om);
+    if (minutes > 59) throw invalidInstant(value, 'offset minutes out of range');
+    const total = hours * 60 + minutes;
+    if (total > MAX_OFFSET_MINUTES[sign]) throw invalidInstant(value, 'offset beyond UTC−12:00…UTC+14:00');
+    // ISO 8601 forbids −00:00 (RFC 3339 uses it for "offset unknown"): the instant would be ambiguous.
+    if (sign === '-' && total === 0) throw invalidInstant(value, '−00:00 means an unknown offset');
+    offsetMinutes = (sign === '+' ? 1 : -1) * total;
+  }
+  const epochMs = ms - offsetMinutes * 60_000;
+  const micros = Number(frac.padEnd(6, '0'));
+  return { epochMs, epochMicros: BigInt(epochMs) * 1000n + BigInt(micros) };
+}
+
+/**
+ * Whole minutes since the Unix epoch for a strict ISO 8601 instant (seconds
+ * are truncated). Deterministic, no device time zone. For ordering and ages
+ * use compareInstants: it keeps seconds and fractions.
+ */
+export function instantToEpochMinutes(value: string): number {
+  return Math.floor(parseInstant(value).epochMs / 60_000);
+}
+
+/** Exact microseconds since the Unix epoch; throws INVALID_DATE on a malformed instant. */
+export function instantToEpochMicros(value: string): bigint {
+  return parseInstant(value).epochMicros;
+}
+
+/** Chronological comparison of two instants, exact to the microsecond and independent of their offsets. */
+export function compareInstants(a: string, b: string): -1 | 0 | 1 {
+  const x = instantToEpochMicros(a), y = instantToEpochMicros(b);
+  return x < y ? -1 : x > y ? 1 : 0;
 }
 
 export function assertRateSnapshot(snapshot: RateSnapshot): RateSnapshot {
@@ -53,7 +104,7 @@ export function assertRateSnapshot(snapshot: RateSnapshot): RateSnapshot {
   }
   const { numerator } = parseDecimal(snapshot.rate);
   if (numerator === 0n) throw new EngineError('INVALID_RATE', 'rate must be > 0', { rate: snapshot.rate });
-  instantToEpochMinutes(snapshot.observedAt);
+  instantToEpochMicros(snapshot.observedAt);
   if (!['manual', 'provider', 'official'].includes(snapshot.source)) {
     throw new EngineError('INVALID_RATE', `unknown rate source "${String(snapshot.source)}"`);
   }
@@ -91,8 +142,10 @@ export function convertWithSnapshot(
 }
 
 /**
- * Latest snapshot for the pair (either direction) observed at or before `asOf`.
- * Snapshots from after `asOf` are ignored, so a past valuation is reproducible.
+ * Latest snapshot for the pair (either direction) observed at or before `asOf`,
+ * compared exactly (seconds and fractions count). Snapshots from after `asOf`
+ * are ignored, so a past valuation is reproducible. When two snapshots share
+ * the same instant, the one later in the list (the later record) wins.
  */
 export function pickRate(
   snapshots: readonly RateSnapshot[],
@@ -100,13 +153,13 @@ export function pickRate(
   to: CurrencyCode,
   asOf: string,
 ): RateSnapshot | null {
-  const limit = instantToEpochMinutes(asOf);
+  const limit = instantToEpochMicros(asOf);
   let best: RateSnapshot | null = null;
-  let bestAt = -Infinity;
+  let bestAt: bigint | null = null;
   for (const s of snapshots) {
     if (!covers(s, from, to)) continue;
-    const at = instantToEpochMinutes(s.observedAt);
-    if (at <= limit && at > bestAt) {
+    const at = instantToEpochMicros(s.observedAt);
+    if (at <= limit && (bestAt === null || at >= bestAt)) {
       best = s;
       bestAt = at;
     }
@@ -116,14 +169,17 @@ export function pickRate(
 
 export type RateFreshness = 'fresh' | 'stale';
 
-/** A rate older than `maxAgeMinutes` at `asOf` is stale: still usable, but the UI must say so. */
+/**
+ * A rate older than `maxAgeMinutes` at `asOf` is stale: still usable, but the
+ * UI must say so. The age is exact: 4 min 1 s is older than 4 minutes.
+ */
 export function classifyRate(snapshot: RateSnapshot, asOf: string, maxAgeMinutes: number): RateFreshness {
   if (!Number.isInteger(maxAgeMinutes) || maxAgeMinutes < 0) {
     throw new EngineError('INVALID_INPUT', 'maxAgeMinutes must be a non-negative integer');
   }
-  const age = instantToEpochMinutes(asOf) - instantToEpochMinutes(snapshot.observedAt);
-  if (age < 0) throw new EngineError('INVALID_RATE', 'rate was observed after the valuation time', { observedAt: snapshot.observedAt, asOf });
-  return age > maxAgeMinutes ? 'stale' : 'fresh';
+  const age = instantToEpochMicros(asOf) - instantToEpochMicros(snapshot.observedAt);
+  if (age < 0n) throw new EngineError('INVALID_RATE', 'rate was observed after the valuation time', { observedAt: snapshot.observedAt, asOf });
+  return age > BigInt(maxAgeMinutes) * 60_000_000n ? 'stale' : 'fresh';
 }
 
 export interface Holding {
@@ -193,7 +249,7 @@ export function valueHoldings(
   options: { maxAgeMinutes: number; mode?: RoundingMode },
 ): Valuation {
   assertCurrency(reportingCurrency);
-  instantToEpochMinutes(asOf);
+  instantToEpochMicros(asOf);
   for (const s of snapshots) assertRateSnapshot(s);
   const lines: ValuationLine[] = subtotalsByCurrency(holdings).map(({ currency, amount }) => {
     if (currency === reportingCurrency) return { currency, amount, converted: amount, rate: null, status: 'same_currency' };
@@ -230,8 +286,9 @@ export interface BookedConversion {
 }
 
 /**
- * Converts once and freezes the result together with its rate snapshot. Store
- * every field; later valuations use valueHoldings and never rewrite this.
+ * Converts once and freezes the result together with its rate snapshot. The
+ * rate must have been observed at or before `bookedAt`. Store every field;
+ * later valuations use valueHoldings and never rewrite this.
  */
 export function bookConversion(
   amount: Minor,
@@ -241,7 +298,11 @@ export function bookConversion(
   bookedAt: string,
   mode: RoundingMode = 'half_even',
 ): BookedConversion {
-  instantToEpochMinutes(bookedAt);
+  if (compareInstants(snapshot.observedAt, bookedAt) > 0) {
+    throw new EngineError('INVALID_RATE', 'a conversion cannot be booked with a rate observed after it', {
+      observedAt: snapshot.observedAt, bookedAt,
+    });
+  }
   const value = convertWithSnapshot(amount, from, to, snapshot, mode);
   return Object.freeze({
     kind: 'booked' as const,

@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  EngineError, bookConversion, classifyRate, convertWithSnapshot, groupBalances, instantToEpochMinutes, pickRate,
+  EngineError, bookConversion, classifyRate, compareInstants, convertWithSnapshot, groupBalances, instantToEpochMicros,
+  instantToEpochMinutes, pickRate,
   simplifyDebts, subtotalsByCurrency, sumMinor, sumSameCurrency, valueHoldings, type GroupExpense, type RateSnapshot,
 } from '../src';
 
@@ -180,5 +181,72 @@ describe('çok para birimli gezi: TRY uçuş, EUR konaklama, MKD yemek; grup EUR
     const shownInTry = valueHoldings([mine], 'TRY', [snap('EUR', 'TRY', '49.0215', '2026-12-04T09:00Z')], '2026-12-04T12:00Z', { maxAgeMinutes: 60 * 24 });
     expect(shownInTry.total).toBe(-445_802); // −€90,94 × 49,0215 = −₺4.458,01521 → −₺4.458,02
     expect([...groupBalances(expenses, [], 'EUR', members)]).toEqual([...balances]);
+  });
+});
+
+describe('zaman damgası doğrulaması ve kronolojik sıra (Faz 2 inceleme bulgusu)', () => {
+  const at = (observedAt: string, rate = '49') => snap('EUR', 'TRY', rate, observedAt);
+
+  it('saniyeler sıralamada sayılır: aynı dakikadaki sonraki kur, değerleme anından önce kullanılmaz', () => {
+    const early = at('2026-12-04T09:00:10Z', '49.10');
+    const late = at('2026-12-04T09:00:50Z', '49.50');
+    // Eskiden saniyeler atılıyordu; 09:00:45 kaydı 09:00:30 değerlemesinde kullanılabiliyordu.
+    expect(pickRate([early, late], 'EUR', 'TRY', '2026-12-04T09:00:30Z')).toBe(early);
+    expect(pickRate([late], 'EUR', 'TRY', '2026-12-04T09:00:30Z')).toBeNull();
+    expect(pickRate([late, early], 'EUR', 'TRY', '2026-12-04T09:01Z')).toBe(late);
+  });
+
+  it("Postgres timestamptz biçimi (6 haneye kadar kesir, +00:00) kabul edilir ve kesir sırayı belirler", () => {
+    const a = at('2026-12-04T09:00:00.100+00:00');
+    const b = at('2026-12-04T09:00:00.200001+00:00');
+    expect(pickRate([b, a], 'EUR', 'TRY', '2026-12-04T09:00:00.2Z')).toBe(a);
+    expect(instantToEpochMicros('2026-12-04T09:00:00.000001Z') - instantToEpochMicros('2026-12-04T09:00Z')).toBe(1n);
+    expect(code(() => instantToEpochMicros('2026-12-04T09:00:00.1234567Z'))).toBe('INVALID_DATE');
+  });
+
+  it('geçersiz saniye ve saat reddedilir', () => {
+    for (const v of ['2026-12-04T09:00:60Z', '2026-12-04T09:00:99Z', '2026-12-04T24:00Z', '2026-12-04T09:60Z', '2026-12-04T09:00:5Z']) {
+      expect(code(() => instantToEpochMicros(v)), v).toBe('INVALID_DATE');
+    }
+  });
+
+  it('geçersiz saat dilimi ofsetleri reddedilir; geçerli uç değerler kabul edilir', () => {
+    for (const v of [
+      '2026-12-04T09:00+25:00', '2026-12-04T09:00+03:60', '2026-12-04T09:00+14:01', '2026-12-04T09:00-12:30',
+      '2026-12-04T09:00-00:00', '2026-12-04T09:00+3:00', '2026-12-04T09:00+0300', '2026-12-04T09:00z', '2026-12-04 09:00Z',
+    ]) {
+      expect(code(() => instantToEpochMicros(v)), v).toBe('INVALID_DATE');
+    }
+    expect(compareInstants('2026-12-04T23:00+14:00', '2026-12-04T09:00Z')).toBe(0);
+    expect(compareInstants('2026-12-03T21:00-12:00', '2026-12-04T09:00Z')).toBe(0);
+    expect(compareInstants('2026-12-04T14:45+05:45', '2026-12-04T09:00+00:00')).toBe(0);
+  });
+
+  it('farklı ofsetlerdeki anlar saniye düzeyinde doğru sıralanır', () => {
+    expect(compareInstants('2026-12-04T12:00:30+03:00', '2026-12-04T09:00:20Z')).toBe(1);
+    expect(compareInstants('2026-12-04T12:00:10+03:00', '2026-12-04T09:00:20Z')).toBe(-1);
+  });
+
+  it('eskime kesin yaşla hesaplanır (4 dk 59 sn, 4 dakikadan eskidir)', () => {
+    expect(classifyRate(at('2026-12-04T10:00:00Z'), '2026-12-04T10:04:59Z', 4)).toBe('stale');
+    expect(classifyRate(at('2026-12-04T10:00:59Z'), '2026-12-04T10:04:59Z', 4)).toBe('fresh');
+    expect(code(() => classifyRate(at('2026-12-04T10:00:30Z'), '2026-12-04T10:00:29Z', 60))).toBe('INVALID_RATE');
+  });
+
+  it('aynı andaki iki kayıttan listede sonraki seçilir (gösterimden bağımsız)', () => {
+    const first = at('2026-12-04T12:00+03:00', '49.10');
+    const second = at('2026-12-04T09:00Z', '49.20');
+    expect(pickRate([first, second], 'EUR', 'TRY', '2026-12-04T10:00Z')).toBe(second);
+    expect(pickRate([second, first], 'EUR', 'TRY', '2026-12-04T10:00Z')).toBe(first);
+  });
+
+  it('kayıt, kayıt anından sonra gözlenen kurla yapılamaz', () => {
+    const rate = at('2026-12-04T09:00:30Z', '49.0215');
+    expect(code(() => bookConversion(204, 'EUR', 'TRY', rate, '2026-12-04T09:00:29Z'))).toBe('INVALID_RATE');
+    expect(bookConversion(204, 'EUR', 'TRY', rate, '2026-12-04T12:00:30+03:00').converted.amount).toBe(10_000);
+  });
+
+  it('dize olmayan zaman damgası çökmeden INVALID_DATE verir', () => {
+    expect(code(() => instantToEpochMicros(1733302800000 as unknown as string))).toBe('INVALID_DATE');
   });
 });
