@@ -1,12 +1,14 @@
 /**
- * HTTP katmanı (AUDIT A7): gerçek GoTrue oturumu, PostgREST rol geçişi ve hata
- * eşlemesi. Yalnızca TEMPO_API_URL ve TEMPO_ANON_KEY verildiğinde (yerel
- * Supabase, `supabase status`) çalışır; aksi hâlde atlanır.
+ * HTTP katmanı (AUDIT A7): gerçek GoTrue oturumu, PostgREST rol geçişi, hata
+ * eşlemesi ve grup üyeleri arasında kişisel veri yalıtımı. Yalnızca
+ * TEMPO_API_URL ve TEMPO_ANON_KEY verildiğinde (yerel Supabase,
+ * `npm run test:db:http`) çalışır; aksi hâlde atlanır.
  * Kullanıcılar sentetiktir (synthetic-<uuid>@example.test) ve yalnızca yerel yığında oluşur.
+ * Service role anahtarı kullanılmaz: her istek anon anahtarı + kullanıcı oturumuyla yapılır.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { expenseTx } from '../../packages/financial-engine/src';
-import { toRpc } from './harness';
+import { expenseTx, type GroupExpense } from '../../packages/financial-engine/src';
+import { groupExpensePayload, toRpc } from './harness';
 
 const API = process.env.TEMPO_API_URL;
 const ANON = process.env.TEMPO_ANON_KEY;
@@ -14,21 +16,30 @@ const ANON = process.env.TEMPO_ANON_KEY;
 interface Session {
   token: string;
   userId: string;
+  email: string;
+  password: string;
 }
 
 async function signUp(): Promise<Session> {
+  const email = `synthetic-${crypto.randomUUID()}@example.test`;
+  const password = `${crypto.randomUUID()}Aa1!`;
   const res = await fetch(`${API}/auth/v1/signup`, {
     method: 'POST',
     headers: { apikey: ANON!, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      email: `synthetic-${crypto.randomUUID()}@example.test`,
-      password: `${crypto.randomUUID()}Aa1!`,
-      data: { display_name: 'Kullanıcı' },
-    }),
+    body: JSON.stringify({ email, password, data: { display_name: 'Kullanıcı' } }),
   });
   const body = (await res.json()) as { access_token?: string; user?: { id: string } };
   if (!res.ok || !body.access_token || !body.user) throw new Error(`signup failed: ${res.status} ${JSON.stringify(body)}`);
-  return { token: body.access_token, userId: body.user.id };
+  return { token: body.access_token, userId: body.user.id, email, password };
+}
+
+async function signIn(email: string, password: string) {
+  const res = await fetch(`${API}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: ANON!, 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  return { status: res.status, body: (await res.json()) as { access_token?: string; user?: { id: string }; error_code?: string } };
 }
 
 async function rest(path: string, init: { method?: string; token?: string; body?: unknown; prefer?: string } = {}) {
@@ -108,5 +119,117 @@ describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: oturum, RLS ve hata eşle
     const [p, e] = toRpc(t);
     const res = await rest('rpc/post_transaction', { method: 'POST', token: b.token, body: { p_tx: p, p_entries: e } });
     expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('parolayla giriş aynı kullanıcıyı döndürür; yanlış parola reddedilir', async () => {
+    const ok = await signIn(a.email, a.password);
+    expect(ok.status).toBe(200);
+    expect(ok.body.user?.id).toBe(a.userId);
+    const wrong = await signIn(a.email, `${a.password}x`);
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.access_token).toBeUndefined();
+  });
+
+  it('imzası bozulmuş oturum anahtarı reddedilir (401)', async () => {
+    const [header, payload] = a.token.split('.');
+    const forged = `${header}.${payload}.${'A'.repeat(43)}`;
+    const res = await rest('wallets?select=id', { token: forged });
+    expect(res.status).toBe(401);
+  });
+
+  it('anon rolü RPC çağıramaz', async () => {
+    const t = expenseTx({ id: crypto.randomUUID(), date: '2026-12-03', currency: 'TRY', amount: 1_000, walletId, categoryId: coffee });
+    const [p, e] = toRpc(t);
+    const res = await rest('rpc/post_transaction', { method: 'POST', body: { p_tx: p, p_entries: e } });
+    expect(res.status).toBe(401);
+    expect((res.body as { code?: string }).code).toBe('42501');
+  });
+});
+
+describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: grup üyeleri birbirinin kişisel verisini göremez', () => {
+  let owner: Session;
+  let member: Session;
+  let outsider: Session;
+  let groupId: string;
+  let expenseId: string;
+
+  const post = <T>(path: string, s: Session, body: unknown) => rest(path, { method: 'POST', token: s.token, body, prefer: 'return=representation' }) as Promise<{ status: number; body: T }>;
+
+  beforeAll(async () => {
+    [owner, member, outsider] = [await signUp(), await signUp(), await signUp()];
+
+    // Sahibin kişisel verisi: cüzdan, gelir, hedef ve defter kaydı.
+    const wallet = await post<{ id: string }[]>('wallets', owner, { user_id: owner.userId, name: 'Kişisel', kind: 'bank', currency: 'TRY' });
+    expect(wallet.status).toBe(201);
+    const ownWallet = wallet.body[0]!.id;
+    expect((await post('income_sources', owner, { user_id: owner.userId, name: 'Maaş', amount: 5_000_000, currency: 'TRY' })).status).toBe(201);
+    expect((await post('goals', owner, { user_id: owner.userId, name: 'Acil durum fonu', target_amount: 4_000_000, currency: 'TRY' })).status).toBe(201);
+    const cats = await rest('categories?system_key=eq.coffee&select=id', { token: owner.token });
+    const t = expenseTx({ id: crypto.randomUUID(), date: '2026-12-03', currency: 'TRY', amount: 12_000, walletId: ownWallet, categoryId: (cats.body as { id: string }[])[0]!.id });
+    const [p, e] = toRpc(t);
+    expect((await post('rpc/post_transaction', owner, { p_tx: p, p_entries: e })).status).toBe(200);
+
+    // Grup: sahip kurar, davet eder; üye katılır.
+    const created = await post<string>('rpc/create_group', owner, { p_name: 'Ev', p_currency: 'TRY', p_kind: 'home', p_display_name: 'A' });
+    expect(created.status).toBe(200);
+    groupId = created.body;
+    const invite = await post<{ token: string }[]>('rpc/create_group_invite', owner, { p_group_id: groupId, p_ttl_hours: 1, p_max_uses: 1 });
+    expect(invite.status).toBe(200);
+    expect((await post('rpc/accept_group_invite', member, { p_token: invite.body[0]!.token, p_display_name: 'B' })).status).toBe(200);
+
+    const roster = await rest(`group_members?group_id=eq.${groupId}&select=id&order=joined_at,id`, { token: owner.token });
+    const ids = (roster.body as { id: string }[]).map((r) => r.id);
+    expect(ids).toHaveLength(2);
+    const expense: GroupExpense = {
+      id: crypto.randomUUID(), total: 30_000, currency: 'TRY', payers: { [ids[0]!]: 30_000 }, split: { method: 'equal', members: ids },
+    };
+    const payload = groupExpensePayload(expense, groupId, 'TRY', ids, { description: 'Market', occurredOn: '2026-12-03' });
+    const saved = await post<{ expense_id: string }[]>('rpc/save_group_expense', owner, { p_expense: payload.expense, p_payers: payload.payers, p_shares: payload.shares });
+    expect(saved.status).toBe(200);
+    expenseId = saved.body[0]!.expense_id;
+  });
+
+  it('üye, sahibin cüzdanını, gelirini, hedefini, defterini, profilini ve bütçe ayarını göremez', async () => {
+    for (const table of ['wallets', 'income_sources', 'goals', 'transactions', 'transaction_entries', 'budget_settings']) {
+      const res = await rest(`${table}?select=*`, { token: member.token });
+      expect(res.status, table).toBe(200);
+      expect((res.body as { user_id?: string }[]).filter((r) => r.user_id === owner.userId), table).toEqual([]);
+    }
+    const ownerEntries = await rest(`transaction_entries?select=id`, { token: member.token });
+    expect(ownerEntries.body).toEqual([]);
+    const profiles = (await rest('profiles?select=id', { token: member.token })).body as { id: string }[];
+    expect(profiles).toEqual([{ id: member.userId }]);
+  });
+
+  it('üye ortak gideri ve grup bakiyesini görür; dışarıdaki kullanıcı hiçbirini göremez', async () => {
+    const asMember = await rest(`group_expenses?id=eq.${expenseId}&select=id,total`, { token: member.token });
+    expect(asMember.body).toEqual([{ id: expenseId, total: 30_000 }]);
+    const balances = await post<{ balance: number }[]>('rpc/group_balances', member, { p_group_id: groupId });
+    expect(balances.status).toBe(200);
+    expect(balances.body.map((r) => Number(r.balance)).sort((x, y) => x - y)).toEqual([-15_000, 15_000]);
+
+    for (const path of [`groups?id=eq.${groupId}&select=id`, `group_members?group_id=eq.${groupId}&select=id`, `group_expenses?group_id=eq.${groupId}&select=id`]) {
+      expect((await rest(path, { token: outsider.token })).body, path).toEqual([]);
+    }
+    // group_balances SECURITY INVOKER: RLS dışarıdakine hiçbir satır göstermez (hata değil, boş sonuç).
+    const outsiderBalances = await post<unknown[]>('rpc/group_balances', outsider, { p_group_id: groupId });
+    expect(outsiderBalances.status).toBe(200);
+    expect(outsiderBalances.body).toEqual([]);
+  });
+
+  it('davet tokeni okunamaz; kullanılmış ve iptal edilmiş davetler aynı hatayla reddedilir', async () => {
+    const hash = await rest('group_invites?select=token_hash', { token: owner.token });
+    expect(hash.status).toBe(403);
+    expect((hash.body as { code?: string }).code).toBe('42501');
+
+    const fresh = await post<{ invite_id: string; token: string }[]>('rpc/create_group_invite', owner, { p_group_id: groupId, p_ttl_hours: 1, p_max_uses: 1 });
+    expect((await post('rpc/revoke_group_invite', owner, { p_invite_id: fresh.body[0]!.invite_id })).status).toBe(204);
+    const revoked = await post<{ code?: string; message?: string }>('rpc/accept_group_invite', outsider, { p_token: fresh.body[0]!.token });
+    expect(revoked.status).toBe(400);
+    expect(revoked.body).toMatchObject({ code: '22023', message: 'invite is invalid or expired' });
+
+    const notAdmin = await post<{ code?: string }>('rpc/create_group_invite', member, { p_group_id: groupId });
+    expect(notAdmin.status).toBe(403);
+    expect(notAdmin.body.code).toBe('42501');
   });
 });

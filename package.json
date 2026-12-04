@@ -12,6 +12,7 @@
     "test:engine": "npm run test -w @tempo/financial-engine",
     "test:db": "vitest run --config supabase/vitest.config.mts",
     "test:db:pg": "node supabase/tools/test-real-postgres.mjs",
+    "test:db:http": "node supabase/tools/test-supabase-http.mjs",
     "test:design": "node design/tools/check-tokens.mjs && vitest run --config design/vitest.config.mts",
     "preview:build": "UPDATE_PREVIEW=1 vitest run --config design/vitest.config.mts",
     "preview:screens": "node design/tools/capture-screens.mjs",
