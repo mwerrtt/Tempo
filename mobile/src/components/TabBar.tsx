@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t, type MessageKey } from '../i18n';
+import { TAB_LABEL_MAX_SCALE } from '../theme/textScale';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon, type IconName } from './Icon';
 import { ThemedText } from './ThemedText';
@@ -119,7 +120,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             ]}
           >
             <Icon name={slot.icon} color={fg} size={20} />
-            <ThemedText variant="caption" numberOfLines={1} style={{ color: fg }}>
+            <ThemedText variant="caption" numberOfLines={1} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE} style={{ color: fg }} testID={`tab-${slot.route}-label`}>
               {label}
             </ThemedText>
           </Pressable>

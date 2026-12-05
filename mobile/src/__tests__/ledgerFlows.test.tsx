@@ -5,6 +5,7 @@ import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/te
 import { Alert, type AlertButton } from 'react-native';
 
 import { createFakeSupabase, type FakeSupabase } from '../test-utils/fakeSupabase';
+import { TAB_LABEL_MAX_SCALE } from '../theme/textScale';
 
 /**
  * Faz 3 kabul senaryoları (mobil katman): hızlı ekleme, düzenleme = ters kayıt
@@ -152,6 +153,17 @@ describe('hızlı ekleme ve düzeltmeler', () => {
     await screen.findByTestId('today-hero');
     await waitFor(() => expect(screen.getByTestId('today-left').props.children).toBe(tl(after.allowance.leftToday)));
     expect(screen.getByTestId('today-daily').props.children).toContain(tl(after.allowance.dailyFromTomorrow));
+    // Döküm satırları toplanınca serbest tutar çıkar: bugünkü harcama nakitten düşmüştür ve
+    // görünür bir satırla geri eklenir (önceden ekranda "15.000 − 0 = 18.000" okunuyordu).
+    const value = (id: string) => screen.getByTestId(`today-breakdown-${id}-value`).props.children;
+    expect(value('cash')).toBe(tl(1_500_000));
+    expect(value('bills')).toBe(tl(0));
+    expect(value('spent-today')).toBe(tl(300_000));
+    expect(value('free')).toBe(tl(after.allowance.cashCapacityAfterToday! + 300_000));
+    expect(value('free')).toBe(tl(1_500_000 - 0 + 300_000));
+    expect(screen.queryByTestId('today-breakdown-reserved')).toBeNull();
+    // Sekme etiketi iOS sekme çubuğu gibi sınırlı büyür; beşinci sekme ekrandan taşmaz.
+    expect(screen.getByTestId('tab-goals-label').props.maxFontSizeMultiplier).toBe(TAB_LABEL_MAX_SCALE);
     expect(fake.finance.balanceOf('w-bank')).toBe(1_500_000n);
     const posted = fake.finance.state.transactions.filter((t) => t.kind === 'expense' && t.entries.some((e) => e.category_id === 'cat-groceries'));
     expect(posted).toHaveLength(1);

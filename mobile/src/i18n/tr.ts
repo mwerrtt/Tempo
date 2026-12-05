@@ -164,6 +164,8 @@ export const tr = {
   'today.breakdown.cash': 'Harcanabilir nakit (şu an)',
   'today.breakdown.expected': '+ Beklenen kesin gelir (henüz nakit değil)',
   'today.breakdown.bills': '− Ödenmemiş sabit giderler',
+  'today.breakdown.reserved': '− Ayrılan (birikim ve diğer ödemeler)',
+  'today.breakdown.spentToday': '+ Bugünkü harcama (nakitten düştü)',
   'today.breakdown.free': '= Dönem için serbest',
   'today.breakdown.note': 'Kart limiti, birikim cüzdanları, transferler ve alacaklar nakit sayılmaz.',
   'today.upcoming': 'Bu dönem planlananlar',

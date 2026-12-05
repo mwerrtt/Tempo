@@ -52,9 +52,12 @@ export function Segmented<T extends string>({
               },
             ]}
           >
+            {/* Büyük yazı boyutunda "Transfer" "Tra…" diye kesiliyordu: etiket tek satırda küçülerek sığar. */}
             <ThemedText
               variant="label"
               numberOfLines={1}
+              adjustsFontSizeToFit
+              testID={testID ? `${testID}-${s.value}-label` : undefined}
               style={{ color: s.disabled ? color.text.disabled : selected ? color.text.onSelected : color.text.secondary }}
             >
               {s.label}

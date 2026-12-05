@@ -16,12 +16,13 @@ import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
 import { EmptyState } from '../../../components/ui/States';
-import { analyzePeriod, shareText } from '../../../data/analysis';
+import { analyzePeriod, cashBreakdown, shareText } from '../../../data/analysis';
 import { categoryLabel, useCycleView, type CycleView } from '../../../data/hooks';
 import { t } from '../../../i18n';
 import { money } from '../../../lib/amount';
 import { formatDayMonth, formatShortDate, formatWeekdayDate, todayIn } from '../../../lib/dates';
 import { cycleSummary, type CycleSummary } from '../../../preferences/cycleSummary';
+import { useStackedLayout } from '../../../theme/textScale';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 const PACE_TONE: Record<string, BadgeTone> = { below: 'ok', on_pace: 'ok', above: 'warn', at_risk: 'bad', exceeded: 'bad' };
@@ -32,6 +33,7 @@ function Hero({ view }: { view: CycleView }) {
   const { allowance, projection } = evaluation;
   const lastDay = addDays(ctx.cycle.end, -1);
   const negPace = projection !== null && projection.atCurrentPace < 0;
+  const stacked = useStackedLayout();
   return (
     <View
       accessibilityRole="summary"
@@ -60,20 +62,21 @@ function Hero({ view }: { view: CycleView }) {
 
       {projection ? (
         <>
-          <View style={[styles.ends, { gap: space[3], marginTop: space[3] }]}>
-            <View style={[styles.end, { borderColor: color.text.onHeroMuted, borderRadius: radius.control, padding: space[3] }]} testID="today-at-plan">
+          {/* Büyük yazıda kartlar alt alta; tutar hiçbir boyutta satır ortasından bölünmez. */}
+          <View style={[stacked ? styles.endsStacked : styles.ends, { gap: space[3], marginTop: space[3] }]}>
+            <View style={[styles.end, !stacked && styles.endRow, { borderColor: color.text.onHeroMuted, borderRadius: radius.control, padding: space[3] }]} testID="today-at-plan">
               <ThemedText variant="caption" style={{ color: color.text.onHeroMuted }}>
                 {t('today.planEnd', { date: formatShortDate(lastDay) })}
               </ThemedText>
-              <ThemedText variant="amount" style={{ color: color.text.onHero }}>
+              <ThemedText variant="amount" style={{ color: color.text.onHero }} adjustsFontSizeToFit numberOfLines={1}>
                 {money(projection.atPlan, currency, { signDisplay: 'always' })}
               </ThemedText>
             </View>
-            <View style={[styles.end, { borderColor: color.chart.pace, borderRadius: radius.control, padding: space[3] }]} testID="today-at-pace">
+            <View style={[styles.end, !stacked && styles.endRow, { borderColor: color.chart.pace, borderRadius: radius.control, padding: space[3] }]} testID="today-at-pace">
               <ThemedText variant="caption" style={{ color: negPace ? color.chart.negative : color.chart.pace }}>
                 {negPace ? t('today.paceEndNeg') : t('today.paceEnd')}
               </ThemedText>
-              <ThemedText variant="amount" style={{ color: negPace ? color.chart.negative : color.chart.pace }}>
+              <ThemedText variant="amount" style={{ color: negPace ? color.chart.negative : color.chart.pace }} adjustsFontSizeToFit numberOfLines={1}>
                 {money(projection.atCurrentPace, currency, { signDisplay: 'always' })}
               </ThemedText>
             </View>
@@ -116,6 +119,7 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
   const upcoming = ctx.occurrences.filter((o) => o.settledBy === null || compareDates(o.dueOn, today) >= 0);
   const recent = ctx.activeRows.slice(0, 5);
   const period = analyzePeriod(view);
+  const breakdown = cashBreakdown(view);
 
   return (
     <>
@@ -150,15 +154,21 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
         ) : null}
       </View>
 
-      {allowance.cashCapacityAfterToday !== null && ctx.input.spendableCash !== undefined ? (
+      {breakdown ? (
         <Section title={t('today.breakdown')} testID="today-breakdown">
           <RowList>
-            <Row label={t('today.breakdown.cash')} value={money(ctx.input.spendableCash, currency)} />
-            {plan.expectedIncomeRemaining > 0 ? (
-              <Row label={t('today.breakdown.expected')} value={money(plan.expectedIncomeRemaining, currency)} divider />
+            <Row label={t('today.breakdown.cash')} value={money(breakdown.cash, currency)} testID="today-breakdown-cash" />
+            {breakdown.expected > 0 ? (
+              <Row label={t('today.breakdown.expected')} value={money(breakdown.expected, currency)} divider testID="today-breakdown-expected" />
             ) : null}
-            <Row label={t('today.breakdown.bills')} value={money(plan.commitmentsRemainingCash, currency)} divider />
-            <Row label={t('today.breakdown.free')} value={money(allowance.cashCapacityAfterToday + evaluation.breakdown.spentToday, currency)} divider />
+            <Row label={t('today.breakdown.bills')} value={money(breakdown.bills, currency)} divider testID="today-breakdown-bills" />
+            {breakdown.reserved !== 0 ? (
+              <Row label={t('today.breakdown.reserved')} value={money(breakdown.reserved, currency)} divider testID="today-breakdown-reserved" />
+            ) : null}
+            {breakdown.spentToday !== 0 ? (
+              <Row label={t('today.breakdown.spentToday')} value={money(breakdown.spentToday, currency)} divider testID="today-breakdown-spent-today" />
+            ) : null}
+            <Row label={t('today.breakdown.free')} value={money(breakdown.free, currency)} divider testID="today-breakdown-free" />
           </RowList>
           <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
             {t('today.breakdown.note')}
@@ -310,5 +320,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row' },
   ends: { flexDirection: 'row' },
-  end: { flex: 1, borderWidth: 1, gap: 2 },
+  endsStacked: { flexDirection: 'column' },
+  end: { borderWidth: 1, gap: 2 },
+  endRow: { flex: 1 },
 });

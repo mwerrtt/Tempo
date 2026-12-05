@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useStackedLayout } from '../../theme/textScale';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Chevron } from '../Chevron';
 import { Icon, type IconName } from '../Icon';
@@ -46,7 +47,14 @@ interface RowProps {
 /** Ayar ve bilgi satırı (önizleme `.row`): en az 56 pt; dokunulabilirse sonda ileri işareti. */
 export function Row({ label, value, detail, icon, onPress, divider = false, disabled = false, end, testID, tone = 'primary', accessibilityHint }: RowProps) {
   const { color, space, borderWidth } = useTheme();
+  // Büyük yazıda değer etiketin altına iner; yan yana kalırsa ikisi de satır ortasından bölünür.
+  const stacked = useStackedLayout() && Boolean(value) && end === undefined;
   const labelColor = disabled ? color.text.disabled : tone === 'danger' ? color.text.danger : color.text.primary;
+  const valueText = (style?: object) => (
+    <ThemedText variant="label" tone={disabled ? 'disabled' : 'secondary'} style={style} numberOfLines={stacked ? undefined : 2} testID={testID ? `${testID}-value` : undefined}>
+      {value}
+    </ThemedText>
+  );
   const content = (pressed: boolean) => (
     <View
       style={[
@@ -71,13 +79,10 @@ export function Row({ label, value, detail, icon, onPress, divider = false, disa
             {detail}
           </ThemedText>
         ) : null}
+        {stacked ? valueText() : null}
       </View>
       {end}
-      {value ? (
-        <ThemedText variant="label" tone={disabled ? 'disabled' : 'secondary'} style={styles.value} numberOfLines={2}>
-          {value}
-        </ThemedText>
-      ) : null}
+      {value && !stacked ? valueText(styles.value) : null}
       {onPress && !disabled && <Chevron color={color.text.secondary} />}
     </View>
   );

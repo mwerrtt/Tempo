@@ -28,8 +28,8 @@ export const AmountField = forwardRef<
       label={`${label ?? t('amount.label')} (${currency})`}
       value={value}
       onChangeText={onChangeText}
+      // `inputMode` verilmez: React Native'de `keyboardType`'ı ezer (eksi için harf klavyesi açılıyordu).
       keyboardType={allowNegative ? 'numbers-and-punctuation' : keyboardFor(currency)}
-      inputMode={allowNegative ? 'text' : 'decimal'}
       autoCorrect={false}
       autoCapitalize="none"
       error={error ? t(error) : null}

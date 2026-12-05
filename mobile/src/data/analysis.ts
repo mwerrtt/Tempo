@@ -98,6 +98,42 @@ export function analyzePeriod(view: CycleView): PeriodAnalysis {
   };
 }
 
+/** Bugün'deki "Döküm": nakit + beklenen − faturalar − ayrılan + bugünkü harcama = serbest. */
+export interface CashBreakdown {
+  cash: Minor;
+  expected: Minor;
+  bills: Minor;
+  /** Birikim planı ve diğer nakit yükümlülükleri (motorun faturalar dışında ayırdığı tutar). */
+  reserved: Minor;
+  /** Bugün yapılan, faturaya bağlı olmayan harcama: nakitten düşmüştür, gün başındaki serbest tutara geri eklenir. */
+  spentToday: Minor;
+  /** Gün başında dönem için serbest tutar (motorun `cashCapacityAfterToday + spentToday`'i). */
+  free: Minor;
+}
+
+/**
+ * Döküm satırları: görünen satırlar toplandığında tam olarak `free` çıkar
+ * (ekranda "20.200 − 0 = 23.000" gibi açıklanamayan bir fark kalmaz).
+ * Nakit bilgisi yoksa `null`.
+ */
+export function cashBreakdown(view: CycleView): CashBreakdown | null {
+  const { ctx, evaluation } = view;
+  const capacity = evaluation.allowance.cashCapacityAfterToday;
+  const cash = ctx.input.spendableCash;
+  if (capacity === null || cash === undefined) return null;
+  const expected = evaluation.plan.expectedIncomeRemaining;
+  const bills = evaluation.plan.commitmentsRemainingCash;
+  const spentToday = evaluation.breakdown.spentToday;
+  return {
+    cash,
+    expected,
+    bills,
+    reserved: sumMinor([cash, expected, -bills, -capacity]),
+    spentToday,
+    free: sumMinor([capacity, spentToday]),
+  };
+}
+
 /** Yüzde metni: 3688 → "36,88". */
 export const shareText = (bp: number) => `${Math.floor(bp / 100)},${String(bp % 100).padStart(2, '0')}`;
 

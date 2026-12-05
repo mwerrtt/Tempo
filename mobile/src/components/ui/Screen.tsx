@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../../theme/ThemeProvider';
@@ -23,16 +23,19 @@ export function Screen({ children, withHeader = false, aboveTabBar = false, test
     : insets.bottom + space[8];
 
   return (
-    <KeyboardAvoidingView
+    <View
       testID={testID ? `${testID}-frame` : undefined}
       // Başlıksız ekranlarda üst güvenli alan kaydırma alanının dışında kalır; aksi hâlde
       // kaydırılan içerik saydam durum çubuğunun yazılarının altına girer (iPhone 17 Simulator'da görüldü).
       style={[styles.fill, { backgroundColor: color.bg.canvas, paddingTop: withHeader ? 0 : insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         testID={testID}
         style={{ backgroundColor: color.bg.canvas }}
+        // Klavye kaçınma iOS'un kendi içerik boşluğu ayarıyla: KeyboardAvoidingView konumunu üst
+        // öğeye göre ölçtüğü için yerel başlıklı ekranlarda başlık yüksekliği kadar eksik boşluk
+        // bırakıyor, odaklanan alan klavyenin altında kalıyordu (iPhone 17 Simulator, Yeni cüzdan).
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: withHeader ? space[5] : space[6],
@@ -43,7 +46,7 @@ export function Screen({ children, withHeader = false, aboveTabBar = false, test
       >
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -1,6 +1,6 @@
 import { allocate, evaluateCycle } from '@tempo/financial-engine';
 
-import { analyzePeriod, csvAmount, csvFileName, csvText, ledgerCsv, periodAnchor, SHARE_TOTAL_BP, shareText } from '../data/analysis';
+import { analyzePeriod, cashBreakdown, csvAmount, csvFileName, csvText, ledgerCsv, periodAnchor, SHARE_TOTAL_BP, shareText } from '../data/analysis';
 import { buildCycleContext } from '../data/cycleInput';
 import type { LedgerRow, Wallet } from '../data/finance';
 import type { CycleView } from '../data/hooks';
@@ -73,6 +73,22 @@ describe('dönem analizi', () => {
     expect(a.categories.map((c) => c.categoryId)).toEqual(['dining']);
     // İadesi harcamasını aşan kategori paya katılmaz, ayrıca bildirilir.
     expect(a.netRefunds).toEqual([{ categoryId: 'groceries', amount: -TL(200) }]);
+  });
+
+  it('Bugün dökümü: nakit + beklenen − faturalar − ayrılan + bugünkü harcama tam olarak serbest tutarı verir', () => {
+    const { ledger } = scenario();
+    // Bugün 6 Aralık: 1.000 dışarıda yemek bugün yapıldı, nakitten düştü.
+    const view = viewOf(ledger, '2026-12-06');
+    const b = cashBreakdown(view)!;
+    const { allowance, breakdown } = view.evaluation;
+    expect(b.cash).toBe(TL(14_200));
+    expect(b.spentToday).toBe(breakdown.spentToday);
+    expect(b.spentToday).toBe(TL(1_000));
+    expect(b.free).toBe(allowance.cashCapacityAfterToday! + breakdown.spentToday);
+    expect(b.cash + b.expected - b.bills - b.reserved + b.spentToday).toBe(b.free);
+    expect(b.reserved).toBe(0);
+    // Nakit bilgisi yoksa döküm yok.
+    expect(cashBreakdown(viewOf(ledger, '2026-12-06', true, []))).toBeNull();
   });
 
   it('geçmiş dönem: son gün değerlendirilir, kalan bütçe ve gün sayacı yok', () => {

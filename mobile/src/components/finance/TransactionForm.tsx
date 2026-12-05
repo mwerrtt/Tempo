@@ -380,6 +380,10 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
         </View>
       ) : null}
 
+      <Keypad value={amountText} onChange={setAmountText} currency={currency} testID={`${testID}-keypad`} />
+
+      {/* Etki kartı tuş takımının altında: içeriği tutar girildikçe büyüyüp küçülür; üstte olsaydı
+          tuşlar parmağın altından kayardı (iPhone 17 Simulator'da 1000 yerine 1888 girildi). */}
       {impactEligible ? (
         <View style={{ backgroundColor: color.bg.surfaceMuted, borderRadius: radius.card, padding: space[4], gap: space[2] }} testID={`${testID}-impact`}>
           <ThemedText variant="bodyStrong">{t('add.impact.title')}</ThemedText>
@@ -403,8 +407,6 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
           )}
         </View>
       ) : null}
-
-      <Keypad value={amountText} onChange={setAmountText} currency={currency} testID={`${testID}-keypad`} />
 
       <Section title={type === 'transfer' ? t('add.fromWallet') : t('add.wallet')}>
         <ChipGroup label={type === 'transfer' ? t('add.fromWallet') : t('add.wallet')}>
