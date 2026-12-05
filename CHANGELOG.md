@@ -4,6 +4,50 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Faz 3 — Kişisel finans (2026-12-05)
+
+Faz 3 uygulandı ama **tamamlandı olarak işaretlenmedi**: küçük ekran, VoiceOver ve iOS'ta elle parola sıfırlama denenmedi, Geçmiş süzgeçleri kısmi, Android çalıştırılmadı (ayrıntı PROJECT_STATUS). Faz 4 başlamadı. Tüm doğrulamalar yalnızca bu makinede ve **yerel** Supabase yığınında yapıldı.
+
+Test sonuçları (hepsi yeniden çalıştırıldı):
+- `npm test`: tasarım 100 kontrast çifti + 10/10 · motor 163/163 · mobil 117/117 · DB (PGlite) 90 geçti, 23 atlandı.
+- `npm run test:db:pg` (Postgres 16.14): 93 geçti, 20 atlandı (HTTP). `npm run test:db:http` (yerel yığın): 113/113, HTTP 20.
+- `npm run typecheck`, `npm run lint`: çıkış 0. `npx expo-doctor`: 20/20.
+
+#### Eklendi
+- **Defter migration'ı** `20261206000000_phase3_personal_finance.sql` (eski migration'lar değişmedi): türe göre anlamsal doğrulama (`_validate_posting`), `correct_transaction` (ters kayıt + yeni kayıt tek işlemde, idempotent, `PT409` çakışma), `create_wallet` (açılış bakiyesiyle), metin tutarlı okuma RPC'leri `wallet_balances`, `period_totals`, `list_transactions` (imleçle sayfalama, arama), iki yönlü `convert_with_rate`; kaydedilmiş alanları, cüzdan para birimini ve kategori türünü koruyan tetikleyiciler; plan, tutar ve tarih kısıtları (ADR-040, ADR-041).
+- **Mobil veri katmanı** (`mobile/src/data`): kullanıcıya anahtarlı küçük önbellek, bayat yanıt koruması, metin ↔ `BigInt` para sınırı, ayrıştırıcılar, motor girdisi kurucusu; istemci kimlikleri form açılışında bir kez üretilir, tekrar deneme çift kayıt oluşturmaz (ADR-042).
+- **Kurulum:** gelir → sabit giderler → cüzdan, her adım atlanabilir; tarihi geçmiş plan oluşumları için "henüz gerçekleşmedi / bakiyeme yansıdı" uzlaştırması; sıfır açılış kayıt üretmez (ADR-043).
+- **Cüzdanlar:** nakit, banka, dijital cüzdan, birikim, kredi kartı, diğer; yeniden adlandırma, arşivleme ve geri alma (bakiyesi sıfır olmayan arşivlenmez), para birimine göre ayrı toplamlar. Kredi kartında borç negatif açılıştır, limit nakit sayılmaz, kesim ve son ödeme günü birlikte girilir.
+- **Planlar:** gelir kaynakları ve sabit giderler (kira, aidat, fatura, abonelik, kredi, taksit, sigorta, diğer; taksit yalnızca plan türüdür, kart taksitlendirmesi yok); plan para yatırmaz, bağlı kayıtla bir kez karşılanır.
+- **Hızlı ekleme** (+ sekmesi): gider, gelir, transfer, iade; tuş takımı, sık kullanılan kategoriler, cüzdan, tarih, not; kaydetmeden önce `simulatePurchase` etki önizlemesi. Farklı para birimli transferde elle kur (yön, kur, gözlem anı, isteğe bağlı etiket); kart borcu ödemesi gider sayılmaz (ADR-044).
+- **Kayıt ayrıntısı, düzenleme ve silme:** düzenleme `correct_transaction` ile tek işlem; silme onaydan sonra yalnızca ters kayıt (aslıyla aynı tarih). Düzeltilmiş kayıt yenisine götürür.
+- **Geçmiş:** arama, tür süzgeci, cüzdan/kategori/dönem süzgeçleri (cüzdan ayrıntısından ve Analiz'den), 50'şer sayfalama, düzeltme izleri isteğe bağlı.
+- **Kategoriler:** özel kategori ekleme, ad ve harcama sınıfı düzenleme, arşivleme ve geri alma; kullanılmış kategori silinmez.
+- **Bugün:** motordan (`evaluateCycle`) günlük tutar, gerçek seriden gelgit grafiği ve tablosu, plan ve "bu hızla" tahminleri, plana göre durum, "Bu dönem" özeti, son kayıtlar, en çok harcanan kategoriler, "Bu dönem neden bu kadar?" dökümü; başka para birimindeki cüzdanlar ve eksik bilgiler açıkça söylenir.
+- **Analiz sekmesi:** dönem toplamları, faturalar, harcama dağılımı, kategori payları (en büyük kalanla tam %100,00), kayıtlara iniş, önceki 12 dönem; CSV paylaşımı (UTF-8 BOM, noktalı virgül, virgüllü ondalık, formül enjeksiyonuna karşı koruma, yalnızca geçerli kayıtlar) (ADR-045).
+- **Testler:** `phase3-ledger.test.ts` (26; PGlite, Postgres 16 ve yerel Supabase), `phase3-http.test.ts` (3; mobil veri katmanı gerçek PostgREST'e karşı, ADR-046), kurtarma e-postası HTTP testleri (2); mobilde 68 yeni test (`data`, `store`, `cycleInput`, `amountInput`, `financeFlows`, `ledgerFlows`, `analysis`, `textScale`).
+- **Bağımlılıklar:** `expo-crypto`, `expo-file-system`, `expo-sharing` (Expo SDK 58, MIT).
+- **Belgeler:** ADR-039 – ADR-047; PROJECT_STATUS, TEST_PLAN, ACCOUNTING_RULES, DATABASE_SCHEMA, SECURITY, ROADMAP, README ve PRODUCT_BACKLOG güncellendi.
+
+#### Düzeltildi (ön denetim, şartname §3)
+- Parola kurtarma: `cancelRecovery()` yerel çıkış hatasını yutuyor ve kurtarma durumunu yine kapatıyordu; durum yalnızca bellekteydi ve doğrulanmış kurtarma oturumu yeniden açılışta uygulamaya geçebiliyordu. Kurtarma işareti artık güvenli depoda, kod doğrulamadan önce yazılır; okunamazsa kurtarma sürüyor sayılır; vazgeçiş yalnızca yerel oturum gerçekten silinince tamamlanır (ADR-039).
+- Parçalı güvenli depo: parçalar UTF-8 bayt sınırında (1800), iki kuşaklı yazma ve tek yazmalı işaretçiyle kesintiye dayanıklı; artık parçalar temizlenir (ADR-039).
+- `post_transaction` yalnızca dengeyi denetliyordu: gelir kategorisine gider, arşivli cüzdana kayıt, aynı cüzdana transfer gibi dengeli ama anlamsız kayıtlar artık reddediliyor (ADR-040).
+- Ters kayıt aslıyla aynı tarihi taşır; geçmiş dönem özetleri kaymaz (Faz 1 testleri bu kurala güncellendi).
+- SQL'de ters yön kur dönüşümü eksikti (ADR-038'de ertelenmişti); `convert_with_rate` motorla eşleşiyor (ADR-041).
+
+#### Düzeltildi (iOS Simulator doğrulamasında)
+- Hızlı eklemede etki kartı tuş takımının üstündeydi; ilk rakamla büyüyünce tuşlar kaydı ve 1000 yerine 1888 girildi. Kart tuş takımının altına taşındı.
+- Yerel başlıklı ekranlarda (Yeni cüzdan) odaklı alan klavyenin altında kalıyordu: `Screen` artık `automaticallyAdjustKeyboardInsets` kullanıyor.
+- `AmountField`: `inputMode` iOS'ta eksisiz klavye açtığı için negatif bakiye girilemiyordu; kaldırıldı.
+- Büyük yazı boyutunda satır etiketi ve tutar satır ortasından bölünüyordu, sekme etiketleri taşıyordu, "Transfer" kesiliyordu: satırlar 1,3 ölçekten itibaren alt alta dizilir, sekme etiketi 1,2 ile sınırlı, bölümlü seçim etiketi küçülerek sığar (`textScale.test.tsx`).
+- Bugün dökümünün satırları toplanınca "Serbest" tutarını vermiyordu; bugünkü harcama ve ayrılan tutar satırları eklendi, eşitlik testli (ADR-047).
+
+#### Doğrulandı (iPhone 17 Simulator, iOS 26.1, Release derleme, yerel Supabase)
+- Kurulum ve uzlaştırma → Bugün → hızlı ekleme (etki önizlemesi kaydettikten sonra Bugün'le aynı) → düzenleme → silme (veritabanında aynı tarihli ters kayıt) → Geçmiş ve düzeltme izleri → transfer → Analiz ve kategori inişi → CSV paylaşım sayfası; açık ve koyu tema; büyük yazı boyutu; klavye.
+- 25 yeni kare `mobile/screenshots/ios/phase3-*` altında; 82,8 saniyelik demo videosu `review/` altında (git dışında).
+- Denenmedi: küçük ekran (iPhone SE simülatörüne erişim izni verilmedi), VoiceOver, parola sıfırlamanın elle yürütülmesi. Android çalıştırılmadı.
+
 ### Faz 2.1 — Mobil uygulama temelinin tamamlanması (2026-12-04)
 
 Faz 3 başlamadı. Tüm doğrulamalar yalnızca bu makinede ve **yerel** Supabase yığınında yapıldı; barındırılan Supabase projesi yok (ADR-008 onay bekliyor). Android çalıştırılmadı.

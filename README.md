@@ -26,11 +26,11 @@ Tempo is an iOS-first, Turkish-first personal finance and shared expense managem
 Its financial engine connects income, obligations, savings, debts and shared expenses into a single spending plan.
 
 > [!IMPORTANT]
-> Tempo is in early development. The TypeScript financial engine, the database foundation and the mobile app foundation are implemented and tested locally. The iOS app has sign-up, sign-in, sign-out, password reset by e-mail code, a two-step onboarding (language and region, payday), a Today screen with the engine's pay-cycle calculation, and settings. It has been tested only against a **local** Supabase stack; no hosted backend exists yet. Transactions, budgets and spending amounts are not built yet (Phase 3), and store releases are planned, not available. See [project status](PROJECT_STATUS.md) for details.
+> Tempo is in early development. The iOS app now covers personal finance (Phase 3, awaiting review): sign-up and onboarding, a skippable setup for income, fixed costs and the first wallet, wallets including credit cards, income, expense, refund and transfer entry (with a manual exchange rate between currencies), edits as reversal plus replacement, history, categories, a Today screen calculated by the financial engine, and an Analysis tab with CSV export. It has been tested only against a **local** Supabase stack on the iOS Simulator; no hosted backend exists yet, Android has not been run, and store releases are planned, not available. Groups and goals are not built yet. See [project status](PROJECT_STATUS.md) for details and open gaps.
 
 ## Features
 
-The following capabilities exist in the financial engine; their mobile interfaces are planned.
+The following capabilities exist in the financial engine. The daily allowance, spending pace, cash flow projection and purchase simulator are used by the iOS app's Today and quick-add screens; the other interfaces are planned.
 
 ![Six core financial engine capabilities](assets/features.svg)
 
@@ -127,7 +127,7 @@ The mobile app reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLIS
 
 ## Running the mobile demo locally
 
-The iOS app runs on the iOS Simulator against a **local** Supabase stack in Docker. No hosted backend, paid account or Apple Developer account is needed. These steps were verified on December 4, 2026 on the development machine (Apple M4 Pro).
+The iOS app runs on the iOS Simulator against a **local** Supabase stack in Docker. No hosted backend, paid account or Apple Developer account is needed. These steps were verified on December 4, 2026 on the development machine (Apple M4 Pro); the Phase 3 build was verified the same way on December 5, 2026.
 
 **Requirements**
 
@@ -177,10 +177,13 @@ This generates `mobile/ios/` (`expo prebuild`; not committed), installs the Coco
 1. **Hesap oluştur** (sign up) with any synthetic name, an address such as `demo@example.com` and a password of at least 8 characters. Local sign-up does not require e-mail confirmation.
 2. **Onboarding, step 1:** language (Turkish only; other languages are shown as "V2"), region, time zone and currency, suggested from the device.
 3. **Onboarding, step 2:** pick a payday and a weekend rule. The pay-cycle preview is calculated by the financial engine. Tap **Tamamla**.
-4. **Bugün** (Today) shows days until payday and the current cycle. It shows no spending amount: income, wallets and fixed costs arrive in Phase 3, and the screen says so instead of showing invented numbers. The other tabs are visibly disabled.
-5. Open **Ayarlar** (gear icon): change appearance (Sistem, Açık, Koyu), region, time zone, currency or payday. Changes are saved to the local database.
-6. **Çıkış yap** (sign out), then **Giriş yap** (sign in) again.
-7. **Parolamı unuttum** (forgot password): the 6-digit code arrives in Mailpit at http://127.0.0.1:54324. Enter it, set a new password, and you are signed in.
+4. **Kurulum** (setup): add a monthly income, fixed costs such as rent, and a first wallet with its current balance. Every step can be skipped. If a payday or bill date has already passed in this cycle, the app asks whether it is already reflected in the balance.
+5. **Bugün** (Today) shows what you can spend today, calculated by the financial engine, with the tide chart, the plan and current-pace forecasts, this cycle's summary and a breakdown of the number. Without wallets or plans it shows no amount and says what is missing.
+6. Tap **+** to add an expense, income, transfer or refund. Before saving, an expense shows its effect on today's amount. Open a record from **Geçmiş** (history) to edit it (reversal plus replacement) or delete it (reversal after confirmation).
+7. **Analiz** shows cycle totals and category shares; tap a category to see its records, or share the cycle as CSV.
+8. Open **Ayarlar** (gear icon): change appearance (Sistem, Açık, Koyu), region, time zone, currency or payday. Changes are saved to the local database.
+9. **Çıkış yap** (sign out), then **Giriş yap** (sign in) again.
+10. **Parolamı unuttum** (forgot password): the 6-digit code arrives in Mailpit at http://127.0.0.1:54324. Enter it, set a new password, and you are signed in.
 
 **Reopen later without rebuilding:** `xcrun simctl launch booted dev.local.tempo` (the local stack must be running). **Start over:** `xcrun simctl uninstall booted dev.local.tempo` removes the app, its saved session (Keychain) and appearance setting. **Stop the stack:** `npx supabase stop` (data is kept).
 
@@ -188,16 +191,17 @@ For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug 
 
 ## Testing
 
-Latest local results (December 4, 2026), all run on the development machine:
+Latest local results (December 5, 2026), all run on the development machine:
 
-![163 engine, 82 database and 49 mobile tests; 304 passing in total, local results from December 4, 2026](assets/testing.svg)
+![163 engine, 113 database and 117 mobile tests; 403 passing in total, local results from December 5, 2026](assets/testing.svg)
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 49/49 · database (PGlite) 64 passed, 18 skipped (they need a real server) |
-| `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 67 passed, 15 skipped (HTTP tests) |
-| `npm run test:db:http` (local Supabase stack with Mailpit) | 82/82, including 15 HTTP tests (sign-up, password reset by e-mail code, onboarding RPC) |
+| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 117/117 · database (PGlite) 90 passed, 23 skipped (they need a real server) |
+| `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 93 passed, 20 skipped (HTTP tests) |
+| `npm run test:db:http` (local Supabase stack with Mailpit) | 113/113, including 20 HTTP tests (sign-up, password reset by e-mail code, onboarding RPC, the Phase 3 finance flow through the app's own data layer) |
 | `npm run typecheck` · `npm run lint` | No errors |
+| `npx expo-doctor` (in `mobile/`) | 20/20 checks |
 
 Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. CI and testing against a hosted Supabase project are still pending; every backend test so far ran against the local stack.
 
@@ -217,7 +221,8 @@ See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DES
 - [x] Final design system (Gelgit, light and dark)
 - [x] Mobile application foundation (Expo, theme, persistent appearance setting)
 - [x] Authentication, onboarding and navigation against a local Supabase stack
-- [ ] Personal finance screens and hosted backend integration
+- [x] Personal finance screens against a local Supabase stack (Phase 3, awaiting review; open gaps in [project status](PROJECT_STATUS.md))
+- [ ] Hosted backend integration
 - [ ] Shared expenses, groups and settlement flows
 - [ ] Savings goals, notifications and offline synchronization
 - [ ] Accessibility, security review and device testing
@@ -256,10 +261,10 @@ Tempo, kişisel finans ve ortak harcama yönetimi için geliştirilen, iOS ve T�
 
 Finans motorunda günlük/haftalık harcama alanı, kategori bütçeleri, nakit akışı tahmini, satın alma simülasyonu, birikim hedefleri, borçlar, ortak giderler ve borç sadeleştirme hesapları bulunur.
 
-**Mevcut durum (4 Aralık 2026):** Faz 2.1 tamamlandı; Faz 2 kabul incelemesi bekleniyor. iOS uygulamasında kayıt, giriş, çıkış ve e-posta koduyla parola sıfırlama, iki adımlı onboarding (dil, bölge, saat dilimi, para birimi; maaş günü ve motordan dönem önizlemesi), Bugün ekranı (maaşa kalan gün ve dönem) ve Ayarlar var. Uygulama **yerel** Supabase yığınına bağlı ve iPhone 17 Simulator'da uçtan uca denendi. Harcanabilir tutar ya da bakiye gösterilmez: gelir, cüzdan ve işlemler Faz 3'te gelir. Barındırılan Supabase projesi, Android ve mağaza yayınları henüz yok. Yerel test sonuçları:
+**Mevcut durum (5 Aralık 2026):** Faz 3 (kişisel finans) uygulandı, kabul incelemesi bekleniyor; bazı kabul ölçütleri açık olduğu için tamamlandı olarak işaretlenmedi. iOS uygulamasında kayıt ve onboarding'in yanında atlanabilir kurulum (gelir, sabit giderler, ilk cüzdan), kredi kartı dahil cüzdanlar, gelir/gider/iade/transfer kaydı (para birimleri arasında elle kur), ters kayıtla düzenleme ve silme, geçmiş, kategoriler, motordan hesaplanan Bugün ekranı ve CSV dışa aktarmalı Analiz sekmesi var. Uygulama **yerel** Supabase yığınına bağlı ve iPhone 17 Simulator'da denendi. Barındırılan Supabase projesi, Android, Gruplar, Hedefler ve mağaza yayınları henüz yok. Yerel test sonuçları:
 
-- `npm test`: motor 163/163, mobil 49/49, veritabanı (PGlite) 64 geçti, 18 atlandı, tasarım denetimleri geçti;
-- yerel Supabase yığınında veritabanı ve HTTP testleri 82/82.
+- `npm test`: motor 163/163, mobil 117/117, veritabanı (PGlite) 90 geçti, 23 atlandı, tasarım denetimleri geçti;
+- yerel Supabase yığınında veritabanı ve HTTP testleri 113/113; Postgres 16'da 93 geçti, 20 atlandı.
 
 **Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Docker Desktop, Node.js 22.13+, 24.3+ ya da 26+): depo kökünde `npm ci`, yerel Supabase yığınını başlatma ve `npm run env:local -w @tempo/mobile`, sonra `mobile` klasöründe şu komut:
 

@@ -36,11 +36,11 @@
 
 **Tamamlanma ölçütleri:** seçilen yön belgelenmiş ✓ · token'lar (renk, tip, boşluk, köşe, hareket; gölge bilerek yok) JSON ✓ · kontrast denetimi (AA) ✓ · 38 ekranın düşük doğruluklu envanteri ✓ · i18n/kur kararları kayıtlı ✓ · yüksek öncelikli bütünlük hataları düzeltilmiş ve testli ✓.
 
-## Faz 2 — Uygulama temeli 🔄 (Faz 2.1 tamamlandı, 2026-12-04; kabul incelemesi bekliyor)
+## Faz 2 — Uygulama temeli 🔄 (Faz 2.1 kullanıcı tarafından kabul edildi; Android, barındırılan Supabase, CI ve biyometri açık)
 
-Giriş kapısı: Faz 1 ölçütleri ✓. Durum ve kalan işler: [PROJECT_STATUS.md](../PROJECT_STATUS.md) "Faz 2 durumu".
+Giriş kapısı: Faz 1 ölçütleri ✓. Ayrıntı: [CHANGELOG.md](../CHANGELOG.md) "Faz 2.1".
 
-**İnceleme noktası:** İlk inceleme (2026-12-04) Faz 2'nin henüz tamamlanmadığını belirledi; Faz 2.1 kalan ölçütleri ve inceleme bulgularını ele aldı. Faz 3, kalan Faz 2 kabul ölçütleri kullanıcıyla gözden geçirilmeden başlamaz.
+**İnceleme noktası:** İlk inceleme (2026-12-04) Faz 2'nin henüz tamamlanmadığını belirledi; Faz 2.1 kalan ölçütleri ve inceleme bulgularını ele aldı. Kullanıcı Faz 2.1'i kabul edip Faz 3'ü başlattı; aşağıdaki açık maddeler Faz 2'nin "tamamlandı" işaretini bekletir.
 
 - [x] `mobile/` Expo SDK 58 + Expo Router + TypeScript strict (ADR-032). Sürümler `npx expo install` ile seçildi, `expo-doctor` 20/20. iOS Simulator'da yerel Release derlemesi açıldı.
 - [x] Token'ların koda aktarımı (`mobile/tools/generate-theme.mjs` → `tokens.generated.ts`, güncellik testi `npm test` içinde), `useTheme()`, ham renk ve yön bağımlı stil lint kuralları
@@ -56,23 +56,30 @@ Giriş kapısı: Faz 1 ölçütleri ✓. Durum ve kalan işler: [PROJECT_STATUS.
 - [x] Onboarding: iki adım (dil ve bölge → maaş günü ve hafta sonu kuralı), dönem önizlemesi motordan, tek RPC ile kayıt (ADR-035)
 - [ ] Supabase projesi (AB bölgesi, ücretsiz katman — **onay gerekli**), migration'ların uygulanması; AUDIT A7 kapısının kapanması
 - [ ] Biyometrik kilit (güvenli oturum tamam; biyometri ayrı karar)
-- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: 49 mobil test, akışlar `expo-router/testing-library` ile; Maestro JDK 17 bekliyor
+- [ ] jest-expo bileşen testleri, Maestro ile ilk E2E — kısmi: 117 mobil test (Faz 3 sonunda), akışlar `expo-router/testing-library` ile; Maestro JDK 17 bekliyor
 - [x] Faz 2 inceleme bulguları: kur zaman damgası doğrulaması, tema kaydı hatası, Node sürüm tutarsızlığı, motor ↔ SQL farkları (`voided`, ters kayıt kuralları, eşleşme testleri) — ADR-038
 
 **Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir ✓ (2026-12-04, yerel Supabase, `mobile/screenshots/ios/`) · açık/koyu/sistem tercihi yanıp sönmeden çalışır ✓ · Android emülatörde açılır ✗ (Android Studio ve JDK 17 yok) · RLS testleri gerçek Supabase'e karşı da geçer: yerel yığında ✓, barındırılan projede ✗ (ADR-008 onayı) · CI yeşil ✗ (CI yok).
 
-## Faz 3 — Kişisel finans ⏳
+## Faz 3 — Kişisel finans 🔄 (uygulandı, 2026-12-05; kabul incelemesi bekliyor)
 
-- [ ] Cüzdanlar, kredi kartı ayrıntıları
-- [ ] Gelir, gider, transfer, iade; düzenleme = ters kayıt
-- [ ] Kategoriler (oluştur/düzenle/arşivle)
-- [ ] İşlem geçmişi, arama, filtre; fiş eki (Storage)
-- [ ] Ana ekran (motorla canlı)
-- [ ] Temel analizler + CSV dışa aktarma
-- [ ] Para birimine özgü tutar girişi (üs kayıttan), döviz transferinde kur kaydı (yön, zaman, kaynak), elle kur girişi
-- [ ] Raporlama para birimi ayarı (varsayılan TRY); değiştirmek kayıtları yeniden yazmaz
+Durum, kanıtlar ve açıklar: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
-**Tamamlanma ölçütleri:** şartname §25 senaryolarından gelir/gider ekleme, düzenleme, silme, transfer, kart ödemesi E2E testleri geçer · yerel ve sunucu bakiyeleri motorla aynı.
+- [x] Ön denetim: kalıcı ve kapalı hatalı parola kurtarma durumu, kesintiye dayanıklı parçalı güvenli depo, defterde türe göre anlamsal doğrulama (ADR-039, ADR-040)
+- [x] Tipli veri katmanı, metin ↔ `BigInt` para sınırı, idempotent yazma, kullanıcıya özel önbellek (ADR-041, ADR-042)
+- [x] Cüzdanlar (oluştur, yeniden adlandır, arşivle, geri al), açılış bakiyesi, kredi kartı ayrıntıları (borç, limit, kesim ve son ödeme günü)
+- [x] Atlanabilir kurulum: gelir planı, sabit giderler, ilk cüzdan; plan oluşumlarının açılışla uzlaştırılması (ADR-043)
+- [x] Gelir, gider, transfer, iade, kart borcu ödemesi; düzenleme = ters kayıt + yeni kayıt (tek işlem), silme = ters kayıt (ADR-040, ADR-044)
+- [x] Kategoriler (oluştur/düzenle/arşivle/geri al); üst-alt ilişkisi arayüzde yok
+- [ ] İşlem geçmişi, arama, filtre — kısmi: arama, tür süzgeci, sayfalama ve düzeltme izleri var; cüzdan/kategori/dönem süzgeçleri yalnızca cüzdan ayrıntısından ve Analiz'den gelir, ekranda serbest tarih ya da kategori seçici yok
+- [ ] Fiş eki (Storage) — ertelendi; arayüzde düğme yok
+- [x] Ana ekran (motorla canlı): günlük tutar, gerçek seriden grafik, tahminler, dönem özeti, döküm
+- [x] Temel analizler + CSV dışa aktarma (ADR-045)
+- [x] Para birimine özgü tutar girişi (üs kayıttan), döviz transferinde kur kaydı (yön, zaman, kaynak), elle kur girişi, SQL ters yön dönüşümü (ADR-041). Yabancı para gider/gelir için raporlama kuru sorulmaz; "kur eksik" gösterilir
+- [x] Raporlama para birimi ayarı (varsayılan TRY); değiştirmek kayıtları yeniden yazmaz (HTTP testli)
+- [ ] Kart alışverişini taksitlendirme — yapılmadı (sabit giderlerdeki "Taksit" yalnızca plan türü)
+
+**Tamamlanma ölçütleri:** şartname §25 senaryolarından gelir/gider ekleme, düzenleme, silme, transfer, kart ödemesi testleri geçer ✓ (`phase3-ledger.test.ts` üç arka uçta, `phase3-http.test.ts` yerel Supabase'te; Maestro E2E yok, JDK 17) · yerel ve sunucu bakiyeleri motorla aynı ✓ (`phase3-http.test.ts`, `cycleInput.test.ts`) · iPhone 17 Simulator'da yerel akışlar iki temada, kareler ve kısa kayıt ✓ · klavye ve büyük yazı ✓ · küçük ekran ✗ (simülatör erişimi verilmedi) · VoiceOver ✗ · parola sıfırlamanın iOS'ta elle denenmesi ✗ · Android ✗.
 
 ## Faz 4 — Finansal hesaplama motoru (arayüz) ⏳
 

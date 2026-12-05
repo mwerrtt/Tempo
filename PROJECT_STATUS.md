@@ -1,180 +1,185 @@
 # Proje Durumu
 
-> Son güncelleme: 2026-12-04 · Dal: `phase1/gelgit-integrity` · Aşama: **Faz 2.1 tamamlandı; Faz 2 kabul incelemesi bekliyor.** Faz 3 başlamadı ve kullanıcı onayı olmadan başlamaz.
+> Son güncelleme: 2026-12-05 · Dal: `phase1/gelgit-integrity` · Aşama: **Faz 3 (kişisel finans) uygulandı; kabul incelemesi bekliyor.** Aşağıdaki kabul ölçütlerinin bir kısmı karşılanmadığı için Faz 3 **tamamlandı olarak işaretlenmedi**. Faz 4 başlamadı ve kullanıcı incelemesi olmadan başlamaz.
 >
 > Tüm doğrulamalar bu makinede ve **yerel** Supabase yığınında yapıldı. Barındırılan Supabase projesi yok (ADR-008 onay bekliyor). Android çalıştırılmadı.
 
-## Faz 2.1 özeti
+## Faz 3 özeti
 
-Faz 2 incelemesi uygulamanın çalışan bir yerel temel olduğunu, ama Faz 2'nin tamamlanmadığını belirlemişti. Faz 2.1'de:
+Uygulama artık gerçek bir kişisel finans uygulaması. Kullanıcı kayıt olup onboarding'i bitirdikten sonra:
 
-- gerçek gezinme mimarisi, kayıt, giriş, çıkış ve parola sıfırlama, güvenli oturum, korumalı rotalar, iki adımlı onboarding, Bugün ve Ayarlar ekranları yapıldı;
-- uygulama yerel Supabase yığınına bağlandı; tercihler ve maaş günü veritabanına yazılıyor;
-- dil, bölge, saat dilimi ve para birimi tercihlerinin temeli kuruldu (arayüz dili V2'ye kadar Türkçe);
-- yeniden kullanılabilir Gelgit bileşenleri başladı;
-- inceleme bulguları (kur zaman damgası, tema kaydı hatası, Node sürümü, motor ↔ SQL farkları) regresyon testleriyle kapatıldı;
-- iPhone 17 Simulator'da uçtan uca elle doğrulandı; doğrulamada bulunan iki arayüz hatası düzeltildi ve testle korunuyor.
+- atlanabilir üç adımlı kurulumla gelir planı, sabit giderler ve ilk cüzdanı girer; tarihi geçmiş plan oluşumları için "bakiyeme yansıdı mı?" sorulur ve açılış bakiyesi buna göre uzlaştırılır;
+- cüzdan (nakit, banka, dijital cüzdan, birikim, kredi kartı, diğer) açar, yeniden adlandırır, arşivler ve geri alır; kart borcu negatif açılış bakiyesidir, limit nakit sayılmaz;
+- gelir, gider, iade ve transfer (kart borcu ödemesi dahil) kaydeder; farklı para birimleri arasındaki transfer elle girilen kurla kaydedilir;
+- kaydı düzenler (tek sunucu işleminde ters kayıt + yeni kayıt) ya da onaylayarak siler (yalnızca ters kayıt);
+- geçmişte arar, türe göre süzer, düzeltme izlerini görür; özel kategori ekler, arşivler;
+- gerçek Gelgit Bugün ekranında motorun (`evaluateCycle`) hesapladığı günlük tutarı, dönem grafiğini, tahmini ve dökümü görür;
+- Analiz sekmesinde dönem toplamlarını, kategori paylarını ve kayıtlara inişi görür, dönemin kayıtlarını güvenli CSV olarak paylaşır.
 
-Uygulamada **harcanabilir tutar, bakiye ya da başka finansal rakam yoktur**. Gelir, cüzdan ve sabit gider Faz 3'te gelir; Bugün ekranı bunu açıkça söyler. Yapılmamış sekmeler (Analiz, Hızlı ekle, Gruplar, Hedefler) görünür ama devre dışıdır.
+Ön denetimde (şartname §3) iki güvenlik boşluğu kapatıldı: parola kurtarma durumu artık kalıcı ve kapalı hatalı (ADR-039), defter RPC'si türe göre anlamsal doğrulama yapıyor (ADR-040). Gruplar ve Hedefler sekmeleri kendi fazlarına kadar devre dışı.
 
 ## Kesin test sonuçları
 
-Hepsi 2026-12-04'te bu makinede çalıştırıldı (Apple M4 Pro, macOS 26.6.2, Node 24.23.0, npm 11.21.3).
+Hepsi 2026-12-05'te bu makinede yeniden çalıştırıldı (Apple M4 Pro, macOS 26.6.2, Node 24.23.0, npm 11.21.3). Yerel yığın: Postgres 17.12.0.006, GoTrue 2.199.0, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31.3.
 
-| Komut | Sonuç |
-|---|---|
-| `npm test` | çıkış 0 |
-| ↳ tasarım | 100 kontrast çifti (iki tema × 50) ve anahtar eşleşmesi · Vitest 10/10 (önizleme verisi, token CSS'i, tema modülü güncelliği, belge tutarlılığı 7) |
-| ↳ finans motoru | 163/163 (13 dosya) |
-| ↳ mobil (jest-expo + RNTL + `expo-router/testing-library`) | 49/49 (11 dosya) |
-| ↳ veritabanı (PGlite) | 64 geçti, 18 atlandı. Atlananlar gerçek sunucu ister ve aşağıdaki iki komutta çalışır. |
-| `npm run test:db:pg` (Docker, Postgres 16.14) | 67 geçti, 15 atlandı (HTTP testleri) |
-| `npm run test:db:http` (yerel Supabase: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31) | 82/82, 15 HTTP testi dahil |
-| `npm run typecheck` | çıkış 0 (motor, DB testleri, tasarım araçları, mobil) |
-| `npm run lint` | çıkış 0 |
+| Komut | Ortam | Geçti | Başarısız | Atlandı |
+|---|---|---|---|---|
+| `npm test` (çıkış 0) | | | | |
+| ↳ tasarım | Node | 100 kontrast çifti (iki tema × 50 rol) · Vitest 10/10 | 0 | 0 |
+| ↳ finans motoru | Node, Vitest | 163 (13 dosya) | 0 | 0 |
+| ↳ mobil | jest-expo + RNTL | 117 (19 dosya) | 0 | 0 |
+| ↳ veritabanı | PGlite (WASM Postgres) | 90 | 0 | 23 (3 eşzamanlılık + 20 HTTP; gerçek sunucu ister) |
+| `npm run test:db:pg` | Docker, Postgres 16.14 | 93 | 0 | 20 (HTTP) |
+| `npm run test:db:http` | yerel Supabase yığını | 113 (20 HTTP dahil) | 0 | 0 |
+| `npm run typecheck` | motor, DB testleri, tasarım araçları, mobil | çıkış 0 | | |
+| `npm run lint` | mobil ESLint | çıkış 0 | | |
+| `npx expo-doctor` | `mobile/` | 20/20 denetim | 0 | |
 
-Toplam (tam yığında): motor 163 + DB 82 + mobil 49 + tasarım 10 = **304 test**, ayrıca 100 kontrast çifti.
+Toplam (tam yığında): motor 163 + DB/HTTP 113 + mobil 117 + tasarım 10 = **403 test**, ayrıca 100 kontrast çifti. Faz 2.1 tabanı 304 testti; bu fazda DB/HTTP +31 (`phase3-ledger` 26, `phase3-http` 3, kurtarma e-postası 2), mobil +68 (8 yeni dosya).
 
-Faz 2.1'de eklenen testler: motor 13, DB 11, HTTP 3, mobil 35, belge tutarlılığı 7.
+Yeni ve değişen test dosyaları: `supabase/tests/phase3-ledger.test.ts` (26), `supabase/tests/phase3-http.test.ts` (3, mobil veri katmanı gerçek PostgREST'e karşı), `http.test.ts` (+2); mobilde `data` (14), `store` (5), `cycleInput` (8), `amountInput` (6), `financeFlows` (4), `ledgerFlows` (11), `analysis` (8), `textScale` (3), `secureStorage` (10, yeniden yazıldı), `flows` (kurtarma senaryoları).
 
 ## Uygulamada çalışan özellikler
 
-iPhone 17 Simulator (iOS 26.1), Release derlemesi, yerel Supabase yığını. Kareler `mobile/screenshots/ios/` altında; durum çubuğu saati 09:41'e sabitlendi. Tüm hesaplar sentetiktir.
+iPhone 17 Simulator (iOS 26.1), Release derlemesi, yerel Supabase yığını. Kareler `mobile/screenshots/ios/phase3-*` altında. Faz 2.1'in aksine çoğu karede durum çubuğu saati sabitlenmedi (çekim anının saati görünür). Tüm hesaplar ve tutarlar sentetiktir. Kareler ve demo için bilerek bütçe aşımlı bir senaryo kuruldu (negatif günlük tutar).
 
 | Özellik | Simülatör kanıtı |
 |---|---|
-| Karşılama ekranı: Hesap oluştur, Giriş yap | `welcome-light.png`, `welcome-dark.png` |
-| Kayıt: ad, e-posta, en az 8 karakterli parola; alan altı Türkçe doğrulama hataları | `signup-validation-light.png`, `signup-filled-light.png`, `signup-filled-dark.png` |
-| Giriş; parola göster/gizle | `signin-password-visible-light.png` |
-| Onboarding 1: dil (Türkçe; diğerleri "V2" rozetiyle devre dışı), bölge, saat dilimi, para birimi; cihazdan önerilir | `onboarding-1-light.png`, `onboarding-1-dark.png` |
-| Onboarding 2: maaş günü ızgarası, hafta sonu kuralı, motordan dönem önizlemesi. Maaş günü 31 ve 4 Aralık için önizleme 30 Kasım–30 Aralık, 31 gün; maaş günü 15 için 13 Kasım–14 Aralık, 32 gün (ay sonu ve hafta sonu kaydırması motorla) | `onboarding-2-light.png`, `onboarding-2-dark.png`, `onboarding-2-scrolled-dark.png` |
-| Bugün: tarih, selamlama, maaşa kalan gün, dönem aralığı ve günü; harcanabilir tutar yerine nedenini anlatan boş durum; devre dışı sekmeler | `today-light.png`, `today-dark.png` |
-| Ayarlar: profil, Görünüm, Dil ve bölge, Maaş günü, erişilebilirlik, çıkış, sürüm ve sunucu | `settings-light.png`, `settings-dark.png` |
-| Tercih kaydı: para birimi EUR seçildi, başarı bildirimi göründü; değer veritabanında doğrulandı | `preferences-saved-light.png` |
-| Saat dilimi ve para birimi seçicileri: Türkçe adlar (İstanbul, Londra…), İstanbul ve Türk lirası başta, diğerleri Türk alfabesine göre; aramada I/İ ve ı/i farkı takılmaz ("ısv" → İsveç kronu, İsviçre frangı) | `language-region-light.png`, `timezone-picker-light.png`, `timezone-picker-dark.png`, `currency-picker-light.png`, `currency-search-light.png` |
-| Maaş günü ayarı | `cycle-dark.png` |
-| Görünüm: Sistem / Açık / Koyu; kalıcı, cihazdan bağımsız | `appearance-*.png` |
-| Onaylı çıkış (uyarı penceresi), sonra yeniden giriş | elle doğrulandı |
-| Uygulama kapatılıp açılınca oturum geri gelir (Keychain) | elle doğrulandı |
-| `onboarded_at` boş bir hesapla girişte onboarding'e yönlendirme | elle doğrulandı |
+| Kurulum: gelir → sabit gider → cüzdan, her adım atlanabilir; tarihi geçmiş maaş/kira için "henüz gerçekleşmedi / bakiyeme yansıdı" uzlaştırması | `phase3-01-setup-reconcile-light.png` |
+| Bugün: motordan günlük tutar, gerçek seriden gelgit grafiği (gerçek/plan/bu hızla), plan ve bu hızla tahmin kartları, plana göre durum, Cüzdanlar ve Geçmiş girişleri | `phase3-02-today-after-setup-light.png`, `phase3-13-today-dark.png` |
+| Bugün: "Bu dönem" özeti (gelen gelir, ödenen fatura, harcama, elde kalan), son kayıtlar, en çok harcanan kategoriler | `phase3-05-today-period-recent-light.png`, `phase3-08-today-top-categories-light.png`, `phase3-14-today-records-dark.png` |
+| Bugün dökümü: nakit + beklenen − faturalar − ayrılan + bugünkü harcama = serbest (testli eşitlik) | `phase3-20-today-breakdown-dark.png` |
+| Hızlı ekleme: tuş takımı, sık kullanılan 7 kategori, cüzdan, tarih, not; kaydetmeden önce `simulatePurchase` etki önizlemesi. Önizleme, kaydettikten sonra Bugün'ün gösterdiği rakamla aynı (−2.107,70 → −2.257,70; günlük 608 → 602) | `phase3-03-quick-add-impact-light.png`, `phase3-21-quick-add-impact-dark.png`, `phase3-04-today-after-expense-light.png` |
+| Düzenleme = ters kayıt + yeni kayıt (tek işlem); eski kayıt "Düzenlendi" der ve yenisine götürür | `phase3-06-edited-original-light.png`, `phase3-07-replacement-light.png` |
+| Silme: onaydan sonra yalnızca ters kayıt (aslıyla aynı tarih, veritabanında doğrulandı); Bugün eski rakama döner | `phase3-15-delete-confirm-dark.png` |
+| Geçmiş: arama, tür süzgeci, sayfalama (50'şer, "Daha fazla yükle"), düzeltme izleri isteğe bağlı | `phase3-16-history-dark.png`, `phase3-17-history-corrections-dark.png` |
+| Transfer (gider değil), kart borcu ödemesi notu | `phase3-18-transfer-dark.png` |
+| Cüzdan formu: negatif bakiyede eksi işaretli klavye, odaklı alan klavyenin üstünde | `phase3-19-wallet-negative-keyboard-dark.png` |
+| Analiz: dönem toplamları, faturalar, harcama dağılımı, kategori payları (tam %100,00), kayıtlara iniş, önceki dönemler (geçmiş dönem boş durumu) | `phase3-09-analysis-month-light.png`, `phase3-10-analysis-categories-light.png`, `phase3-12-analysis-past-empty-dark.png` |
+| CSV paylaşımı: iOS paylaşım sayfası, dosya adı yalnızca tarih aralığı | `phase3-11-csv-share-light.png` |
+| Büyük yazı boyutu (`accessibility-large`): düzeltme öncesi ve sonrası | `phase3-large-text-before-today.png`, `phase3-large-text-after-today.png`, `phase3-large-text-after-breakdown.png`, `phase3-large-text-after-quick-add.png` |
+| Cüzdan arşivleme/geri alma, kategori ekleme/arşivleme, plan düzenleme, kredi kartı (limit, kesim ve son ödeme günü), farklı para birimli transferde elle kur | jest akış testleri ve HTTP testi; simülatörde karesi alınmadı |
 
-`overview.png` bu karelerin özetidir (1280×1344).
+**Demo videosu:** 82,8 sn, 590×1282, 30 kare/sn, 1,1 MB, koyu tema: Bugün → hızlı ekleme (Market, 150 ₺, etki önizlemesi) → kaydet → Bugün güncellenir → Geçmiş → kayıt ayrıntısı → silme onayı → ters kayıt sonrası Geçmiş. Depoya girmez; `review/` altındadır (git dışında).
 
-### Simülatörde bulunup düzeltilen iki hata
+Kayıt ve onboarding ekranları bu fazda değişmedi; kareleri Faz 2.1'den (`welcome-*`, `signup-*`, `onboarding-*`).
 
-İkisi de jest'te görünmüyordu; şimdi regresyon testiyle korunuyor.
+## Kabul senaryoları (şartname §9)
 
-1. **Parola göster/gizle çalışmıyordu.** Ekranlar `secureToggle` ile birlikte `secureTextEntry` veriyordu; prop yayılımı hesaplanan değerin üzerine yazdığı için parola hiç görünmüyordu. Çözüm: `TextField` içinde yayılım en başa alındı. Test: `textField.test.tsx` (3). Yeniden derlemeden sonra giriş ve kayıt ekranlarında doğrulandı.
-2. **Onboarding'de kaydırılan içerik durum çubuğunun altına giriyordu.** Başlıksız ekranlarda üst güvenli alan kaydırma alanının içindeydi. Çözüm: `Screen` üst boşluğu kaydırma alanının dışına aldı. Test: `screen.test.tsx` (2; eski kodla başarısız olduğu doğrulandı). Yeniden derlemeden sonra doğrulandı (`onboarding-2-scrolled-dark.png`).
-
-### Sonradan düzeltilen küçük arayüz kusurları
-
-İlk raporda açık bırakılan iki kusur kullanıcı onayıyla aynı gün düzeltildi; testler önce eski kodla başarısız oldu, düzeltmeden sonra geçti. Release derlemesiyle simülatörde açık ve koyu modda doğrulandı.
-
-1. **Saat dilimi "Istanbul" yazıyordu** (IANA kimliğinden türetiliyordu). Sık kullanılan şehirler katalogda Türkçe adıyla (`tz.*`); Ayarlar özeti de "İstanbul · TRY" gösteriyor. Test: `preferences.test.ts`, `flows.test.tsx`.
-2. **Para birimleri ISO kodu sırasıyla geliyordu.** Artık Türk lirası başta, adı olanlar Türk alfabesine göre, adı olmayanlar koda göre sonda. Seçici araması Türkçe I/İ ve ı/i farkını yok sayıyor (`lib/search.ts`). Test: `preferences.test.ts` (6).
-
-### Simülatörde denenmeyenler
-
-- **Parola sıfırlama:** kod e-postası ve yeni parola akışı HTTP testinde (Mailpit üzerinden gerçek GoTrue) ve jest akış testinde doğrulandı; simülatörde elle yürütülmedi.
-- VoiceOver sırası, %200 yazı boyutu, fiziksel iPhone.
-- **Android:** Android Studio yok, JDK 11 kurulu.
-- **Maestro E2E:** Maestro 2.13 kurulu ama JDK 17+ istiyor.
-
-## Mimari (Faz 2.1)
-
-- **Gezinme** (ADR-037): `(auth)` (karşılama, kayıt, giriş, parola sıfırlama), `(onboarding)`, `(app)` (sekmeler ve Ayarlar yığını) rota grupları. Kök düzen, saf `routeGroup()` işlevine bağlı `Stack.Protected` korumalarıyla oturum ve onboarding durumuna göre tek grubu açar. Oturum ve profil hazır olana dek açılış ekranı kalır; profil yüklenemezse yeniden dene / çıkış seçenekli hata ekranı.
-- **Kimlik doğrulama** (ADR-036, ADR-037): `@supabase/supabase-js`; oturum `expo-secure-store` ile Keychain/Keystore'da parçalı saklanır (yalnızca bu cihaz). Uygulama öndeyken belirteç yenilenir. Parola sıfırlama 6 haneli e-posta koduyla, derin bağlantısız. GoTrue ve PostgREST hataları Türkçe katalog anahtarlarına çevrilir.
-- **Yapılandırma:** `mobile/.env.local` (git dışında) yalnızca yerel API adresi ve **publishable** anahtarı taşır; `npm run env:local -w @tempo/mobile` yazar. Yapılandırmada secret ya da service role anahtarı görülürse istemci kurulmaz (testli).
-- **Profil ve onboarding** (ADR-035): `profiles.locale/region/timezone/default_currency/onboarded_at`; `complete_onboarding` RPC tercihleri ve bütçe ayarını tek işlemde yazar. Saat dilimi sunucuda tetikleyiciyle doğrulanır. Para birimi listesi sunucudaki `currencies` tablosundan (ADR-024).
-- **Bileşenler:** `Button`, `TextField`, `Banner`, `RowList`/`Row`, `Screen`, `LoadingView`/`EmptyState`/`ErrorView`, `ProgressBar`, `IconButton`, `PhaseBadge`, `RadioRow`, `DayPicker`, `PickerSheet`, `Icon`, `TabBar`, `CycleHero`. Görsel kaynak Gelgit HTML önizlemesi; tüm renk ve ölçüler token'lardan.
-- **Motor bağlantısı:** dönem önizlemesi ve Bugün kartı `@tempo/financial-engine` ile hesaplanır.
-
-## İnceleme bulgularının durumu (ADR-038)
-
-| Bulgu | Durum | Regresyon testi |
+| Senaryo | Durum | Kanıt |
 |---|---|---|
-| Kur zaman damgası: saniye ve kesir, geçersiz ofset, takvimde olmayan gün, kronolojik sıra, kayıt anından sonra gözlenmiş kur | ✅ düzeltildi | `fx.test.ts` (9 yeni) |
-| Görünüm tercihi cihaza yazılamazsa çökme | ✅ tema bu oturumda uygulanır, kullanıcı uyarılır | `appearance.test.tsx` (2 yeni) |
-| Node en düşük sürüm tutarsızlığı | ✅ her yerde `^22.13.0 \|\| ^24.3.0 \|\| >=26.0.0` (Node 22.13+, 24.3+ ya da 26+); `.nvmrc` | `docs-consistency.test.ts` (7) |
-| Motor ↔ SQL: `voided` alanı | ✅ motordan kaldırıldı (sunucuda karşılığı yoktu) | `ledger.test.ts` |
-| Motor ↔ SQL: ters kayıt kuralları | ✅ sunucuyla aynı | `ledger.test.ts` (4 yeni) |
-| Motor ↔ SQL: yuvarlama, bölüşüm, ileri yön kur dönüşümü | ✅ tohumlu karşılaştırmalı test | `engine-sql-parity.test.ts` |
-| Motor ↔ SQL: ters yön kur dönüşümü | ⏳ SQL karşılığı yok; Faz 3, kur kaydı migration'ıyla | — |
+| Yeni hesap → onboarding → cüzdan ve açılış → gelir planı ve sabit gider → gerçek maaş → gider → güncel Bugün, yerel Supabase'te | ✅ | `phase3-http.test.ts` (mobil veri katmanı gerçek GoTrue/PostgREST'e karşı, sonuç `evaluateCycle` ve defterle karşılaştırılır); simülatörde kurulum → hızlı ekleme → Bugün |
+| 30.000 ₺ gelir, 12.000 ₺ sabit gider, 3.000 ₺ harcama; her toplam motor ve defterle aynı | ✅ | `cycleInput.test.ts`, `analysis.test.ts`, `phase3-http.test.ts` |
+| 5.000 ₺ birikim ayrımı | ⏭ Faz 4 | Birikim planı ekranı yok; Analiz'de birikim satırı gösterilmez. Motor tarafı Faz 1 testlerinde |
+| Açılış bakiyesi gelir değildir; planlanan gelir bakiyeyi artırmaz; ödenen fatura iki kez düşmez | ✅ | `cycleInput.test.ts`, `financeFlows.test.tsx`, `phase3-ledger.test.ts` |
+| Düzenleme ve silme: geçmiş korunur, bakiye doğru, yarıda kalan düzeltme yarım defter bırakmaz | ✅ | `correct_transaction` tek işlem; `phase3-ledger.test.ts`, `phase3-http.test.ts` (geçersiz düzeltme tümden geri alınır) |
+| Tekrar deneme ve zaman aşımı: çift kayıt yok; başka kullanıcı, yanlış para birimi/kategori türü, geçersiz para birimi, dengesiz ve "dengeli ama anlamsız" kayıtlar reddedilir | ✅ | `phase3-ledger.test.ts` (PGlite, Postgres 16, yerel Supabase), `phase3-http.test.ts`, `financeFlows.test.tsx` |
+| Aynı para birimli transfer ve kart ödemesi gider değil; iade ile ters kayıt farklı; elle kurla kayıt birim birim doğru, tercih değişince eski tutarlar sabit | ✅ | `phase3-ledger.test.ts`, `phase3-http.test.ts`, `engine-sql-parity.test.ts` |
+| Çok cüzdan ve para birimi, eksik kur | ✅ | Cüzdanlar para birimine göre ayrı toplar; başka para birimi Bugün'e ve Analiz'e katılmaz ve bunu söyler; raporlama karşılığı yoksa "Kur eksik" |
+| Gelirsiz ya da düzensiz gelir, negatif bakiye, arşivli cüzdan/kategori | ✅ | Kurulum adımları atlanabilir; `phase3-ledger.test.ts` (bakiyeyi aşan harcama, arşiv); `ledgerFlows.test.tsx` |
+| Gün/ay/yıl ve saat dilimi sınırları | 🟡 | Motor testleri (ay sonu, şubat, artık yıl, yıl geçişi), "bugün kullanıcının saat diliminde" testi, sunucuda tarih üst sınırı yerel bugün + 1. Cihaz saati değiştirilerek simülatörde denenmedi |
+| Çıkış/giriş ve iki sentetik kullanıcı arasında geçiş: önbellek sızmaz; ağ hatası ve yeniden deneme | ✅ | `store.test.tsx`, `financeFlows.test.tsx`; tam çevrimdışı eşitleme iddia edilmez (Faz 6) |
+| iPhone 17 Simulator: cüzdan, gelir, gider, geçmiş, düzenleme, silme, transfer, Bugün; iki tema; kareler ve kısa kayıt | ✅ | Yukarıdaki kareler ve demo videosu |
+| Klavye | ✅ | Odaklı alan klavyenin üstünde kalır; tutar tuş takımı sabit; negatif bakiyede eksili klavye |
+| Büyük yazı boyutu | ✅ | Bulunan dört sorun düzeltildi ve testlendi (ADR-047) |
+| Küçük ekran | ❌ | iPhone SE simülatörü oluşturuldu ve uygulama kuruldu, ama simülatör erişim izni verilmediği için sürülemedi ve kare alınamadı |
+| VoiceOver | ❌ | Simülatörde çalıştırılmadı. Erişilebilirlik etiketleri ve rolleri jest testlerinde iddia ediliyor; okuma sırası doğrulanmadı |
+| Parola sıfırlamanın iOS'ta elle denenmesi (§3) | ❌ | Kurtarma akışı jest akış testlerinde ve HTTP testinde (şablon, kod) doğrulandı; simülatörde elle yürütülmedi |
+| Android | ❌ | Çalıştırılmadı (Android Studio yok, JDK 11) |
 
-Güvenlik politikaları ve finansal değişmezler değişmedi: RLS gevşetilmedi, yeni tabloda RLS açık, yeni RPC yetki kataloğu testinde izin listesinde, para tam sayı kuruş.
+## Simülatörde bulunup düzeltilenler (bu faz)
+
+Hepsi jest'te görünmüyordu; düzeltmelerin testleri var ve Release derlemesinde yeniden doğrulandı (ADR-047).
+
+1. **Hızlı eklemede tuşlar kayıyordu.** Etki kartı tuş takımının üstündeydi; ilk rakamla büyüyünce tuşlar aşağı kaydı ve 1000 yerine 1888 girildi. Kart tuş takımının altına taşındı.
+2. **Yeni cüzdanda bakiye alanı klavyenin altında kalıyordu.** `KeyboardAvoidingView` yerel başlığın yüksekliğini hesaba katmıyordu. `Screen` artık iOS'un `automaticallyAdjustKeyboardInsets` ayarını kullanıyor.
+3. **Negatif bakiye girilemiyordu.** `inputMode`, iOS'ta `keyboardType`'ı geçersiz kılıp eksisiz klavye açıyordu; kaldırıldı.
+4. **Büyük yazı boyutunda satırlar ortadan bölünüyordu** ("Harcanabil/ir", "₺5.000,0/0"), sekme etiketleri taşıyordu, "Transfer" "Tra…" oluyordu. Satır değeri etiketin altına iner, tahmin kartları alt alta dizilir, sekme etiketi 1,2 ile sınırlı, bölümlü seçim etiketi küçülerek sığar.
+5. **Bugün dökümü toplanınca "Serbest" tutarını vermiyordu.** Bugünkü harcama ve ayrılan tutar satırları eklendi; eşitlik testli.
+
+## Mimari (Faz 3)
+
+- **Defter (ADR-040, ADR-041):** forward-only migration `20261206000000_phase3_personal_finance.sql`. `_validate_posting` her türün satır biçimini, para birimini, kategori türünü, arşiv durumunu, tutar ve tarih aralığını denetler; `post_transaction`, `correct_transaction` (ters kayıt + yeni kayıt tek işlem, idempotent), `create_wallet` (açılış bakiyesiyle), metin tutarlı okuma RPC'leri `wallet_balances`, `period_totals`, `list_transactions` (imleçle sayfalama), iki yönlü `convert_with_rate`; kaydedilmiş alanları, cüzdan para birimini ve kategori türünü koruyan tetikleyiciler. Eski migration'lar değişmedi.
+- **Mobil veri katmanı (ADR-042):** `mobile/src/data/` küçük tipli önbellek (`store.tsx`, kullanıcıya anahtarlı, bayat yanıt yazmaz), metin ↔ `BigInt` para sınırı (`money.ts`), ayrıştırıcılar ve RPC işlevleri (`finance.ts`), motor girdisi kurucusu (`cycleInput.ts`), analiz ve CSV (`analysis.ts`). İstemci kimlikleri form açılışında bir kez üretilir (`expo-crypto`); tekrar deneme çift kayıt oluşturmaz.
+- **Ekranlar:** `(app)/setup`, `wallets/` (liste, yeni, ayrıntı), `plans/` (liste, gelir, sabit gider), `categories/`, `add` (kipli hızlı ekleme), `transaction/[id]`, `history`, `(tabs)/analysis`; Bugün yeniden yazıldı. Yeni bileşenler: `components/finance` altında `AmountField`, `Keypad`, `TransactionForm`, `WalletForm`, `PlanForm`, `TransactionRow`, `TideChart`; `components/ui` altında `Segmented`, `Chip`, `Badge`, `Section`, `SwitchRow`.
+- **Kimlik (ADR-039):** kalıcı, kapalı hatalı kurtarma işareti; parçalı Keychain deposu UTF-8 bayt sınırında, iki kuşaklı ve kesintiye dayanıklı.
+- **Yeni bağımlılıklar:** `expo-crypto`, `expo-file-system`, `expo-sharing` (Expo SDK 58 sürümleri, MIT). Expo Doctor 20/20.
 
 ## Bilinen sınırlamalar ve küçük sorunlar
 
-- **Barındırılan Supabase yok.** HTTP testleri yalnızca yerel yığında geçti; "Supabase entegrasyonu tamam" denemez (ADR-008).
-- **Biyometrik kilit yok** (güvenli oturum var; biyometri ayrı karar).
-- **i18n:** Türkçe katalog kütüphanesiz (`t()`); motor hata kodlarının çevirisi ve kütüphane seçimi açık (ADR-028).
-- **Saat dilimi adları:** yalnızca sık kullanılan 37 şehir katalogda Türkçe adlı; diğer saat dilimleri IANA kimliğinden okunur (ör. "Buenos Aires"). Adı katalogda olmayan para birimleri yalnızca ISO koduyla görünür.
-- **iOS parola önerisi:** Otomatik Doldurma açıkken iOS yeni parola alanlarında güçlü parola katmanı gösteriyor. Simülatörde bir kez bu katman ad alanında asılı kaldı; gerçek cihazda denenmeli.
-- **Açılış görseli:** iOS yerel açılış görselini cihaz temasıyla çizer; tercih farklıysa yaklaşık 50 ms öbür tema görünür (platform sınırı).
-- **`npm audit`:** 20 orta düzey uyarı (`minimatch`/`glob`; Expo CLI ve Jest araç zincirinde, uygulama paketine girmiyor). `--force` Expo'yu 52'ye indireceği için uygulanmadı.
-- **Derleme:** yalnızca simülatör için, imzasız (Apple Developer hesabı yok). Paket kimliği yerel: `dev.local.tempo`.
-- **CI yok.** Plan TEST_PLAN §5'te.
-- 320 pt takvim hücresi 38 pt (HIG 44 pt'nin altında; WCAG 2.5.8 geçer). Takvim ekranı yapılırken.
+- **Barındırılan Supabase yok.** HTTP testleri yalnızca yerel yığında geçti (ADR-008).
+- **Fiş eki yok.** Storage ile fiş ekleme bu fazda yapılmadı; arayüzde düğmesi yok (ROADMAP'te açık).
+- **Taksit yok.** Kart alışverişini taksitlendirme yapılmadı; sabit gider türlerindeki "Taksit" yalnızca plan etiketidir.
+- **Yabancı para gider/gelir için raporlama kuru yok.** Elle kur yalnızca farklı para birimli transferde sorulur. Başka para birimindeki cüzdandan yapılan gider kendi para biriminde kaydedilir, raporlama karşılığı boş kalır ve ekran "Kur eksik" der; Bugün ve Analiz toplamlarına katılmaz.
+- **Geçmiş süzgeçleri kısmi.** Ekranda arama ve tür süzgeci var. Cüzdan süzgeci cüzdan ayrıntısından, dönem ve kategori süzgeçleri Analiz'deki inişten gelir ve kaldırılabilir; Geçmiş ekranında serbest tarih aralığı ya da kategori seçici yok.
+- **Bugün dökümündeki "dönem için serbest"** açılış bakiyesinden gelen tamponu da içerir; günlük tutar ise havuza dayanır. Fark ekranda açıklanmıyor (hesap doğru, anlatım eksik).
+- **Büyük yazıda** son kayıtlar listesinde ikinci satır (cüzdan · kategori) kesilebiliyor.
+- **Küçük arayüz kusurları:** sabit gider adımında üst üste iki birincil düğme; Analiz'de devre dışı ok simgesi çok soluk; kayıt ayrıntısındaki "Sil" bağlantısı tehlike rengi yerine ana renkte; tek "Giren cüzdan" seçeneği otomatik seçilmiyor.
+- **Kurtarma oturumu istemci korumasıdır:** sunucu, JWT `amr` dışında kurtarma oturumunu ayırt etmez (ADR-039; RLS ile kısıtlama iş listesinde).
+- **`npm audit`:** 22 orta düzey uyarı (`minimatch`/`glob`; Expo CLI ve Jest araç zincirinde, uygulama paketine girmiyor). `--force` Expo'yu eski sürüme indireceği için uygulanmadı.
+- **Derleme:** yalnızca simülatör için, imzasız. `mobile/ios` altında Xcode'un bıraktığı "Pods 2"/"Tempo 2" kopyaları var (git dışında, zararsız).
+- **CI yok.** Biyometrik kilit yok.
 
-## Faz 2 durumu
+## Faz 3 durumu
 
-| # | Madde | Durum |
+| # | Madde (ROADMAP) | Durum |
 |---|---|---|
-| 1 | `mobile/` iskeleti, tema modülü, lint | ✅ |
-| 2 | Görünüm tercihi (Sistem/Açık/Koyu) | ✅ kalıcı; yazma hatasında çökmez |
-| 3 | Gezinme mimarisi ve korumalı rotalar | ✅ ADR-037 |
-| 4 | Kayıt, giriş, çıkış, parola sıfırlama | ✅ yerel yığında; sıfırlama simülatörde elle denenmedi |
-| 5 | Güvenli oturum ve kimlik durumu | ✅ Keychain, yeniden açılışta geri gelir |
-| 6 | Yükleniyor, boş, başarı, hata durumları | ✅ |
-| 7 | Onboarding | ✅ iki adım, motor önizlemesi, tek RPC |
-| 8 | Dil/bölge/saat dilimi/para birimi temeli | ✅ arayüz dili Türkçe; diğerleri V2 |
-| 9 | Gelgit bileşenleri | 🟡 başladı (yukarıdaki liste); Faz 3 ekranlarıyla genişler |
-| 10 | Türkçe katalog | 🟡 anahtarlı `tr`; kütüphane ve motor hata çevirisi açık |
-| 11 | iOS Simulator akışı ve kareler | ✅ |
-| 12 | Barındırılan Supabase | ⛔ onay (ADR-008) |
-| 13 | Android | ⛔ Android Studio ve JDK 17 |
-| 14 | Maestro E2E | ⛔ JDK 17 |
-| 15 | Biyometrik kilit | ⏳ |
-| 16 | CI | ⏳ |
+| 1 | Ön denetim: kurtarma akışı, parçalı depo, defter doğrulaması | ✅ ADR-039, ADR-040 |
+| 2 | Tipli veri katmanı, `BigInt` güvenli para, idempotent yazma | ✅ ADR-041, ADR-042 |
+| 3 | Cüzdanlar, açılış bakiyesi, arşiv/geri alma, kredi kartı ayrıntıları | ✅ |
+| 4 | Atlanabilir kurulum, gelir planı, sabit giderler | ✅ ADR-043 |
+| 5 | Gelir, gider, iade, transfer, kart ödemesi; düzenleme = ters kayıt | ✅ ADR-040, ADR-044 |
+| 6 | Kategoriler (oluştur/düzenle/arşivle) | ✅ üst-alt ilişkisi arayüzde yok |
+| 7 | Geçmiş, arama, filtre | 🟡 süzgeçler kısmi (yukarıda) |
+| 8 | Fiş eki (Storage) | ⏭ ertelendi, düğme yok |
+| 9 | Bugün (motorla canlı) | ✅ |
+| 10 | Analiz ve CSV | ✅ ADR-045 |
+| 11 | Para birimine özgü tutar girişi, elle kur kaydı, SQL ters yön dönüşümü | ✅ transferde; yabancı para gideri için raporlama kuru yok |
+| 12 | Raporlama para birimi; değiştirmek kayıtları yeniden yazmaz | ✅ (HTTP testli) |
+| 13 | iOS: küçük ekran, VoiceOver, parola sıfırlamanın elle denenmesi | ❌ |
+| 14 | Android, barındırılan Supabase, CI | ❌ (Faz 2'den açık) |
 
-ROADMAP'teki Faz 2 tamamlanma ölçütlerinden iOS akışı ve görünüm tercihi karşılandı; Android, barındırılan Supabase'de RLS ve CI karşılanmadı. Bu yüzden Faz 2 "tamamlandı" olarak işaretlenmedi; kabul kararı kullanıcınındır.
+**Neden "tamamlandı" değil:** §9'daki küçük ekran, VoiceOver ve iOS'ta elle parola sıfırlama denenmedi; Geçmiş süzgeçleri kısmi; Android çalıştırılmadı. Kabul kararı kullanıcınındır.
 
 ## Kullanıcıdan beklenenler
 
-1. **Faz 2 kabul incelemesi.** Hangi açık maddelerin (Android, barındırılan Supabase, CI, biyometri) Faz 3'ten önce gerektiğine karar.
-2. **Onay gerektirenler:**
-   - Supabase projesinin açılması (AB bölgesi, ücretsiz katman; ADR-008). HTTP testlerinin orada tekrarı buna bağlı.
-   - Apple Developer ve Google Play hesapları (ücretli; simülatör için gerekmez).
-3. **Java 17** (Maestro ve Android derlemesi için; şu an OpenJDK 11):
+1. **Faz 3 kabul incelemesi.** Hangi açıkların (küçük ekran, VoiceOver, elle sıfırlama, Geçmiş süzgeçleri, fiş eki, yabancı para gideri için kur) Faz 4'ten önce kapatılacağına karar.
+2. **Simülatör erişimi:** iPhone SE simülatöründe küçük ekran denemesi için izin. Simülatör hazır: "Tempo SE test" (`A75B0B96-634C-46E9-A75E-B9C24C322705`). Gerekmezse silinebilir:
+
+   ```bash
+   xcrun simctl delete A75B0B96-634C-46E9-A75E-B9C24C322705
+   ```
+
+3. **Onay gerektirenler:** Supabase projesi (AB bölgesi, ücretsiz katman; ADR-008); Apple Developer ve Google Play hesapları (ücretli).
+4. **Java 17 ve Android Studio** (Android ve Maestro için; şu an OpenJDK 11):
 
    ```bash
    brew install --cask zulu@17
    ```
 
-4. **Android Studio** (Android emülatör testi; Faz 2 tamamlanma ölçütü).
-
 ## Mobil demoyu yerelde çalıştırma
 
-Doğrulanmış komutlar [README](README.md#running-the-mobile-demo-locally) içinde: yerel Supabase yığınını başlatma, `mobile/.env.local` yazma, Release derlemesi ve denenecek adımlar. Gereken: macOS, Xcode ve iOS Simulator, Docker Desktop, Node 22.13+, 24.3+ ya da 26+.
+Doğrulanmış komutlar [README](README.md#running-the-mobile-demo-locally) içinde. Gereken: macOS, Xcode ve iOS Simulator, Docker Desktop, Node 22.13+, 24.3+ ya da 26+.
 
 ## Gizli bilgi
 
-- Mobil uygulamada yalnızca publishable anahtar kullanılır; o da git dışındaki `mobile/.env.local` dosyasında. Service role ya da secret anahtar uygulamaya girmez; yapılandırma bunu reddeder (testli).
-- `supabase/config.jsonc` içindeki gizli değerler `env(...)` başvurusu; yerel yığının anahtarları ekrana ya da depoya yazılmaz.
-- Commit öncesi tarama (2026-12-04, commit edilen 100 dosya): adlarda `.env`, `.pem`, `.p8`, `.p12`, `.key`, keystore, mobileprovision, `GoogleService`, `settings.local`, `.npmrc` yok. İçerikte JWT, `sb_secret_`/`sb_publishable_` değeri, özel anahtar başlığı, AWS/GitHub/Stripe/Slack/Google/GitLab/SendGrid/npm anahtar kalıbı yok. Tek eşleşmeler testteki sahte `sb_secret_abc123` (reddedildiğini sınayan test) ve sentetik test parolaları.
+- Mobil uygulamada yalnızca publishable anahtar kullanılır; o da git dışındaki `mobile/.env.local` dosyasında. Service role ya da secret anahtar uygulamaya ve testlere girmez (HTTP testleri de kullanıcı oturumuyla çalışır).
+- CSV dosyası önbellekte oluşturulur, paylaşım sayfası kapanınca silinir; oturum, anahtar ya da e-posta yazılmaz.
+- Ekran kareleri ve video yalnızca sentetik veri içerir; CSV paylaşım karesi kişisel bilgi içermediği için kontrol edildi.
+- Commit öncesi tarama (2026-12-05; Faz 3'ün son iki commit'indeki 50 dosya): adlarda `.env`, `.pem`, `.p8`, `.p12`, `.key`, keystore, mobileprovision, `GoogleService`, `settings.local`, `.npmrc`, `ios/` ya da `android/` derleme klasörü yok. İçerikte JWT, `sb_secret_`/`sb_publishable_` değeri, service role, özel anahtar başlığı, AWS/GitHub/Stripe/Slack/Google/GitLab/SendGrid/npm anahtar kalıbı ve gerçek e-posta adresi yok. 25 kare tek tek gözden geçirildi; yalnızca sentetik veri var.
 
 ## Depo
 
 - Uzak depo: `origin` → GitHub. Gönderimi kullanıcı yapar; bu oturumda gönderim ve `main`'e birleştirme **yapılmadı**.
-- Faz 2.1 değişiklikleri `phase1/gelgit-integrity` dalında 7 yerel commit'tedir (`origin`'in 7 önünde):
-  1. `fix(engine)`: kur zaman damgası ve ters kayıt kuralları;
-  2. `feat(db)`: profil tercihleri, onboarding RPC'si, kodla parola sıfırlama;
-  3. `chore`: Node sürüm şartı;
-  4. `feat(mobile)`: gezinme, kimlik doğrulama, onboarding, Bugün, Ayarlar;
-  5. `docs`: Faz 2.1 durumu, simülatör kareleri, ürün iş listesi;
-  6. `fix(mobile)`: Türkçe saat dilimi adları, para birimi sırası, Türkçe duyarlı arama;
-  7. `docs`: bu düzeltmenin kareleri ve test sayıları.
-- **İnceleme arşivi:** `review/tempo-faz2.1-review-2026-12-04.zip` (git dışında). `git archive` ile yalnızca izlenen dosyalardan kurulur: kaynak, belgeler, migration'lar, testler ve ekran kareleri. `node_modules`, `mobile/ios`, `mobile/android`, önbellekler, `.env*` ve `review/` içermez; video yok. Önceki arşiv ve demo videosu (`review/tempo-review-2026-12-04.zip`, `review/tempo-demo-ios.mp4`) Faz 2 başlangıcına aittir; yerinde bırakıldı.
-- `KURULUM.md` kullanıcının README görsel paketi notudur (kullanıcı commit etti). İçindeki `git push` komutları bu oturumda uygulanmadı.
+- Faz 3 `phase1/gelgit-integrity` dalında yerel commit'lerdedir:
+  1. `fix`: kurtarma durumu kalıcı ve kapalı hatalı, defter türe göre doğrulanıyor;
+  2. `feat(mobile)`: tipli veri katmanı, metin para sınırı, dönem girdisi kurucusu;
+  3. `feat(mobile)`: cüzdanlar, planlar, atlanabilir kurulum, motordan Bugün;
+  4. `feat(mobile)`: hızlı ekleme, düzenleme ve silme, geçmiş, kategoriler;
+  5. `feat(mobile)`: Analiz sekmesi, dönem özeti, güvenli CSV paylaşımı;
+  6. `test(db)`: Faz 3 akışı gerçek HTTP üzerinden mobil veri katmanıyla;
+  7. `fix(mobile)`: büyük yazı boyutu, klavye boşluğu, tutar girişinin sabit konumu;
+  8. `docs`: Faz 3 durumu, simülatör kareleri, güncel test sayıları.
+- **İnceleme arşivi:** `review/tempo-faz3-review-2026-12-05.zip` ve demo videosu `review/tempo-faz3-demo-ios.mp4` (ikisi de git dışında). Arşiv `git archive` ile yalnızca izlenen dosyalardan kurulur: manifestler ve kilit dosyası, kaynak, migration'lar, testler, belgeler ve ekran kareleri. `.git`, `node_modules`, `mobile/ios`, `mobile/android`, önbellekler, `.env*`, `review/` ve video içermez. Önceki arşivler yerinde bırakıldı.
+- `KURULUM.md` kullanıcının README görsel paketi notudur; içindeki `git push` komutları uygulanmadı.
 - `mobile/ios`, `mobile/android`, `mobile/.env.local` ve `review/` git dışında.

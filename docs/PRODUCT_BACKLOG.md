@@ -9,13 +9,14 @@ Ortak kurallar her madde için geçerlidir:
 - Yasal uyumluluk (vergi, KVKK/GDPR, mağaza kuralları) doğrulanmadan iddia edilmez.
 - Bir MCP ya da API "çalışıyor" denmeden önce o fazda gerçekten denenir ([MCP_SETUP.md](MCP_SETUP.md)).
 
-## B1 — Merkezî kur API'si ve zamanlanmış yenileme
+## B1 — Otomatik kur: merkezî kur API'si ve zamanlanmış yenileme
 
 - **Ne:** Kurları uygulama değil sunucu çeker. Zamanlanmış bir iş (ör. Supabase Edge Function + zamanlayıcı) güvenilir bir kaynaktan kurları alır, `fx_rates` benzeri bir tabloya kaynak, gözlem zamanı ve tazelik bilgisiyle yazar. İstemciler yalnızca bu tabloyu okur.
 - **Neden:** Her cihazın ayrı ayrı dış API'ye gitmesi hem anahtar sızıntısı riski hem de tutarsız değerleme demektir. Motor tarafı hazır: `fx.ts` zaman damgası doğrulaması, tazelik sınıflaması ve kayıt anı kuru (ADR-029, Faz 2.1 düzeltmeleri).
-- **Bağımlılık:** Barındırılan Supabase projesi (ADR-008, onay bekliyor). Kur sağlayıcının kullanım koşulları ve ücreti. SQL tarafında ters yön dönüşüm (`convert_minor` ters) bu işle birlikte gelir (DECISIONS: Faz 3'e ertelendi).
+- **Bugünkü durum (Faz 3):** Kur yalnızca elle girilir ve işlemle birlikte kaydedilir (`transactions.fx_*`, kaynak `manual`, ADR-041). SQL'de iki yönlü dönüşüm (`convert_with_rate`) motorla eşleşiyor. Dış kur API'si, canlı kur sorgusu ya da gösterge kur tablosu yok.
+- **Bağımlılık:** Barındırılan Supabase projesi (ADR-008, onay bekliyor). Kur sağlayıcının kullanım koşulları ve ücreti. Sağlayıcı kuru `fx_source = 'provider'` gibi ayrı bir kaynakla işaretlenmeli; elle girilen kayıtlar yeniden yazılmaz.
 - **Açık sorular:** Sağlayıcı (merkez bankası verisi mi, ticari API mi), yenileme sıklığı, hafta sonu/tatil davranışı, kaynak kesintisinde gösterilecek "eski kur" uyarısı.
-- **Önerilen yer:** Faz 3 sonu ya da Faz 4 (çok para birimli cüzdanlarla birlikte).
+- **Önerilen yer:** Faz 4 ya da sonrası (çok para birimli raporlamayla birlikte).
 
 ## B2 — Tarihsel işlem kurları ve güncel gösterge değerleme
 
@@ -26,15 +27,15 @@ Ortak kurallar her madde için geçerlidir:
 
 ## B3 — Altı arayüz dili
 
-- **Diller:** Türkçe (mevcut), İngilizce, Basitleştirilmiş Çince, Hintçe, İspanyolca, Arapça.
+- **Diller:** Türkçe `tr` (mevcut), İngilizce `en`, Basitleştirilmiş Çince `zh-Hans`, Hintçe `hi`, İspanyolca `es`, Arapça `ar`.
 - **Ne:** Anahtarlı katalog (ADR-028) zaten var; diğer dillerin katalogları, çoğul kuralları, Arapça için RTL düzen ve Arapça-Hint rakamları, Devanagari ve Çince glif doğrulaması.
 - **Kısıt:** Profesyonel çeviri ve anadili konuşan inceleyici. Çeviri hizmetine gerçek kullanıcı verisi gönderilmez. Seçilecek fontlar `check-font-glyphs.mjs` denetiminden geçmeli.
 - **Bugünkü durum:** Ayarlar ve onboarding'de diğer diller "V2" rozetiyle devre dışı görünür; seçilemez.
 - **Önerilen yer:** V2-i18n sürümü ([ROADMAP.md](ROADMAP.md)).
 
-## B4 — Seyahat bütçeleri ve yabancı para harcamaları
+## B4 — Aşamalı seyahat bütçeleri ve yabancı para harcamaları
 
-- **Ne:** Tarih aralıklı seyahat bütçesi (ör. "Roma, 5 gün"), seyahat para biriminde harcama girişi, ana para birimine kayıt anı kuruyla çevrim, seyahat sonunda özet.
+- **Ne:** Tarih aralıklı ve aşamalı seyahat bütçesi: seyahat öncesi (bilet, konaklama, ön ödemeler), seyahat sırası (günlük tempo, şehir/ülke aşamaları ayrı bütçe ve para birimiyle) ve seyahat sonrası (iadeler, ortak harcama hesaplaşması, özet). Seyahat para biriminde harcama girişi, ana para birimine kayıt anı kuruyla çevrim.
 - **Bağımlılık:** B1, B2; Faz 3 cüzdan ve işlem ekranları; grup harcamaları (Faz 5) ile birlikte ortak seyahat senaryosu.
 - **Önerilen yer:** Faz 6 ya da V2; ayrıca önceliklendirilir.
 
@@ -58,10 +59,17 @@ Her biri ayrı madde olarak önceliklendirilecek; tek pakette yapılmayacak. Ada
 ## B8 — Profesyonel tanıtım videoları
 
 - **Ne:** Mağaza ve tanıtım için videolar. Görüntüler **gerçek Tempo ekranlarından** (simülatör/cihaz kaydı, `mobile/screenshots/`) gelir; uygulamada olmayan bir özellik gösterilmez.
-- **Araç adayları:** Google Flow / Veo (ara plan ve geçişler), seslendirme araçları, Adobe Premiere Pro ve uygun diğer Adobe araçları (ör. After Effects, Audition).
+- **Araç adayları:** Google Flow / Veo (ara plan ve geçişler; uygulama ekranının yerine geçmez), profesyonel seslendirme (lisanslı ses sanatçısı ya da onaylı ses aracı; Türkçe öncelikli), Adobe Premiere Pro (kurgu), Adobe After Effects (hareketli grafik, ekran geçişleri) ve uygun diğer Adobe araçları (ör. Audition).
+- **Kaynak görüntü:** Faz 3 itibarıyla gerçek akış kareleri (`mobile/screenshots/ios/phase3-*`) ve simülatör kaydı var; tanıtım için yeniden ve yüksek çözünürlükte, sentetik hesapla çekilmeli.
 - **Kısıt:** Bu araçların çoğu ücretli ya da kredi harcar: kullanım öncesi onay. Ekranlarda yalnızca sentetik veri. Müzik ve ses lisansları belgelenir.
 - **Önerilen yer:** Faz 8 (yayın hazırlığı).
 
 ## B9 — MCP ve API entegrasyonlarının doğrulanması
 
 İlgili faz geldiğinde, o fazın kullanacağı her MCP sunucusu ve API gerçekten denenir ve sonuç [MCP_SETUP.md](MCP_SETUP.md)'ye yazılır (ör. Supabase MCP barındırılan projede, tasarım araçları görsel turda, video araçları Faz 8'de). Denenmemiş bağlantı "çalışıyor" diye belgelenmez.
+
+## B10 — Kurtarma oturumlarının sunucuda kısıtlanması
+
+- **Ne:** GoTrue kurtarma kodu normal bir oturum açar; istemci bunu kalıcı işaretle parola değişene kadar uygulamadan uzak tutar (ADR-039), ama sunucu ayırt etmez. JWT `amr` iddiasında kurtarma yöntemi görülen oturumların finans tablolarına ve RPC'lere erişimi RLS ya da RPC denetimiyle kapatılabilir.
+- **Kısıt:** `amr` biçimi GoTrue sürümüne bağlı; barındırılan projede doğrulanmadan uygulanmaz. Yanlış yapılandırma normal girişleri kilitleyebilir, kapsamlı HTTP testi gerekir.
+- **Önerilen yer:** Faz 7 (güvenlik incelemesi) ya da barındırılan proje açıldığında.
