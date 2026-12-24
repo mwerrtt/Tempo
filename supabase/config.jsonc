@@ -288,6 +288,10 @@
       // Tempo: password recovery is completed in the app with the 6-digit code
       // (ADR-036), so the recovery email carries {{ .Token }}, not only a link.
       "template": {
+        "confirmation": {
+          "subject": "Tempo e-posta doğrulaması",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
         "recovery": {
           "subject": "Tempo parola sıfırlama kodu",
           "content_path": "./supabase/templates/recovery.html"

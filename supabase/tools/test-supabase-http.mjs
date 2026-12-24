@@ -57,6 +57,9 @@ let startedHere = false;
 let env = status();
 if (!env) {
   console.log('Yerel Supabase başlatılıyor (Postgres, GoTrue, PostgREST, Kong, Mailpit)…');
+  // Docker yeniden açılınca yığının yalnızca bir kısmı kendiliğinden kalkabilir (Kong eksik) ve
+  // `start` bunu çalışıyor sayar. Kalan kapsayıcılar durdurulur; veri hacmi korunur.
+  run('supabase', ['stop']);
   const code = await startStack();
   env = status();
   if (code !== 0 || !env) {
@@ -68,6 +71,13 @@ if (!env) {
     process.exit(1);
   }
   startedHere = true;
+  // GoTrue e-posta şablonlarını açılışta Kong'dan okur; Kong geç kalkarsa İngilizce varsayılana düşer.
+  // Kong hazır olduktan sonra yeniden başlatılınca Tempo şablonları yüklenir.
+  run('docker', ['restart', 'supabase_auth_Tempo']);
+  for (let i = 0; i < 60; i++) {
+    if ((await fetch(`${env.API_URL}/auth/v1/health`, { headers: { apikey: env.ANON_KEY } }).catch(() => null))?.ok) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
 }
 
 let exitCode = 1;
