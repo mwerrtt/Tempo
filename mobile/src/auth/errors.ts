@@ -72,6 +72,10 @@ export function dataErrorKey(error: unknown): MessageKey {
       return /corrected|replaced/i.test(message) ? 'error.alreadyCorrected' : 'error.conflict';
     case '23505':
       return /plan|occurrence|settled/i.test(message) ? 'error.planSettled' : 'error.duplicate';
+    case 'PT429':
+      return 'error.rateLimited';
+    case 'PT403':
+      return 'error.reauth';
     case '22003':
       return 'error.amountRange';
     case '23503':

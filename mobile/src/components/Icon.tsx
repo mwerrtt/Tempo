@@ -55,6 +55,7 @@ const ICONS = {
       <Path d="M8 12.5l2.8 2.8L16.5 9.5" />
     </>
   ),
+  refresh: <Path d="M20 12a8 8 0 11-2.4-5.7M20 3.5v4h-4" />,
   tick: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
   clock: (
     <>
@@ -129,6 +130,14 @@ const ICONS = {
   share: <Path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12" />,
   edit: <Path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   trash: <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  lock: (
+    <>
+      <Rect x={5} y={10.5} width={14} height={10} rx={2.5} />
+      <Path d="M8 10.5V8a4 4 0 018 0v2.5M12 14.5v2" />
+    </>
+  ),
+  bell: <Path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 004 0" />,
+  doc: <Path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   backspace: <Path d="M9 5h11a1 1 0 011 1v12a1 1 0 01-1 1H9l-6-7zM12 9l6 6M18 9l-6 6" />,
 } satisfies Record<string, ReactElement>;
 

@@ -86,6 +86,8 @@ export interface Commitment {
   cashImpact: boolean;
   walletId: string | null;
   categoryId: string | null;
+  /** Kaç gün önce hatırlatılacağı; `null` ise hatırlatma yok. */
+  reminderDays: number | null;
 }
 
 export interface FxBooking {
@@ -289,6 +291,7 @@ export function parseCommitment(row: Row): Commitment {
     cashImpact: row.cash_impact !== false,
     walletId: s(row.wallet_id),
     categoryId: s(row.category_id),
+    reminderDays: n(row.reminder_days_before),
   };
 }
 
@@ -333,7 +336,7 @@ export async function fetchPlans(client: SupabaseClient): Promise<Plans> {
       .order('created_at'),
     client
       .from('commitments')
-      .select('id, name, kind, amount, currency, recurrence, cash_impact, wallet_id, category_id')
+      .select('id, name, kind, amount, currency, recurrence, cash_impact, wallet_id, category_id, reminder_days_before')
       .is('deleted_at', null)
       .order('created_at'),
   ]);
@@ -411,6 +414,28 @@ export async function fetchPeriodTotals(client: SupabaseClient, from: LocalDate,
     amount: fromWire(r.amount),
     entryCount: n(r.entry_count) ?? 0,
   }));
+}
+
+/** Son taksiti `from` ya da sonrasında olan kart alışverişleri; motorun işlem biçiminde. */
+export async function fetchOpenInstallments(client: SupabaseClient, from: LocalDate): Promise<LedgerTransaction[]> {
+  const { data, error } = await client.rpc('open_installments', { p_from: from });
+  if (error) throw error;
+  return (data as Row[]).map((r) => {
+    const amount = fromWire(r.amount);
+    const currency = req(r, 'currency').trim();
+    const description = s(r.description);
+    return {
+      id: req(r, 'transaction_id'),
+      kind: 'expense' as const,
+      date: req(r, 'occurred_on'),
+      entries: [
+        { account: { type: 'wallet' as const, id: req(r, 'wallet_id') }, amount: -amount, currency },
+        { account: { type: 'category' as const, id: req(r, 'category_id') }, amount, currency },
+      ],
+      installmentPlan: { count: Number(r.installment_count), firstDueOn: req(r, 'installment_first_due') },
+      ...(description ? { description } : {}),
+    };
+  });
 }
 
 // -----------------------------------------------------------------------------
@@ -539,6 +564,7 @@ export interface CommitmentInput {
   recurrence: RecurrenceRule;
   walletId: string | null;
   categoryId: string | null;
+  reminderDays: number | null;
 }
 
 export async function saveCommitment(client: SupabaseClient, userId: string, input: CommitmentInput, id?: string): Promise<void> {
@@ -550,6 +576,7 @@ export async function saveCommitment(client: SupabaseClient, userId: string, inp
     recurrence: input.recurrence,
     wallet_id: input.walletId,
     category_id: input.categoryId,
+    reminder_days_before: input.reminderDays,
   };
   const { error } = id
     ? await client.from('commitments').update(values).eq('id', id)
@@ -581,6 +608,8 @@ export interface TransactionDraft {
   fx?: { toCurrency: CurrencyCode; toAmount: Minor; booking: FxBooking };
   plan?: { incomeSourceId?: string; commitmentId?: string; plannedOn: LocalDate };
   unplannedEssential?: boolean;
+  /** Kredi kartı taksiti: ilk taksitin tarihi ve taksit sayısı. */
+  installments?: { count: number; firstDueOn: LocalDate };
 }
 
 /** Taslağı motorun kural denetimli kurucularıyla işleme çevirir (aynı kurallar sunucuda da var). */
@@ -595,6 +624,7 @@ export function draftToLedger(draft: TransactionDraft): LedgerTransaction {
         categoryId: draft.categoryId ?? '',
         ...(draft.plan?.commitmentId ? { commitmentId: draft.plan.commitmentId } : {}),
         ...(draft.unplannedEssential ? { unplannedEssential: true } : {}),
+        ...(draft.installments ? { installmentPlan: draft.installments } : {}),
       });
     case 'income':
       return incomeTx({ ...base, amount: draft.amount, walletId: draft.walletId, categoryId: draft.categoryId ?? '' });
@@ -620,6 +650,10 @@ export function rpcPayload(tx: LedgerTransaction, draft?: Pick<TransactionDraft,
     commitment_id: tx.commitmentId ?? null,
     unplanned_essential: tx.unplannedEssential ?? false,
   };
+  if (tx.installmentPlan) {
+    payload.installment_count = tx.installmentPlan.count;
+    payload.installment_first_due = tx.installmentPlan.firstDueOn;
+  }
   if (draft?.plan) {
     payload.planned_on = draft.plan.plannedOn;
     if (draft.plan.incomeSourceId) payload.income_source_id = draft.plan.incomeSourceId;

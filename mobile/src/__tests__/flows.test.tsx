@@ -1,8 +1,10 @@
 import { resolve } from 'node:path';
 
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
+import { LEGAL_VERSIONS } from '../legal/documents';
 import { createFakeSupabase, type FakeSupabase } from '../test-utils/fakeSupabase';
 
 let mockFake: FakeSupabase;
@@ -63,11 +65,19 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(fake.auth.signUp).not.toHaveBeenCalled();
 
     await type('sign-up-password', 'yeni-parola-1');
+    // Kullanım Koşulları kabul edilmeden hesap açılmaz; metinler oturumsuz okunabilir.
+    await press('sign-up-submit');
+    expect(screen.getByTestId('sign-up-accept-error')).toBeTruthy();
+    expect(fake.auth.signUp).not.toHaveBeenCalled();
+    await press('sign-up-privacy');
+    await screen.findByTestId('legal-privacy');
+    await act(async () => router.back());
+    await fireEvent(screen.getByTestId('sign-up-accept'), 'valueChange', true);
     await press('sign-up-submit');
     expect(fake.auth.signUp).toHaveBeenCalledWith({
       email: 'me@example.test',
       password: 'yeni-parola-1',
-      options: { data: { display_name: 'Deniz' } },
+      options: { data: { display_name: 'Deniz', terms_version: LEGAL_VERSIONS.terms, privacy_notice_version: LEGAL_VERSIONS.privacy } },
     });
 
     // Adım 1: dil ve bölge (cihazdan önerilir).
@@ -101,12 +111,12 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(screen.getByTestId('today-cycle-payday').props.children).toMatch(/^(Maaşa \d+ gün|Maaş yarın)$/);
     // Gelir ve cüzdan yokken hiçbir para tutarı gösterilmez.
     expect(screen.queryByText(/₺|TRY \d|\d+,\d{2}/)).toBeNull();
-    // Bugün, Analiz ve hızlı ekleme çalışır; Gruplar ve Hedefler sonraki fazlarda.
+    // Bütün sekmeler çalışır; yalnızca Bugün seçilidir.
     expect(screen.getByTestId('tab-index').props.accessibilityState).toMatchObject({ selected: true, disabled: false });
     expect(screen.getByTestId('tab-analysis').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
     expect(screen.getByTestId('tab-quick-add').props.accessibilityState).toMatchObject({ disabled: false });
     for (const tab of ['groups', 'goals']) {
-      expect(screen.getByTestId(`tab-${tab}`).props.accessibilityState).toMatchObject({ disabled: true });
+      expect(screen.getByTestId(`tab-${tab}`).props.accessibilityState).toMatchObject({ selected: false, disabled: false });
     }
   });
 

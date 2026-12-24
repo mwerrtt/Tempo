@@ -60,12 +60,15 @@ export function IconButton({
   label,
   onPress,
   disabled = false,
+  plain = false,
   testID,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Yerel başlıkta çerçeveyi iOS çizer; ikinci bir daire üst üste binmesin. */
+  plain?: boolean;
   testID?: string;
 }) {
   const { color, radius, borderWidth, minTarget } = useTheme();
@@ -83,9 +86,9 @@ export function IconButton({
           width: minTarget.ios,
           height: minTarget.ios,
           borderRadius: radius.pill,
-          borderWidth: borderWidth.hairline,
+          borderWidth: plain ? 0 : borderWidth.hairline,
           borderColor: color.border.divider,
-          backgroundColor: pressed ? color.bg.surfaceMuted : color.bg.surface,
+          backgroundColor: pressed ? color.bg.surfaceMuted : plain ? 'transparent' : color.bg.surface,
         },
       ]}
     >

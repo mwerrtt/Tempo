@@ -1,23 +1,27 @@
-import type { LocalDate, TransactionKind } from '@tempo/financial-engine';
+import { addDays, addMonthsClamped, type LocalDate, type TransactionKind } from '@tempo/financial-engine';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { useAccount } from '../../auth/AuthProvider';
 import { Loadable } from '../../components/finance/Loadable';
 import { TransactionRow } from '../../components/finance/TransactionRow';
 import { ThemedText } from '../../components/ThemedText';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Chip, ChipGroup } from '../../components/ui/Chip';
+import { PickerSheet } from '../../components/ui/PickerSheet';
 import { RowList } from '../../components/ui/RowList';
 import { Screen } from '../../components/ui/Screen';
 import { SwitchRow } from '../../components/ui/SwitchRow';
 import { TextField } from '../../components/ui/TextField';
+import type { CycleSettings } from '../../data/account';
+import { cycleRange } from '../../data/cycleInput';
 import { correctionStatus, fetchTransactions, type Cursor, type LedgerRow, type TransactionFilter } from '../../data/finance';
 import { categoryLabel, combine, useCategories, useWallets } from '../../data/hooks';
 import { KEYS, useFinance, useResource } from '../../data/store';
 import { t } from '../../i18n';
-import { formatDayMonth, formatWeekdayDate } from '../../lib/dates';
+import { formatDayMonth, formatWeekdayDate, todayIn } from '../../lib/dates';
 import { useTheme } from '../../theme/ThemeProvider';
 
 const KIND_FILTERS: readonly { value: string; kinds: TransactionKind[] | null }[] = [
@@ -26,8 +30,28 @@ const KIND_FILTERS: readonly { value: string; kinds: TransactionKind[] | null }[
   { value: 'income', kinds: ['income'] },
   { value: 'transfer', kinds: ['transfer'] },
   { value: 'refund', kinds: ['refund'] },
+  { value: 'debt', kinds: ['lend', 'borrow', 'repayment_in', 'repayment_out'] },
+  { value: 'group', kinds: ['group_share', 'group_settlement'] },
 ];
 const SEARCH_DELAY_MS = 300;
+
+type PeriodId = 'thisCycle' | 'lastCycle' | 'thisMonth' | 'lastMonth' | 'thisYear';
+/** Hazır dönemler; `to` günü dahildir. */
+function historyPeriods(today: LocalDate, cycle: CycleSettings | null): { id: PeriodId; range: { from: LocalDate; to: LocalDate } }[] {
+  const inclusive = (c: { start: LocalDate; end: LocalDate }) => ({ from: c.start, to: addDays(c.end, -1) });
+  const month = addMonthsClamped(today, 0, 1);
+  const list: { id: PeriodId; range: { from: LocalDate; to: LocalDate } }[] = [];
+  if (cycle) {
+    const current = cycleRange(cycle, today).cycle;
+    list.push({ id: 'thisCycle', range: inclusive(current) }, { id: 'lastCycle', range: inclusive(cycleRange(cycle, addDays(current.start, -1)).cycle) });
+  }
+  list.push(
+    { id: 'thisMonth', range: inclusive({ start: month, end: addMonthsClamped(month, 1) }) },
+    { id: 'lastMonth', range: inclusive({ start: addMonthsClamped(month, -1), end: month }) },
+    { id: 'thisYear', range: { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` } },
+  );
+  return list;
+}
 
 /**
  * Geçmiş: tarihe göre gruplu, imzalı tutarlar; arama (not ve kategori adı),
@@ -49,6 +73,9 @@ export default function History() {
   const [walletId, setWalletId] = useState(params.walletId ?? null);
   const [categoryId, setCategoryId] = useState(params.categoryId ?? null);
   const [period, setPeriod] = useState<{ from: LocalDate; to: LocalDate } | null>(params.from && params.to ? { from: params.from as LocalDate, to: params.to as LocalDate } : null);
+  const [sheet, setSheet] = useState<'wallet' | 'category' | 'period' | null>(null);
+  const { profile, cycle } = useAccount();
+  const periods = historyPeriods(todayIn(profile.timezone), cycle);
   const [showCorrections, setShowCorrections] = useState(false);
 
   useEffect(() => {
@@ -106,34 +133,39 @@ export default function History() {
         {KIND_FILTERS.map((k) => (
           <Chip
             key={k.value}
-            label={k.value === 'all' ? t('history.filter.all') : t(`add.type.${k.value as 'expense'}`)}
+            label={k.value === 'all' || k.value === 'debt' || k.value === 'group' ? t(`history.filter.${k.value}`) : t(`add.type.${k.value as 'expense'}`)}
             selected={kind === k.value}
             onPress={() => setKind(k.value)}
             testID={`history-kind-${k.value}`}
           />
         ))}
       </ChipGroup>
-      {walletId ? (
-        <Chip label={`${t('history.filter.wallet', { name: walletName ?? '—' })} ✕`} selected onPress={() => setWalletId(null)} role="checkbox" testID="history-clear-wallet" />
-      ) : null}
-      {categoryId ? (
+      <ChipGroup label={t('history.filter.more')} role="none">
         <Chip
-          label={`${t('history.filter.category', { name: categoryLabel(categoryName) })} ✕`}
-          selected
-          onPress={() => setCategoryId(null)}
+          label={walletId ? `${t('history.filter.wallet', { name: walletName ?? '—' })} ✕` : t('tx.wallet')}
+          hint={walletId ? t('history.filter.clearWallet') : t('history.filter.pickWallet')}
+          selected={walletId !== null}
+          onPress={() => (walletId ? setWalletId(null) : setSheet('wallet'))}
           role="checkbox"
-          testID="history-clear-category"
+          testID={walletId ? 'history-clear-wallet' : 'history-pick-wallet'}
         />
-      ) : null}
-      {period ? (
         <Chip
-          label={`${t('history.filter.period', { range: `${formatDayMonth(period.from)} – ${formatDayMonth(period.to)}` })} ✕`}
-          selected
-          onPress={() => setPeriod(null)}
+          label={categoryId ? `${t('history.filter.category', { name: categoryLabel(categoryName) })} ✕` : t('tx.category')}
+          hint={categoryId ? t('history.filter.clearCategory') : t('history.filter.pickCategory')}
+          selected={categoryId !== null}
+          onPress={() => (categoryId ? setCategoryId(null) : setSheet('category'))}
           role="checkbox"
-          testID="history-clear-period"
+          testID={categoryId ? 'history-clear-category' : 'history-pick-category'}
         />
-      ) : null}
+        <Chip
+          label={period ? `${t('history.filter.period', { range: `${formatDayMonth(period.from)} – ${formatDayMonth(period.to)}` })} ✕` : t('history.filter.periodTitle')}
+          hint={period ? t('history.filter.clearPeriod') : t('history.filter.pickPeriod')}
+          selected={period !== null}
+          onPress={() => (period ? setPeriod(null) : setSheet('period'))}
+          role="checkbox"
+          testID={period ? 'history-clear-period' : 'history-pick-period'}
+        />
+      </ChipGroup>
       <RowList>
         <SwitchRow label={t('history.showCorrections')} value={showCorrections} onChange={setShowCorrections} testID="history-corrections" />
       </RowList>
@@ -186,6 +218,34 @@ export default function History() {
           );
         }}
       </Loadable>
+      <PickerSheet
+        visible={sheet === 'wallet'}
+        title={t('tx.wallet')}
+        options={(wallets.data ?? []).map((w) => ({ value: w.id, label: w.name }))}
+        selected={walletId ?? ''}
+        onSelect={setWalletId}
+        onClose={() => setSheet(null)}
+        testID="history-wallet-sheet"
+      />
+      <PickerSheet
+        visible={sheet === 'category'}
+        title={t('tx.category')}
+        options={(categories.data ?? []).map((c) => ({ value: c.id, label: categoryLabel(c) }))}
+        selected={categoryId ?? ''}
+        onSelect={setCategoryId}
+        onClose={() => setSheet(null)}
+        searchable
+        testID="history-category-sheet"
+      />
+      <PickerSheet
+        visible={sheet === 'period'}
+        title={t('history.filter.periodTitle')}
+        options={periods.map((p) => ({ value: p.id, label: t(`history.period.${p.id}`) }))}
+        selected={'' as PeriodId}
+        onSelect={(id) => setPeriod(periods.find((p) => p.id === id)!.range)}
+        onClose={() => setSheet(null)}
+        testID="history-period-sheet"
+      />
     </Screen>
   );
 }

@@ -128,7 +128,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   };
 
   function from(table: string) {
-    let op: 'select' | 'update' | 'insert' = 'select';
+    let op: 'select' | 'update' | 'insert' | 'upsert' | 'delete' = 'select';
     let values: Record<string, unknown> = {};
     const filters: [string, unknown][] = [];
     const run = (mode: 'single' | 'maybe' | 'many') => {
@@ -169,6 +169,16 @@ export function createFakeSupabase(options: FakeOptions = {}) {
         values = v;
         return builder;
       },
+      upsert: (v: Record<string, unknown>) => {
+        op = 'upsert';
+        values = v;
+        return builder;
+      },
+      delete: () => {
+        op = 'delete';
+        return builder;
+      },
+      limit: () => builder,
       eq: (k: string, v: unknown) => {
         filters.push([k, v]);
         return builder;

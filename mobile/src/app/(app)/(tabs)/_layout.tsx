@@ -6,8 +6,7 @@ import { t } from '../../../i18n';
 
 /**
  * Alt sekmeler (SCREEN_INVENTORY): Bugün · Analiz · + · Gruplar · Hedefler.
- * + bir sekme değildir; dokununca hızlı ekleme ekranı açılır. Gruplar ve
- * Hedefler'in rotası yok (sonraki fazlar); TabBar'da devre dışı çizilir.
+ * + bir sekme değildir; dokununca hızlı ekleme ekranı açılır.
  */
 export default function TabsLayout() {
   const router = useRouter();
@@ -25,6 +24,8 @@ export default function TabsLayout() {
           },
         }}
       />
+      <Tabs.Screen name="groups" options={{ title: t('tabs.groups') }} />
+      <Tabs.Screen name="goals" options={{ title: t('tabs.goals') }} />
     </Tabs>
   );
 }

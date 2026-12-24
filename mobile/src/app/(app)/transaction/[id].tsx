@@ -78,6 +78,7 @@ function Detail({ row, wallets, categories, plans }: { row: LedgerRow } & Pick<C
         <Row label={row.kind === 'transfer' ? `${t('tx.fromWallet')} → ${t('tx.toWallet')}` : t('tx.wallet')} value={d.walletLine} divider />
         {category ? <Row label={t('tx.category')} value={categoryLabel(category)} divider /> : null}
         {planName && row.plannedOn ? <Row label={t('tx.plan')} value={`${planName} · ${formatDayMonth(row.plannedOn)}`} divider testID="tx-plan" /> : null}
+        {row.installmentCount && row.installmentFirstDue ? <Row label={t('add.installments')} value={t('installments.count', { n: row.installmentCount })} detail={t('tx.installmentFirst', { date: formatDayMonth(row.installmentFirstDue) })} divider testID="tx-installments" /> : null}
         {row.unplannedEssential ? <Row label={t('add.unplannedEssential')} value={t('common.yes')} divider /> : null}
         {row.fx ? (
           <Row
@@ -95,11 +96,12 @@ function Detail({ row, wallets, categories, plans }: { row: LedgerRow } & Pick<C
       {row.replacesId ? <Button variant="text" label={t('tx.openOriginal')} onPress={() => router.push(`/transaction/${row.replacesId}`)} testID="tx-open-original" /> : null}
       {row.reversesId ? <Button variant="text" label={t('tx.openOriginal')} onPress={() => router.replace(`/transaction/${row.reversesId}`)} testID="tx-open-reversed" /> : null}
 
-      {action.error ? <Banner tone="bad" message={t(action.error)} testID="tx-error" /> : null}
+      {action.error ? <Banner tone="bad" message={t(action.error === 'error.invalidData' ? 'tx.linked' : action.error)} testID="tx-error" /> : null}
       {effective && EDITABLE_KINDS.has(row.kind) ? (
         <Button label={t('tx.edit')} onPress={() => router.push({ pathname: '/add', params: { edit: row.id } })} disabled={action.busy !== null} testID="tx-edit" />
       ) : null}
       {effective && !EDITABLE_KINDS.has(row.kind) && DELETABLE.has(row.kind) ? <Banner tone="info" message={t('tx.notEditable')} /> : null}
+      {effective && !DELETABLE.has(row.kind) ? <Banner tone="info" message={t(row.kind.startsWith('group_') ? 'tx.managedInGroup' : 'tx.managedInDebts')} testID="tx-managed" /> : null}
       {effective && DELETABLE.has(row.kind) ? (
         <Button variant="text" label={t('tx.delete')} onPress={confirmDelete} loading={action.busy === 'delete'} disabled={action.busy !== null} testID="tx-delete" />
       ) : null}

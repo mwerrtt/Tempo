@@ -16,6 +16,7 @@ import type { AuthStatus, ProfileState } from '../navigation/routeGroup';
 import { errorMessageKey } from './errors';
 import { recoveryMarker } from './recoveryMarker';
 import { normalizeEmail } from './validation';
+import { LEGAL_VERSIONS } from '../legal/documents';
 
 /** Ekranlara Türkçe anahtarla ulaşan hata; sunucu mesajı gösterilmez. */
 export class ActionError extends Error {
@@ -187,8 +188,8 @@ export function AuthProvider({ client, children }: { client: SupabaseClient; chi
           client.auth.signUp({
             email: normalizeEmail(email),
             password,
-            // handle_new_user tetikleyicisi profile.display_name'i buradan alır.
-            options: { data: { display_name: name.trim() } },
+            // Tetikleyiciler buradan okur: profile.display_name ve kabul edilen metin sürümleri.
+            options: { data: { display_name: name.trim(), terms_version: LEGAL_VERSIONS.terms, privacy_notice_version: LEGAL_VERSIONS.privacy } },
           }),
         ),
       );

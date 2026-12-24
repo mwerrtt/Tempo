@@ -18,7 +18,7 @@ const settings = { payday: 1, adjust: 'none' as const };
 function viewOf(ledger: LedgerRow[], today: string, isCurrent = true, wallets: Wallet[] = [wallet('bank', TL(14_200))]): CycleView {
   const ctx = buildCycleContext({ settings, today, currency: 'TRY', wallets, categories, plans: basePlans, ledger });
   const evaluation = evaluateCycle(ctx.input);
-  return { today, isCurrent, currency: 'TRY', ctx, evaluation, series: null, wallets, categories, plans: basePlans };
+  return { today, isCurrent, currency: 'TRY', ctx, evaluation, series: null, wallets, categories, plans: basePlans, goals: [], limits: [], debts: { debts: [], people: [] }, installmentPurchases: [] };
 }
 
 function scenario() {

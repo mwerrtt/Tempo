@@ -160,7 +160,13 @@ export const KEYS = {
   history: 'history',
   totals: 'totals',
   transaction: 'tx',
+  goals: 'goals',
+  limits: 'limits',
+  debts: 'debts',
+  installments: 'installments',
+  groups: 'groups',
+  group: 'group',
 } as const;
 
 /** Defteri değiştiren her yazmadan sonra. */
-export const LEDGER_KEYS = [KEYS.wallets, KEYS.ledger, KEYS.history, KEYS.totals, KEYS.transaction] as const;
+export const LEDGER_KEYS = [KEYS.wallets, KEYS.ledger, KEYS.history, KEYS.totals, KEYS.transaction, KEYS.installments] as const;

@@ -48,6 +48,8 @@ export function SwitchRow({
         disabled={disabled}
         trackColor={{ true: color.bg.selected, false: color.border.control }}
         testID={testID}
+        // RN iOS anahtarı kendini satırın üstüne hizalar (alignSelf: flex-start).
+        style={styles.switch}
       />
     </View>
   );
@@ -56,4 +58,5 @@ export function SwitchRow({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1, gap: 2 },
+  switch: { alignSelf: 'center' },
 });

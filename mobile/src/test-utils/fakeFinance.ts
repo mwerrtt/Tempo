@@ -6,6 +6,8 @@
  * supabase/tests altında PGlite, Postgres 16 ve HTTP üzerinden ayrıca doğrulanır.
  * Sentetik veri ve nötr kimlikler kullanılır.
  */
+import { computeShares, groupBalances, type GroupExpense, type SplitSpec } from '@tempo/financial-engine';
+
 type Row = Record<string, unknown>;
 
 export interface FakeEntry {
@@ -35,6 +37,8 @@ export interface FakeTx {
   fx_rate: string | null;
   fx_observed_at: string | null;
   fx_source_label: string | null;
+  installment_count: number | null;
+  installment_first_due: string | null;
   entries: FakeEntry[];
   payload: string;
 }
@@ -77,6 +81,21 @@ export function createFakeFinance() {
     })) as Row[],
     income_sources: [] as Row[],
     commitments: [] as Row[],
+    goals: [] as Row[],
+    goal_contributions: [] as Row[],
+    category_budgets: [] as Row[],
+    counterparties: [] as Row[],
+    debts: [] as Row[],
+    debt_installments: [] as Row[],
+    debt_events: [] as Row[],
+    groups: [] as Row[],
+    group_members: [] as Row[],
+    group_invites: [] as Row[],
+    group_expenses: [] as Row[],
+    group_settlements: [] as Row[],
+    group_bookings: [] as Row[],
+    audit_events: [] as Row[],
+    accountDeleted: false,
     transactions: [] as FakeTx[],
     /** Sıradaki N RPC çağrısını ağ hatasıyla düşürür (tekrar deneme testleri için). */
     failNext: 0,
@@ -149,6 +168,8 @@ export function createFakeFinance() {
       fx_rate: (tx.fx_rate as string | null) ?? null,
       fx_observed_at: (tx.fx_observed_at as string | null) ?? null,
       fx_source_label: (tx.fx_source_label as string | null) ?? null,
+      installment_count: (tx.installment_count as number | null) ?? null,
+      installment_first_due: (tx.installment_first_due as string | null) ?? null,
       entries,
       payload,
     });
@@ -169,8 +190,8 @@ export function createFakeFinance() {
     income_source_id: t.income_source_id,
     planned_on: t.planned_on,
     unplanned_essential: t.unplanned_essential,
-    installment_count: null,
-    installment_first_due: null,
+    installment_count: t.installment_count,
+    installment_first_due: t.installment_first_due,
     fx_base: t.fx_base,
     fx_quote: t.fx_quote,
     fx_rate: t.fx_rate,
@@ -184,6 +205,254 @@ export function createFakeFinance() {
 
   const ok = <T>(data: T) => ({ data, error: null });
   const fail = (error: unknown) => ({ data: null, error });
+
+  /** Cüzdan ↔ karşı hesap kaydı (borç, hedef ve grup işlemleri için). */
+  const post = (id: unknown, kind: string, on: unknown, legs: [Row, number][], currency: unknown) => {
+    const r = postTransaction({ id, kind, occurred_on: on }, legs.map(([account, amount]) => ({ ...account, amount: String(amount), currency })), null);
+    return 'error' in r ? r.error : null;
+  };
+  const wallet = (id: unknown): Row => ({ account_type: 'wallet', wallet_id: id });
+  const reverse = (txId: unknown) => {
+    const original = state.transactions.find((t) => t.id === txId);
+    if (!original || reversedBy(original.id)) return;
+    postTransaction(
+      { id: uuid(), kind: original.kind, occurred_on: original.occurred_on, reverses_id: original.id },
+      original.entries.map((e) => ({ ...e, amount: String(-Number(e.amount)) })),
+      null,
+    );
+  };
+  const memberOrder = (groupId: unknown) => state.group_members.filter((m) => m.group_id === groupId).map((m) => String(m.id));
+  const engineExpense = (e: Row): GroupExpense => ({
+    id: String(e.id),
+    total: Number(e.total),
+    currency: String(e.currency),
+    payers: Object.fromEntries((e.group_expense_payers as Row[]).map((p) => [p.member_id, Number(p.amount)])),
+    split: { method: 'exact', amounts: Object.fromEntries((e.group_expense_shares as Row[]).map((s) => [s.member_id, Number(s.amount)])) },
+    ...(e.rate_to_group ? { rateToGroupCurrency: String(e.rate_to_group) } : {}),
+  });
+  const audit = (groupId: unknown, entity: string, action: string) =>
+    state.audit_events.unshift({ id: state.audit_events.length + 1, group_id: groupId, actor_id: 'me', entity, action, created_at: now() });
+
+  const plannerRpcs: Record<string, (args: Row) => { data: unknown; error: unknown }> = {
+    open_installments: (args) =>
+      ok(
+        state.transactions
+          .filter((t) => t.installment_count && effective(t) && t.occurred_on >= '2000-01-01' && Boolean(args.p_from))
+          .map((t) => {
+            const cat = t.entries.find((e) => e.account_type === 'category')!;
+            return {
+              transaction_id: t.id,
+              occurred_on: t.occurred_on,
+              wallet_id: t.entries.find((e) => e.account_type === 'wallet')!.wallet_id,
+              category_id: cat.category_id,
+              currency: cat.currency,
+              amount: cat.amount,
+              installment_count: t.installment_count,
+              installment_first_due: t.installment_first_due,
+              description: t.description,
+            };
+          }),
+      ),
+    add_goal_contribution: (args) => {
+      const p = args.p as Row;
+      const goal = state.goals.find((g) => g.id === p.goal_id);
+      if (!goal) return fail(pgError('22023', 'goal not found'));
+      if (state.goal_contributions.some((c) => c.id === p.id)) return ok(p.id);
+      const amount = Number(p.amount);
+      if (p.other_wallet_id) {
+        const error = post(p.transaction_id, 'transfer', p.occurred_on, [[wallet(p.other_wallet_id), -amount], [wallet(goal.wallet_id), amount]], goal.currency);
+        if (error) return fail(error);
+      }
+      state.goal_contributions.push({ id: p.id, goal_id: p.goal_id, amount, occurred_on: p.occurred_on, note: p.note, transaction_id: p.other_wallet_id ? p.transaction_id : null, created_at: now() });
+      return ok(p.id);
+    },
+    remove_goal_contribution: (args) => {
+      const i = state.goal_contributions.findIndex((c) => c.id === args.p_contribution_id);
+      if (i < 0) return fail(pgError('22023'));
+      reverse(state.goal_contributions[i]!.transaction_id);
+      state.goal_contributions.splice(i, 1);
+      return ok(null);
+    },
+    create_debt: (args) => {
+      const d = args.p_debt as Row;
+      if (state.debts.some((x) => x.id === d.id)) return ok(d.id);
+      let person = state.counterparties.find((c) => c.id === d.counterparty_id || String(c.display_name).toLocaleLowerCase('tr') === String(d.counterparty_name ?? '').toLocaleLowerCase('tr'));
+      if (!person) {
+        person = { id: uuid(), display_name: d.counterparty_name, archived_at: null, created_at: now() };
+        state.counterparties.push(person);
+      }
+      const sign = d.direction === 'lent' ? 1 : -1;
+      if (d.wallet_id) {
+        const error = post(d.transaction_id, d.direction === 'lent' ? 'lend' : 'borrow', d.created_on, [
+          [wallet(d.wallet_id), -sign * Number(d.principal)],
+          [{ account_type: 'counterparty', counterparty_id: person.id }, sign * Number(d.principal)],
+        ], d.currency);
+        if (error) return fail(error);
+      }
+      state.debts.push({ id: d.id, counterparty_id: person.id, direction: d.direction, principal: Number(d.principal), currency: d.currency, created_on: d.created_on, due_on: d.due_on, note: d.note, deleted_at: null, created_at: now() });
+      (d.installments as Row[]).forEach((i, seq) => state.debt_installments.push({ debt_id: d.id, seq: seq + 1, due_on: i.due_on, amount: Number(i.amount) }));
+      return ok(d.id);
+    },
+    add_debt_event: (args) => {
+      const e = args.p_event as Row;
+      const debt = state.debts.find((d) => d.id === e.debt_id);
+      if (!debt) return fail(pgError('22023', 'debt not found'));
+      if (state.debt_events.some((x) => x.id === e.id)) return ok(e.id);
+      if (e.wallet_id) {
+        const sign = debt.direction === 'lent' ? 1 : -1;
+        const error = post(e.transaction_id, debt.direction === 'lent' ? 'repayment_in' : 'repayment_out', e.occurred_on, [
+          [wallet(e.wallet_id), sign * Number(e.amount)],
+          [{ account_type: 'counterparty', counterparty_id: debt.counterparty_id }, -sign * Number(e.amount)],
+        ], debt.currency);
+        if (error) return fail(error);
+      }
+      state.debt_events.push({ id: e.id, debt_id: e.debt_id, type: e.type, occurred_on: e.occurred_on, amount: e.amount === null ? null : Number(e.amount), new_due_on: e.new_due_on, transaction_id: e.wallet_id ? e.transaction_id : null, created_at: now() });
+      return ok(e.id);
+    },
+    remove_debt_event: (args) => {
+      const i = state.debt_events.findIndex((e) => e.id === args.p_event_id);
+      if (i >= 0) {
+        reverse(state.debt_events[i]!.transaction_id);
+        state.debt_events.splice(i, 1);
+      }
+      return ok(null);
+    },
+    delete_debt: (args) => {
+      const debt = state.debts.find((d) => d.id === args.p_debt_id);
+      if (debt) debt.deleted_at = now();
+      return ok(null);
+    },
+    create_group: (args) => {
+      const id = uuid();
+      state.groups.push({ id, name: args.p_name, kind: args.p_kind, currency: args.p_currency, budget_amount: null, archived_at: null, created_at: now() });
+      state.group_members.push({ id: `m-${id}`, group_id: id, user_id: 'me', display_name: args.p_display_name, role: 'owner', left_at: null, created_at: now() });
+      audit(id, 'group', 'create');
+      return ok(id);
+    },
+    group_balances: (args) => {
+      const g = state.groups.find((x) => x.id === args.p_group_id)!;
+      const balances = groupBalances(
+        state.group_expenses.filter((e) => e.group_id === g.id && !e.deleted_at).map(engineExpense),
+        state.group_settlements
+          .filter((s) => s.group_id === g.id)
+          .map((s) => ({ id: String(s.id), from: String(s.from_member), to: String(s.to_member), amount: Number(s.amount), currency: String(g.currency), status: s.status as 'pending' })),
+        String(g.currency),
+        memberOrder(g.id),
+      );
+      return ok(memberOrder(g.id).map((id) => ({ member_id: id, balance: balances.get(id) ?? 0 })));
+    },
+    my_group_bookings: (args) =>
+      ok(
+        state.group_bookings
+          .filter((b) => b.group_id === args.p_group_id)
+          .map((b) => ({ transaction_id: b.transaction_id, expense_id: b.expense_id, settlement_id: b.settlement_id, share: String(b.share ?? 0), paid: String(b.paid ?? 0) })),
+      ),
+    book_group_share: (args) => {
+      const e = state.group_expenses.find((x) => x.id === args.p_expense_id)!;
+      const mine = (key: string) => Number(((e[key] as Row[]).find((x) => state.group_members.some((m) => m.id === x.member_id && m.user_id === 'me')) ?? { amount: 0 }).amount);
+      const share = mine('group_expense_shares');
+      const paid = mine('group_expense_payers');
+      const old = state.group_bookings.findIndex((b) => b.expense_id === e.id);
+      if (old >= 0) reverse(state.group_bookings.splice(old, 1)[0]!.transaction_id);
+      const legs: [Row, number][] = [
+        [{ account_type: 'category', category_id: args.p_category_id }, share],
+        [wallet(args.p_wallet_id), -paid],
+        [{ account_type: 'group', group_id: e.group_id }, paid - share],
+      ];
+      const error = post(args.p_tx_id, 'group_share', e.occurred_on, legs.filter(([, a]) => a !== 0), e.currency);
+      if (error) return fail(error);
+      state.group_bookings.push({ group_id: e.group_id, expense_id: e.id, settlement_id: null, transaction_id: args.p_tx_id, share, paid });
+      return ok(args.p_tx_id);
+    },
+    unbook_group_share: (args) => {
+      const i = state.group_bookings.findIndex((b) => b.expense_id === args.p_expense_id);
+      if (i >= 0) reverse(state.group_bookings.splice(i, 1)[0]!.transaction_id);
+      return ok(null);
+    },
+    book_group_settlement: (args) => {
+      const s = state.group_settlements.find((x) => x.id === args.p_settlement_id)!;
+      if (s.status !== 'confirmed') return fail(pgError('22023', 'settlement is not confirmed'));
+      const sign = state.group_members.some((m) => m.id === s.from_member && m.user_id === 'me') ? -1 : 1;
+      const error = post(args.p_tx_id, 'group_settlement', s.occurred_on, [[wallet(args.p_wallet_id), sign * Number(s.amount)], [{ account_type: 'group', group_id: s.group_id }, -sign * Number(s.amount)]], 'TRY');
+      if (error) return fail(error);
+      state.group_bookings.push({ group_id: s.group_id, expense_id: null, settlement_id: s.id, transaction_id: args.p_tx_id, share: null, paid: null });
+      return ok(args.p_tx_id);
+    },
+    create_group_invite: (args) => {
+      const row = { id: uuid(), group_id: args.p_group_id, expires_at: '2099-01-01T00:00:00Z', use_count: 0, max_uses: args.p_max_uses, revoked_at: null, created_at: now() };
+      state.group_invites.push(row);
+      return ok([{ invite_id: row.id, token: 'ab'.repeat(32), expires_at: row.expires_at }]);
+    },
+    revoke_group_invite: (args) => {
+      const row = state.group_invites.find((i) => i.id === args.p_invite_id);
+      if (row) row.revoked_at = now();
+      return ok(null);
+    },
+    preview_group_invite: (args) =>
+      args.p_token === 'cd'.repeat(32)
+        ? ok([{ group_id: 'g-other', group_name: 'Kamp', group_kind: 'trip', currency: 'TRY', member_count: 3, already_member: false }])
+        : fail(pgError('22023', 'invite is invalid or expired')),
+    accept_group_invite: (args) => {
+      state.groups.push({ id: 'g-other', name: 'Kamp', kind: 'trip', currency: 'TRY', budget_amount: null, archived_at: null, created_at: now() });
+      state.group_members.push({ id: 'm-other', group_id: 'g-other', user_id: 'me', display_name: args.p_display_name, role: 'member', left_at: null, created_at: now() });
+      return ok('g-other');
+    },
+    save_group_expense: (args) => {
+      const e = args.p_expense as Row;
+      const shares = args.p_shares as Row[];
+      const method = e.split_method as SplitSpec['method'];
+      const byMember = (k: string) => Object.fromEntries(shares.map((s) => [s.member_id, Number(s[k])]));
+      const split: SplitSpec =
+        method === 'equal'
+          ? { method, members: shares.map((s) => String(s.member_id)) }
+          : method === 'exact'
+            ? { method, amounts: byMember('amount') }
+            : method === 'percent'
+              ? { method, basisPoints: byMember('weight') }
+              : { method, shares: byMember('weight') };
+      const amounts = computeShares(Number(e.total), split, memberOrder(e.group_id));
+      const existing = state.group_expenses.find((x) => x.id === e.id);
+      if (existing && args.p_expected_version !== existing.version) return fail(pgError('PT409', 'version conflict'));
+      const row: Row = {
+        ...e,
+        total: Number(e.total),
+        total_group: Number(e.total),
+        version: existing ? Number(existing.version) + 1 : 1,
+        deleted_at: null,
+        created_at: existing?.created_at ?? now(),
+        group_expense_payers: (args.p_payers as Row[]).map((p) => ({ member_id: p.member_id, amount: Number(p.amount), amount_group: Number(p.amount) })),
+        group_expense_shares: shares.map((s) => {
+          const amount = (amounts instanceof Map ? amounts.get(String(s.member_id)) : (amounts as Record<string, number>)[String(s.member_id)]) ?? 0;
+          return { member_id: s.member_id, weight: s.weight ?? null, amount, amount_group: amount };
+        }),
+      };
+      if (existing) Object.assign(existing, row);
+      else state.group_expenses.push(row);
+      audit(e.group_id, 'expense', existing ? 'update' : 'create');
+      return ok([{ expense_id: e.id, version: row.version }]);
+    },
+    delete_group_expense: (args) => {
+      const row = state.group_expenses.find((x) => x.id === args.p_expense_id);
+      if (row) row.deleted_at = now();
+      return ok(null);
+    },
+    record_settlement: (args) => {
+      if (!state.group_settlements.some((s) => s.id === args.p_id)) {
+        state.group_settlements.push({ id: args.p_id, group_id: args.p_group_id, from_member: args.p_from_member, to_member: args.p_to_member, amount: Number(args.p_amount), occurred_on: args.p_occurred_on, status: 'pending', note: args.p_note, created_by: 'me', created_at: now() });
+      }
+      return ok(args.p_id);
+    },
+    respond_to_settlement: (args) => {
+      const row = state.group_settlements.find((s) => s.id === args.p_settlement_id);
+      if (row) row.status = args.p_accept ? 'confirmed' : 'rejected';
+      return ok(null);
+    },
+    export_my_data: () => ok({ format: 'tempo-export-1', wallets: state.wallets }),
+    delete_my_account: () => {
+      state.accountDeleted = true;
+      return ok(null);
+    },
+  };
 
   const rpcs: Record<string, (args: Row) => { data: unknown; error: unknown }> = {
     wallet_balances: () =>
@@ -302,11 +571,23 @@ export function createFakeFinance() {
   };
 
   /** Finans tabloları için PostgREST benzeri seçim, ekleme ve güncelleme. */
-  function table(name: string, op: 'select' | 'update' | 'insert', values: Row, filters: [string, unknown][]) {
+  function table(name: string, op: 'select' | 'update' | 'insert' | 'upsert' | 'delete', values: Row, filters: [string, unknown][]) {
     const rows = (state as unknown as Record<string, Row[]>)[name];
     if (!Array.isArray(rows)) return null;
     const match = (r: Row) => filters.every(([k, v]) => (v === null ? r[k] === null || r[k] === undefined : r[k] === v));
+    if (op === 'delete') {
+      const keep = rows.filter((r) => !match(r));
+      rows.splice(0, rows.length, ...keep);
+      return ok(null);
+    }
+    if (op === 'upsert') {
+      const same = rows.find((r) => (name === 'category_budgets' ? r.category_id === values.category_id : r.id === values.id));
+      if (same) Object.assign(same, values);
+      else rows.push({ ...values });
+      return ok(null);
+    }
     if (op === 'insert') {
+      if (values.id && rows.some((r) => r.id === values.id)) return fail(pgError('23505', 'duplicate key'));
       const row: Row = { id: uuid(), created_at: now(), deleted_at: null, archived_at: null, ...values };
       if (name === 'categories') row.system_key = null;
       if (name === 'commitments' && row.cash_impact === undefined) row.cash_impact = true;
@@ -329,7 +610,7 @@ export function createFakeFinance() {
   }
 
   function rpc(name: string, args: Row) {
-    const fn = rpcs[name];
+    const fn = rpcs[name] ?? plannerRpcs[name];
     if (!fn) return null;
     if (state.failNext > 0) {
       state.failNext--;

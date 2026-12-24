@@ -48,3 +48,9 @@ export function formatWeekdayDate(value: LocalDate): string {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(toUtcDate(value));
   return `${weekday}, ${formatDayMonth(value)}`;
 }
+
+/** "4 Aralık"; `today` ile aynı yılda değilse "4 Aralık 2027". */
+export function formatDate(value: LocalDate, today: LocalDate): string {
+  if (value.slice(0, 4) === today.slice(0, 4)) return formatDayMonth(value);
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(toUtcDate(value));
+}

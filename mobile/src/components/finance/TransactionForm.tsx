@@ -1,5 +1,6 @@
 import {
   addDays,
+  allocateEvenly,
   compareDates,
   convertWithSnapshot,
   simulatePurchase,
@@ -10,6 +11,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { firstInstallmentDue, INSTALLMENT_COUNTS } from '../../data/cardInstallments';
 import type { PlanOccurrence } from '../../data/cycleInput';
 import {
   correctTransaction,
@@ -38,6 +40,7 @@ import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
 import { SwitchRow } from '../ui/SwitchRow';
 import { TextField } from '../ui/TextField';
+import { DateField } from './DateField';
 import { Keypad, keypadText } from './Keypad';
 import { defaultPlanCategory } from './WalletForm';
 
@@ -75,6 +78,8 @@ interface Initial {
   unplannedEssential: boolean;
   rateText: string;
   rateLabel: string;
+  installments: number;
+  firstDueOn: LocalDate | null;
 }
 
 function walletOf(row: LedgerRow, sign: 1 | -1 | 0): string | null {
@@ -102,6 +107,8 @@ function initialState(view: CycleView, original: LedgerRow | null, occurrence: P
     unplannedEssential: false,
     rateText: '',
     rateLabel: '',
+    installments: 1,
+    firstDueOn: null,
   };
   if (original && EDITABLE_KINDS.has(original.kind)) {
     const type = original.kind as DraftType;
@@ -132,6 +139,8 @@ function initialState(view: CycleView, original: LedgerRow | null, occurrence: P
       unplannedEssential: original.unplannedEssential,
       rateText: original.fx ? rateInputText(original.fx.rate) : '',
       rateLabel: original.fx?.label ?? '',
+      installments: original.installmentCount ?? 1,
+      firstDueOn: original.installmentFirstDue,
     };
   }
   if (occurrence) {
@@ -185,6 +194,8 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
   const [unplannedEssential, setUnplannedEssential] = useState(init.unplannedEssential);
   const [rateText, setRateText] = useState(init.rateText);
   const [rateLabel, setRateLabel] = useState(init.rateLabel);
+  const [installments, setInstallments] = useState(init.installments);
+  const [pickedFirstDue, setFirstDue] = useState<LocalDate | null>(init.firstDueOn);
   // Kurun gözlem anı kur girildiğinde sabitlenir; tekrar denemede aynı yük gider.
   const [rateObservedAt, setRateObservedAt] = useState(() => original?.fx?.observedAt ?? new Date().toISOString());
   const [sheet, setSheet] = useState<'category' | 'date' | null>(null);
@@ -199,6 +210,10 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
   const parsed = parseAmount(amountText, currency);
   const amount: Minor | null = parsed.ok ? parsed.value : null;
   const crossCurrency = type === 'transfer' && wallet !== null && toWallet !== null && wallet.currency !== toWallet.currency;
+  // Taksit yalnızca kartla giderde; ilk vade kartın ekstre günlerinden önerilir.
+  const canInstall = type === 'expense' && wallet?.kind === 'credit_card';
+  const installmentCount = canInstall ? installments : 1;
+  const firstDueOn = pickedFirstDue && compareDates(pickedFirstDue, date) >= 0 ? pickedFirstDue : wallet ? firstInstallmentDue(date, wallet) : date;
   const isCardPayment = type === 'transfer' && toWallet?.kind === 'credit_card';
 
   const changeType = (next: DraftType) => {
@@ -277,6 +292,8 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
         categoryId: categoryId ?? undefined,
         spendingClass: meta?.spendingClass ?? 'variable',
         paceExempt: unplannedEssential || meta?.paceExempt === true || meta?.spendingClass === 'fixed',
+        // Kart borcu harcanabilir nakitten düşer; taksitte bu döneme yalnızca ilk taksit yazılır.
+        ...(installmentCount > 1 ? { method: 'card' as const, installments: installmentCount, cardPaymentDate: view.today } : {}),
       });
     } catch {
       impact = null;
@@ -320,6 +337,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
         ? { plan: { plannedOn: plan.plannedOn, ...(plan.incomeSourceId ? { incomeSourceId: plan.incomeSourceId } : { commitmentId: plan.commitmentId }) } }
         : {}),
       ...(type === 'expense' && unplannedEssential ? { unplannedEssential: true } : {}),
+      ...(installmentCount > 1 ? { installments: { count: installmentCount, firstDueOn } } : {}),
     };
     void action
       .run('save', () => (original ? correctTransaction(client, original.id, ids.reversal, draft) : postDraft(client, draft)), [...LEDGER_KEYS, KEYS.plans])
@@ -427,6 +445,26 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
         {errors.wallet ? <Banner tone="bad" message={t(errors.wallet)} /> : null}
       </Section>
 
+      {canInstall ? (
+        <Section title={t('add.installments')} testID={`${testID}-installments`}>
+          <ChipGroup label={t('add.installments')}>
+            {[...new Set([...INSTALLMENT_COUNTS, installments])].sort((a, b) => a - b).map((n) => (
+              <Chip key={n} label={n === 1 ? t('installments.single') : t('installments.count', { n })} selected={installments === n} onPress={() => setInstallments(n)} testID={`${testID}-installments-${n}`} />
+            ))}
+          </ChipGroup>
+          {installments > 1 ? (
+            <>
+              <DateField label={t('debt.form.firstDue')} value={firstDueOn} onChange={setFirstDue} today={view.today} min={date} testID={`${testID}-first-due`} />
+              {amount !== null && amount >= installments ? (
+                <ThemedText variant="caption" tone="secondary" style={styles.pad} testID={`${testID}-installment-plan`}>
+                  {t('add.installmentPlan', { n: installments, x: money(allocateEvenly(amount, installments)[0]!, currency) })}
+                </ThemedText>
+              ) : null}
+            </>
+          ) : null}
+        </Section>
+      ) : null}
+
       {type === 'transfer' ? (
         <Section title={t('add.toWallet')}>
           <ChipGroup label={t('add.toWallet')}>
@@ -518,7 +556,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
       <TextField label={`${t('add.note')} (${t('common.optional')})`} value={note} onChangeText={setNote} maxLength={NOTE_MAX} testID={`${testID}-note`} />
 
       {editing ? <ThemedText variant="caption" tone="secondary" style={styles.pad}>{t('add.editNote')}</ThemedText> : null}
-      {action.error ? <Banner tone="bad" message={t(action.error)} testID={`${testID}-error`} /> : null}
+      {action.error ? <Banner tone="bad" message={t(editing && action.error === 'error.invalidData' ? 'tx.linked' : action.error)} testID={`${testID}-error`} /> : null}
       <Button
         label={editing ? t('add.saveEdit') : t('add.save')}
         onPress={save}

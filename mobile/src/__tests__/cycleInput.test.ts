@@ -1,7 +1,9 @@
 import { cycleSeries, evaluateCycle, type Entry } from '@tempo/financial-engine';
 
 import { buildCycleContext } from '../data/cycleInput';
+import type { DebtRecord } from '../data/debts';
 import type { Category, LedgerRow, Plans, Wallet } from '../data/finance';
+import type { GoalContribution, SavingsGoal } from '../data/planning';
 
 /** Sentetik senaryo (TEST_PLAN Faz 3 kabul): 30.000 TL gelir, 12.000 TL sabit gider, 3.000 TL tüketim. */
 const TL = (major: number) => major * 100;
@@ -84,6 +86,7 @@ const plans: Plans = {
       cashImpact: true,
       walletId: 'bank',
       categoryId: 'rent',
+      reminderDays: null,
     },
   ],
 };
@@ -217,5 +220,127 @@ describe('dönem girdisi (kabul senaryosu)', () => {
     // Kira sabit sınıfta: tempo yargısına girmez ama havuzdan düşer.
     expect(ev.breakdown.exemptThroughToday).toBe(TL(12_000));
     expect(ev.allowance.remainingPlan).toBe(TL(15_000));
+  });
+});
+
+describe('hedef, bütçe, borç ve taksit (Faz 4–6)', () => {
+  const base = { settings, today, currency: 'TRY', categories, plans };
+  const contribution = (amount: number, extra: Partial<GoalContribution> = {}): GoalContribution => ({
+    id: `k${amount}`,
+    goalId: 'g1',
+    amount,
+    occurredOn: '2026-12-04',
+    note: null,
+    transactionId: null,
+    ...extra,
+  });
+  const goal = (contributions: GoalContribution[], extra: Partial<SavingsGoal> = {}): SavingsGoal => ({
+    id: 'g1',
+    name: 'Tatil',
+    target: TL(20_000),
+    currency: 'TRY',
+    deadline: null,
+    priority: 1,
+    plannedMonthly: TL(2_000),
+    walletId: 'birikim',
+    completedAt: null,
+    saved: contributions.reduce((a, x) => a + x.amount, 0),
+    contributions,
+    ...extra,
+  });
+  const savings = (balance: number) => wallet('birikim', balance, { kind: 'savings', isSpendable: false });
+
+  it('planlanan birikim dönemden ayrılır; transferle yapılan katkı ikinci kez düşmez', () => {
+    const { ledger } = scenario();
+    const before = evaluateCycle(buildCycleContext({ ...base, wallets: [wallet('bank', TL(15_000)), savings(0)], ledger, goals: [goal([])] }).input);
+    expect(before.plan.discretionaryPool).toBe(TL(16_000));
+    expect(before.allowance.cashCapacityAfterToday).toBe(TL(13_000));
+
+    const move = row('transfer', '2026-12-04', [w('bank', -TL(2_000)), w('birikim', TL(2_000))]);
+    const after = evaluateCycle(
+      buildCycleContext({
+        ...base,
+        wallets: [wallet('bank', TL(13_000)), savings(TL(2_000))],
+        ledger: [...ledger, move],
+        goals: [goal([contribution(TL(2_000), { transactionId: move.id })])],
+      }).input,
+    );
+    expect(after.plan.discretionaryPool).toBe(TL(16_000));
+    expect(after.allowance.cashCapacityAfterToday).toBe(TL(13_000));
+  });
+
+  it('birikim cüzdanında zaten duran para hedefe bağlanınca planı karşılar, gelirden fazlasını düşmez', () => {
+    const { ledger } = scenario();
+    const ev = evaluateCycle(
+      buildCycleContext({ ...base, wallets: [wallet('bank', TL(15_000)), savings(TL(9_000))], ledger, goals: [goal([contribution(TL(9_000))])] }).input,
+    );
+    expect(ev.plan.savingsReserved).toBe(TL(2_000));
+    expect(ev.plan.savingsRemaining).toBe(0);
+  });
+
+  it('harcanabilir cüzdanda hedefe ayrılan tutar nakit sayılmaz; hedef kapanınca serbest kalır', () => {
+    const { ledger } = scenario();
+    const g = goal([contribution(TL(5_000), { occurredOn: '2026-11-10' })], { walletId: 'bank', plannedMonthly: null });
+    const cash = (x: SavingsGoal) => buildCycleContext({ ...base, wallets: [wallet('bank', TL(15_000))], ledger, goals: [x] }).input.spendableCash;
+    expect(cash(g)).toBe(TL(10_000));
+    expect(cash({ ...g, completedAt: '2026-12-01T00:00:00Z' })).toBe(TL(15_000));
+  });
+
+  const debt = (direction: DebtRecord['direction'], dueOn: string): DebtRecord => ({
+    id: `d-${direction}`,
+    direction,
+    principal: TL(1_000),
+    currency: 'TRY',
+    createdOn: '2026-11-01',
+    dueOn,
+    person: 'Kişi 1',
+    counterpartyId: 'k1',
+    note: null,
+    events: [],
+  });
+
+  it('vadesi bu dönemdeki (ya da geçmiş) borcum nakitten ayrılır; alacağım tahsil edilene dek sayılmaz', () => {
+    const { ledger } = scenario();
+    const cap = (debts: DebtRecord[]) =>
+      evaluateCycle(buildCycleContext({ ...base, wallets: [wallet('bank', TL(15_000))], ledger, debts }).input).allowance.cashCapacityAfterToday;
+    expect(cap([])).toBe(TL(15_000));
+    expect(cap([debt('borrowed', '2026-12-20')])).toBe(TL(14_000));
+    expect(cap([debt('borrowed', '2026-11-20')])).toBe(TL(14_000));
+    expect(cap([debt('borrowed', '2027-01-20')])).toBe(TL(15_000));
+    expect(cap([debt('lent', '2026-12-20')])).toBe(TL(15_000));
+  });
+
+  it('taksitli alışveriş: ilk taksit bu dönemin harcaması, kalanlar vade döneminin sabit gideri; toplam bir kez sayılır', () => {
+    const card = (balance: number) => wallet('kart', balance, { kind: 'credit_card' });
+    const plan = { installmentCount: 3, installmentFirstDue: '2026-12-15' };
+    const buy = row('expense', '2026-12-04', [w('kart', -TL(3_000)), c('dining', TL(3_000))], plan);
+    const purchase = { id: buy.id, kind: 'expense' as const, date: buy.occurredOn, entries: buy.entries, installmentPlan: { count: 3, firstDueOn: '2026-12-15' } };
+    const { salary, rent } = scenario();
+    const now = buildCycleContext({ ...base, wallets: [wallet('bank', TL(18_000)), card(-TL(3_000))], ledger: [salary, rent, buy], installmentPurchases: [purchase] });
+    const first = evaluateCycle(now.input);
+    expect(first.breakdown.pacedThroughToday).toBe(TL(1_000));
+    expect(now.input.spendableCash).toBe(TL(17_000));
+    expect(now.installments).toEqual([]);
+
+    // Ocak dönemi: ikinci taksit sabit gider, kart borcunda yalnızca iki taksit kaldı.
+    const next = buildCycleContext({
+      ...base,
+      today: '2027-01-02',
+      wallets: [wallet('bank', TL(17_000)), card(-TL(2_000))],
+      ledger: [],
+      installmentPurchases: [purchase],
+    });
+    expect(next.installments).toMatchObject([{ dueDate: '2027-01-15', amount: TL(1_000), installmentNumber: 2, installmentCount: 3 }]);
+    expect(evaluateCycle(next.input).plan.commitmentsTotal).toBe(TL(13_000));
+    expect(next.input.spendableCash).toBe(TL(16_000));
+  });
+
+  it('kategori bütçesi yalnızca aynı para biriminde uygulanır', () => {
+    const { ledger } = scenario();
+    const limit = { categoryId: 'groceries', limit: TL(3_500), warnAtBp: 8_000 };
+    const cats = (currency: string) =>
+      evaluateCycle(buildCycleContext({ ...base, wallets: [wallet('bank', TL(15_000))], ledger, limits: [{ ...limit, currency }] }).input).categories;
+    expect(cats('TRY')).toMatchObject([{ spent: TL(3_000), remaining: TL(500), state: 'warning' }]);
+    expect(cats('USD')).toEqual([]);
   });
 });

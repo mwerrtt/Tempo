@@ -1,23 +1,35 @@
 import {
   addDays,
+  addMonthsClamped,
+  allocateEvenly,
   compareDates,
   cycleFor,
+  installmentCommitments,
   isWithin,
   occurrenceDetails,
+  parseLocalDate,
+  summarizeDebt,
   sumMinor,
   toSpendingRecords,
+  type CashObligation,
   type CategoryMeta,
   type CommitmentItem,
   type CurrencyCode,
   type Cycle,
   type CycleInput,
+  type ExpectedReceivable,
   type IncomeItem,
+  type InstallmentCommitment,
+  type LedgerTransaction,
   type LocalDate,
   type Minor,
+  type SavingsPlanItem,
 } from '@tempo/financial-engine';
 
 import type { CycleSettings } from './account';
+import type { DebtRecord } from './debts';
 import { toLedgerTransaction, walletClass, type Category, type LedgerRow, type Plans, type Wallet } from './finance';
+import type { CategoryLimit, SavingsGoal } from './planning';
 
 /**
  * Defter, cüzdan ve planlardan motor girdisi (`CycleInput`) kurar. Saf işlevdir;
@@ -35,6 +47,14 @@ import { toLedgerTransaction, walletClass, type Category, type LedgerRow, type P
  *   kart borçları (genellikle negatif). Kart limiti, birikim, transfer ve alacak nakit değildir.
  * - Başka para birimindeki cüzdan ve planlar hesaba katılmaz, ayrıca listelenir
  *   (kur yoksa uydurma dönüşüm yok, ADR-029).
+ * - Hedef: aylık plan dönemden ayrılır; harcanabilir cüzdanda hedefe ayrılmış
+ *   tutar nakitten düşer. Zaten birikim cüzdanında duran paranın hedefe
+ *   bağlanması bu dönemin gelirinden pay almaz.
+ * - Borç: vadesi bu dönemde olan borcum nakit yükümlülüğüdür; alacağım, tahsil
+ *   edilene dek harcanabilir sayılmaz.
+ * - Taksit: alışverişin yalnızca ilk taksiti o dönemin harcamasıdır, kalanlar
+ *   vade dönemlerinde sabit giderdir. Kart borcunun ileri dönem taksitleri
+ *   bugünkü nakitten düşülmez.
  */
 
 /** Plan bağlarını bulmak için dönem başından önce bakılan gün sayısı (erken yatan maaş). */
@@ -67,6 +87,8 @@ export interface CycleContext {
   /** Raporlama para birimi dışındaki planların sayısı. */
   foreignPlanCount: number;
   categoryMeta: Record<string, CategoryMeta>;
+  /** Bu dönemde vadesi gelen (ilk taksit dışındaki) kart taksitleri. */
+  installments: (InstallmentCommitment & { label: string | null })[];
   /** Defterdeki etkin (ters kaydı olmayan) dönem işlemleri, yeniden eskiye. */
   activeRows: LedgerRow[];
 }
@@ -120,9 +142,26 @@ interface BuildArgs {
   categories: readonly Category[];
   plans: Plans;
   ledger: readonly LedgerRow[];
+  goals?: readonly SavingsGoal[];
+  limits?: readonly CategoryLimit[];
+  debts?: readonly DebtRecord[];
+  /** Açık taksitli alışverişler (bu dönemdekiler dahil). */
+  installmentPurchases?: readonly LedgerTransaction[];
 }
 
-export function buildCycleContext({ settings, today, currency, wallets, categories, plans, ledger }: BuildArgs): CycleContext {
+export function buildCycleContext({
+  settings,
+  today,
+  currency,
+  wallets,
+  categories,
+  plans,
+  ledger,
+  goals = [],
+  limits = [],
+  debts = [],
+  installmentPurchases = [],
+}: BuildArgs): CycleContext {
   const { cycle, fetchFrom, fetchTo } = cycleRange(settings, today);
   const meta = categoryMetaOf(categories);
   const effective = ledger.filter(isEffective);
@@ -217,11 +256,28 @@ export function buildCycleContext({ settings, today, currency, wallets, categori
       return item;
     });
 
+  // Kart taksitleri: 2. ve sonraki taksitler vade dönemlerinin sabit gideri. Kart borcu
+  // zaten nakitten düştüğü için nakit etkisi ikinci kez sayılmaz.
+  const range = { start: cycle.start, endExclusive: cycle.end };
+  const installments = installmentCommitments(installmentPurchases, range, currency).map((i) => ({
+    ...i,
+    label: installmentPurchases.find((p) => p.id === i.transactionId)?.description ?? null,
+  }));
+  for (const i of installments) {
+    commitments.push({
+      id: i.id,
+      dueDate: i.dueDate,
+      amount: i.amount,
+      status: compareDates(i.dueDate, today) <= 0 ? 'paid' : 'upcoming',
+      cashImpact: false,
+    });
+  }
+
   // Harcamalar: motorun dönüştürücüsü; bağlı giderin bağı oluşum kimliğine çevrilir.
   const byId = new Map(effective.map((r) => [r.id, r]));
   const spending = toSpendingRecords(
     effective.map(toLedgerTransaction),
-    { start: cycle.start, endExclusive: cycle.end },
+    range,
     currency,
     meta,
   ).map((record) => {
@@ -243,15 +299,102 @@ export function buildCycleContext({ settings, today, currency, wallets, categori
     currency,
     incomes,
     commitments,
-    savings: [],
+    savings: savingsItems(goals, wallets, effective, currency, inCycle),
     spending,
   };
+  const budgets = limits.filter((l) => l.currency === currency);
+  if (budgets.length > 0) input.categoryBudgets = budgets.map((l) => ({ categoryId: l.categoryId, limit: l.limit, warnAt: l.warnAtBp / 10_000 }));
+  const { obligations, receivables } = debtItems(debts, currency, today, cycle);
+  if (obligations.length > 0) input.cashObligations = obligations;
+  if (receivables.length > 0) input.receivables = receivables;
   // Hiç cüzdan yoksa nakit bilinmiyor: motor nakit denetimi ve tahmin yapmaz.
-  if (cashWallets.length > 0) input.spendableCash = sumMinor(cashWallets.map((w) => w.balance));
+  if (cashWallets.length > 0) {
+    const earmarked = goals
+      .filter((g) => g.completedAt === null && cashWallets.some((w) => w.id === g.walletId))
+      .map((g) => -Math.max(0, g.saved));
+    input.spendableCash = sumMinor([
+      ...cashWallets.map((w) => w.balance),
+      ...earmarked,
+      laterInstallments(installmentPurchases, new Set(cashWallets.map((w) => w.id)), currency, cycle.end),
+    ]);
+  }
 
   const activeRows = effective
     .filter((r) => inCycle(r.occurredOn))
     .sort((a, b) => compareDates(b.occurredOn, a.occurredOn) || (a.createdAt < b.createdAt ? 1 : -1));
 
-  return { cycle, fetchFrom, fetchTo, input, occurrences, foreignWallets, foreignPlanCount, categoryMeta: meta, activeRows };
+  return { cycle, fetchFrom, fetchTo, input, occurrences, foreignWallets, foreignPlanCount, categoryMeta: meta, installments, activeRows };
+}
+
+/** Hedeflerin bu dönemki planı ve bu dönemin parasından yapılan katkı. */
+function savingsItems(
+  goals: readonly SavingsGoal[],
+  wallets: readonly Wallet[],
+  ledger: readonly LedgerRow[],
+  currency: CurrencyCode,
+  inCycle: (d: LocalDate) => boolean,
+): SavingsPlanItem[] {
+  const restricted = (id: string | null | undefined) => {
+    const w = wallets.find((x) => x.id === id);
+    return w !== undefined && walletClass(w) === 'restricted';
+  };
+  const items: SavingsPlanItem[] = [];
+  for (const goal of goals) {
+    if (goal.currency !== currency) continue;
+    let fromCash = 0;
+    let fromSavings = 0;
+    for (const c of goal.contributions) {
+      if (!inCycle(c.occurredOn)) continue;
+      const row = c.transactionId ? ledger.find((r) => r.id === c.transactionId) : undefined;
+      const other = row?.entries.map((e) => e.account).find((a) => a.type === 'wallet' && a.id !== goal.walletId);
+      const alreadySaved = row ? restricted(other?.type === 'wallet' ? other.id : null) : restricted(goal.walletId);
+      if (alreadySaved) fromSavings += c.amount;
+      else fromCash += c.amount;
+    }
+    const planned = goal.completedAt === null ? (goal.plannedMonthly ?? 0) : 0;
+    const cash = Math.max(0, fromCash);
+    // Birikimde duran paranın hedefe bağlanması planı karşılar, ama plandan fazlası gelirden düşmez.
+    const contributed = cash + Math.min(Math.max(0, planned - cash), Math.max(0, fromSavings));
+    if (planned > 0 || contributed > 0) items.push({ goalId: goal.id, planned, contributed });
+  }
+  return items;
+}
+
+/** Vadesi bu dönemde (ya da geçmiş) borçlarım yükümlülük, alacaklarım beklenen giriştir. */
+function debtItems(debts: readonly DebtRecord[], currency: CurrencyCode, today: LocalDate, cycle: Cycle) {
+  const obligations: CashObligation[] = [];
+  const receivables: ExpectedReceivable[] = [];
+  for (const d of debts) {
+    if (d.currency !== currency) continue;
+    for (const due of openDebtDues(d, today)) {
+      if (compareDates(due.dueOn, cycle.end) >= 0) continue;
+      const item = { id: `${d.id}:${due.dueOn}`, date: compareDates(due.dueOn, today) < 0 ? today : due.dueOn, amount: due.amount };
+      if (d.direction === 'borrowed') obligations.push({ ...item, label: d.person });
+      else receivables.push(item);
+    }
+  }
+  return { obligations, receivables };
+}
+
+/** Borcun ödenmemiş vadeleri (taksitliyse her taksit ayrı). Vadesiz borç dönmez. */
+export function openDebtDues(debt: DebtRecord, today: LocalDate): { dueOn: LocalDate; amount: Minor }[] {
+  const s = summarizeDebt(debt, today);
+  if (s.installments) return s.installments.filter((i) => i.remaining > 0).map((i) => ({ dueOn: i.dueOn, amount: i.remaining }));
+  return s.nextDue ? [s.nextDue] : [];
+}
+
+/** Kart borcunun içindeki, vadesi dönem sonundan sonra gelen taksitlerin toplamı. */
+function laterInstallments(purchases: readonly LedgerTransaction[], cashWallets: ReadonlySet<string>, currency: CurrencyCode, end: LocalDate): Minor {
+  const later: Minor[] = [];
+  for (const p of purchases) {
+    const plan = p.installmentPlan;
+    const fromCash = p.entries.some((e) => e.account.type === 'wallet' && cashWallets.has(e.account.id));
+    const spent = sumMinor(p.entries.filter((e) => e.account.type === 'category' && e.currency === currency).map((e) => e.amount));
+    if (!plan || !fromCash || spent <= 0) continue;
+    const day = parseLocalDate(plan.firstDueOn).day;
+    allocateEvenly(spent, plan.count).forEach((amount, i) => {
+      if (i > 0 && compareDates(addMonthsClamped(plan.firstDueOn, i, day), end) >= 0) later.push(amount);
+    });
+  }
+  return sumMinor(later);
 }

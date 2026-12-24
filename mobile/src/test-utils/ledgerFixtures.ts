@@ -87,6 +87,7 @@ export const basePlans: Plans = {
       cashImpact: true,
       walletId: 'bank',
       categoryId: 'rent',
+      reminderDays: null,
     },
   ],
 };

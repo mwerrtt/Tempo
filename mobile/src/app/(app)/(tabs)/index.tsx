@@ -266,7 +266,10 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
 
       <Section title={t('today.manage')}>
         <RowList>
-          <Row label={t('today.plans')} icon="calendar" onPress={() => router.push('/plans')} testID="today-open-plans" />
+          <Row label={t('today.calendar')} icon="calendar" onPress={() => router.push('/calendar')} testID="today-open-calendar" />
+          <Row label={t('today.budgets')} icon="chart" onPress={() => router.push('/budgets')} divider testID="today-open-budgets" />
+          <Row label={t('today.debts')} icon="transfer" onPress={() => router.push('/debts')} divider testID="today-open-debts" />
+          <Row label={t('today.plans')} icon="list" onPress={() => router.push('/plans')} divider testID="today-open-plans" />
           <Row label={t('today.categories')} icon="tag" onPress={() => router.push('/categories')} divider testID="today-open-categories" />
         </RowList>
       </Section>

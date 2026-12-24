@@ -7,7 +7,9 @@ import { validateEmail, validateName, validatePassword } from '../../auth/valida
 import { ThemedText } from '../../components/ThemedText';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
+import { Row, RowList } from '../../components/ui/RowList';
 import { Screen } from '../../components/ui/Screen';
+import { SwitchRow } from '../../components/ui/SwitchRow';
 import { TextField } from '../../components/ui/TextField';
 import { t, type MessageKey } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -25,6 +27,8 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Partial<Record<Field, MessageKey | null>>>({});
   const [serverError, setServerError] = useState<MessageKey | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [tried, setTried] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
 
@@ -32,7 +36,8 @@ export default function SignUp() {
     const next = { name: validateName(name), email: validateEmail(email), password: validatePassword(password) };
     setErrors(next);
     setServerError(null);
-    if (next.name || next.email || next.password) return;
+    setTried(true);
+    if (next.name || next.email || next.password || !accepted) return;
     setSubmitting(true);
     try {
       const result = await signUp(name, email, password);
@@ -110,8 +115,14 @@ export default function SignUp() {
           testID="sign-up-password"
         />
       </View>
+      <RowList>
+        <SwitchRow label={t('signUp.accept')} value={accepted} onChange={setAccepted} testID="sign-up-accept" />
+        <Row label={t('legal.terms')} icon="doc" onPress={() => router.push('/legal/terms')} divider testID="sign-up-terms" />
+        <Row label={t('legal.privacy')} icon="doc" onPress={() => router.push('/legal/privacy')} divider testID="sign-up-privacy" />
+      </RowList>
+      {tried && !accepted ? <Banner tone="bad" message={t('signUp.acceptRequired')} testID="sign-up-accept-error" /> : null}
       <ThemedText variant="caption" tone="secondary">
-        {t('signUp.privacy')}
+        {t('signUp.notice')} {t('signUp.privacy')}
       </ThemedText>
       <View style={{ gap: space[2] }}>
         <Button label={t('signUp.submit')} onPress={submit} loading={submitting} testID="sign-up-submit" />

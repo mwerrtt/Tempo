@@ -28,6 +28,8 @@ type CommitmentKind = (typeof COMMITMENT_KINDS)[number];
 
 const KIND_CATEGORY: Partial<Record<CommitmentKind, string>> = { rent: 'rent', dues: 'dues', subscription: 'subscriptions' };
 const NAME_MAX = 60;
+/** Hatırlatma: kapalı, aynı gün ya da birkaç gün önce (sunucu sınırı 0–14). */
+const REMINDER_CHOICES = [null, 0, 1, 3, 7] as const;
 
 type Props =
   | { kind: 'income'; existing?: IncomeSource; onSaved: () => void; testID?: string }
@@ -70,6 +72,7 @@ export function PlanForm(props: Props) {
   );
   const [certainty, setCertainty] = useState<'confirmed' | 'estimated'>(kind === 'income' && props.existing ? props.existing.certainty : 'confirmed');
   const [categoryId, setCategoryId] = useState<string | null>(existing?.categoryId ?? null);
+  const [reminderDays, setReminderDays] = useState<number | null>(kind === 'commitment' && props.existing ? props.existing.reminderDays : null);
   const [thisCycleDone, setThisCycleDone] = useState(false);
   const [picker, setPicker] = useState(false);
   const [errors, setErrors] = useState<{ name?: MessageKey; amount?: MessageKey; day?: boolean; category?: boolean }>({});
@@ -111,7 +114,7 @@ export function PlanForm(props: Props) {
         () =>
           kind === 'income'
             ? saveIncomeSource(client, userId, { ...base, certainty }, existing?.id)
-            : saveCommitment(client, userId, { ...base, kind: commitmentKind }, existing?.id),
+            : saveCommitment(client, userId, { ...base, kind: commitmentKind, reminderDays }, existing?.id),
         [KEYS.plans],
       )
       .then((ok) => ok && onSaved());
@@ -246,6 +249,25 @@ export function PlanForm(props: Props) {
           ))}
         </ChipGroup>
       </Section>
+
+      {kind === 'commitment' ? (
+        <Section title={t('plan.form.reminder')}>
+          <ChipGroup label={t('plan.form.reminder')}>
+            {REMINDER_CHOICES.map((d) => (
+              <Chip
+                key={d ?? 'none'}
+                label={d === null ? t('plan.form.reminder.none') : d === 0 ? t('plan.form.reminder.sameDay') : t('plan.form.reminder.days', { n: d })}
+                selected={reminderDays === d}
+                onPress={() => setReminderDays(d)}
+                testID={`${testID}-reminder-${d ?? 'none'}`}
+              />
+            ))}
+          </ChipGroup>
+          <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+            {t('plan.form.reminder.note')}
+          </ThemedText>
+        </Section>
+      ) : null}
 
       {action.error ? <Banner tone="bad" message={t(action.error)} testID={`${testID}-error`} /> : null}
       <Button label={t('common.save')} onPress={save} loading={action.busy === 'save'} disabled={action.busy !== null} testID={`${testID}-save`} />

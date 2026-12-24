@@ -13,12 +13,14 @@ export function Chip({
   selected,
   onPress,
   role = 'radio',
+  hint,
   testID,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   role?: 'radio' | 'checkbox';
+  hint?: string;
   testID?: string;
 }) {
   const { color, space, radius, minTarget, borderWidth } = useTheme();
@@ -27,6 +29,7 @@ export function Chip({
       accessibilityRole={role}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
+      accessibilityHint={hint}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [

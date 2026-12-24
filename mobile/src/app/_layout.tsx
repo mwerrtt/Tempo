@@ -83,14 +83,15 @@ function Navigation() {
     <NavigationThemeProvider value={navTheme}>
       <Stack screenOptions={screenOptions}>
         <Stack.Protected guard={group === 'app'}>
-          <Stack.Screen name="(app)" />
+          <Stack.Screen name="(app)" options={{ title: t('common.back') }} />
         </Stack.Protected>
         <Stack.Protected guard={group === 'onboarding'}>
-          <Stack.Screen name="(onboarding)" />
+          <Stack.Screen name="(onboarding)" options={{ title: t('common.back') }} />
         </Stack.Protected>
         <Stack.Protected guard={group === 'auth'}>
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(auth)" options={{ title: t('common.back') }} />
         </Stack.Protected>
+        <Stack.Screen name="legal/[doc]" options={{ headerShown: true, title: '' }} />
       </Stack>
     </NavigationThemeProvider>
   );
