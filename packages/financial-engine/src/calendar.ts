@@ -1,5 +1,5 @@
 import { compareDates, eachDay, minDate, type LocalDate } from './date';
-import { assertMinor, assertNonNegative, sumMinor, type Minor } from './money';
+import { allocateEvenly, assertMinor, assertNonNegative, sumMinor, type Minor } from './money';
 
 export type PlannedKind =
   | 'payday'
@@ -46,6 +46,13 @@ export interface CalendarInput {
   planned: readonly PlannedItem[];
   /** Expected discretionary spending per future day (usually the daily allowance). */
   dailyDiscretionaryEstimate: Minor;
+  /**
+   * Total discretionary spending expected until `toExclusive`. When given it is
+   * spread over the future days without losing a minor unit (the daily allowance
+   * is floored, so multiplying it back drifts from the cycle-end projection) and
+   * replaces `dailyDiscretionaryEstimate`. On the last day it falls on today.
+   */
+  discretionaryTotal?: Minor;
 }
 
 export interface CalendarDay {
@@ -77,7 +84,17 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
   assertNonNegative(input.dailyDiscretionaryEstimate, 'dailyDiscretionaryEstimate');
   let cash = input.currentCash;
   const days: CalendarDay[] = [];
-  for (const date of eachDay(minDate(input.from, input.today), input.toExclusive)) {
+  const dates = eachDay(minDate(input.from, input.today), input.toExclusive);
+  const estimate = new Map<LocalDate, Minor>();
+  const futureDates = dates.filter((d) => compareDates(d, input.today) > 0);
+  if (input.discretionaryTotal === undefined) {
+    for (const d of futureDates) estimate.set(d, input.dailyDiscretionaryEstimate);
+  } else {
+    assertNonNegative(input.discretionaryTotal, 'discretionaryTotal');
+    const targets = futureDates.length > 0 ? futureDates : [input.today];
+    allocateEvenly(input.discretionaryTotal, targets.length).forEach((amount, i) => estimate.set(targets[i]!, amount));
+  }
+  for (const date of dates) {
     const cmp = compareDates(date, input.today);
     const phase: CalendarDay['phase'] = cmp < 0 ? 'past' : cmp === 0 ? 'today' : 'future';
     const visible = compareDates(date, input.from) >= 0;
@@ -89,7 +106,7 @@ export function buildCalendar(input: CalendarInput): CalendarDay[] {
     const projectedOut = sumMinor(planned.filter((p) => p.direction === 'out' && counts(p)).map((p) => p.amount));
     let projectedCashEnd: Minor | null = null;
     if (phase !== 'past') {
-      cash = sumMinor([cash, projectedIn, -projectedOut, phase === 'future' ? -input.dailyDiscretionaryEstimate : 0]);
+      cash = sumMinor([cash, projectedIn, -projectedOut, -(estimate.get(date) ?? 0)]);
       projectedCashEnd = cash;
     }
     if (!visible) continue;

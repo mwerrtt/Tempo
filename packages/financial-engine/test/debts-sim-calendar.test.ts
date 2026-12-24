@@ -113,6 +113,16 @@ describe('financial calendar', () => {
     expect(byDate['2026-12-05']).toMatchObject({ projectedOut: 120_000, projectedCashEnd: 1_227_334, markers: ['bill'] });
   });
 
+  it('spreads an exact discretionary total without losing a kuruş', () => {
+    const base = { from: '2026-12-01', currentCash: 100_000, dailyDiscretionaryEstimate: 0, actual: [], planned: [], discretionaryTotal: 10_001 };
+    const spread = buildCalendar({ ...base, toExclusive: '2026-12-08', today: '2026-12-04' });
+    expect(spread.at(-1)?.projectedCashEnd).toBe(100_000 - 10_001);
+    expect(spread.find((d) => d.date === '2026-12-04')?.projectedCashEnd).toBe(100_000);
+    // Last day of the range: what is left can only be spent today.
+    expect(buildCalendar({ ...base, toExclusive: '2026-12-05', today: '2026-12-04' }).at(-1)?.projectedCashEnd).toBe(89_999);
+    expect(() => buildCalendar({ ...base, toExclusive: '2026-12-05', today: '2026-12-04', discretionaryTotal: -1 })).toThrow();
+  });
+
   it('never adds uncertain receivables to the projection', () => {
     expect(byDate['2026-12-06']).toMatchObject({ projectedIn: 0, projectedCashEnd: 1_189_001, markers: ['receivable'] });
   });
