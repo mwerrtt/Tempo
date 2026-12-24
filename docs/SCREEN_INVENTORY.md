@@ -11,6 +11,10 @@ Borçlar, takvim, cüzdanlar ve ayarlar: ana ekrandaki kısayollar + profil men�
 
 > Değerlendirme: Takvim ana ekranın "yaklaşanlar" bölümüyle güçlü bağlı olduğu için sekme yerine ana ekrandan erişilir; kullanım verisi takvimin sık açıldığını gösterirse "Analiz" ile yer değiştirmesi değerlendirilecek (bkz. DECISIONS.md ADR-012).
 
+## Uygulama durumu (2026-12-24)
+
+Aşağıdaki tablo ilk tasarım envanteridir. Uygulamada farklı olanlar: onboarding 2 adım ve atlanabilir kurulum (#3); Apple/Google girişi yok (#4); senaryo simülasyonu ayrı ekran değil, hızlı eklemedeki etki önizlemesi (#31); bildirim merkezi yok, Hatırlatıcılar ayarı var (#32); takvim yalnızca ay görünümü (#18); taksitler kart ekranında değil, işlem ayrıntısında, Bugün'de ve takvimde (#16). Eklenen ekranlar: Verilerim, Hatırlatıcılar, yasal metinler, gruba katılma.
+
 ## Ekranlar
 
 | # | Ekran | Tür | Amaç / içerik | Faz | Gelgit önizleme |

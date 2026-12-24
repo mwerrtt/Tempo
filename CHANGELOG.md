@@ -4,6 +4,24 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Faz 4–8 — İlk sürüm kapsamı (2026-12-24)
+
+#### Eklendi
+- Gruplar: oluşturma, davet (72 saat, 10 kullanım, iptal), yer tutucu üye, dört bölüşüm yöntemi, çoklu ödeyen, elle kur, en az ödemeyle hesaplaşma ve onay, kendi payını kişisel deftere aktarma, hareketler, sahiplik devri.
+- Hedefler, harcama planı (kategori sınırları), borç ve alacaklar, finansal takvim.
+- Kart alışverişinde taksit; Geçmiş'te cüzdan, kategori, dönem, borç ve grup süzgeçleri.
+- Uygulama kilidi ve yerel ödeme hatırlatıcıları (ADR-051).
+- Verilerimi indir, hesabımı sil (ADR-050); kullanım koşulları ve KVKK aydınlatma metni, kayıtta koşul ve 18 yaş onayı (ADR-052, hukukçu incelemesi bekliyor).
+- Yayın hazırlığı: mağaza derlemesi denetimi, iOS gizlilik bildirimi, `eas.json`, herkese açık yasal sayfa üreticisi, CI iş akışı, RELEASE_PLAN, STORE_LISTING (ADR-053).
+
+#### Düzeltildi
+- Veri indirme dosyasında hesabın e-posta adresi yoktu (gerçek HTTP testinde bulundu).
+- `test:db:http`: Docker yeniden açılınca yarım kalan yığın toparlanır; e-posta şablonları Kong hazır olduktan sonra yüklenir.
+- Grup üyesinin kişisel bütçe alanı diğer üyelerce okunabiliyordu; sütun yetkisi kapatıldı.
+
+#### Değişti
+- Expo SDK 58 yama sürümleri ve React Native 0.88.2.
+
 ### Faz 3 — Kapanış kalite turu (2026-12-08)
 
 iPhone SE (3. nesil) simülatöründe (375×667 pt, iOS 26.1, tr-TR, Release derlemesi, yerel Supabase) açık ve koyu temada, %200 yazı boyutunda kalite turu. Küçük ekran, %200 yazı, iOS'ta elle parola sıfırlama, oturum kalıcılığı ve çıkış, hesaplar arası yalıtım doğrulandı. **Faz 3 yine tamamlandı olarak işaretlenmedi:** VoiceOver simülatörde yok (gerçek cihaz gerekir); Android çalıştırılamadı (Android SDK, emülatör, Android Studio ve JDK 17 yok); barındırılan Supabase ve CI yok. Faz 4 başlamadı. Ayrıntı ADR-048 ve PROJECT_STATUS.

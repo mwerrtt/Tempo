@@ -19,23 +19,23 @@
 | Güvenli oturum | Supabase Auth, kısa ömürlü erişim belirteci, öndeyken yenileme; kullanıcı değişince finans önbelleği yeniden kurulur, bayat yanıt yazılmaz (ADR-042) | ✅ (yerel yığın) |
 | Güvenli belirteç saklama | `expo-secure-store` (Keychain/Keystore, yalnızca bu cihaz); 1800 UTF-8 baytlık parçalar, iki kuşaklı yazma ve tek yazmalı işaretçiyle kesintiye dayanıklı (ADR-037, ADR-039) | ✅ (`secureStorage.test.ts`) |
 | Parola kurtarma akışı | Kurtarma işareti güvenli depoda, kod doğrulamadan önce yazılır; okunamazsa kurtarma sürüyor sayılır; vazgeçiş yalnızca yerel oturum silinince tamamlanır (ADR-039). **İstemci akış korumasıdır, sunucu sınırı değildir** | ✅ (jest akışları, HTTP şablon testi); iOS'ta elle denenmedi |
-| Biyometrik kilit | expo-local-authentication | 🟡 |
-| API hız sınırlama | Supabase Auth yerleşik sınırları; RPC'ler için Edge/ağ geçidi sınırı (davet kabulü dahil) | ⏳ |
+| Uygulama kilidi | İsteğe bağlı; yüz/parmak izi ya da cihaz ekran kilidi (`expo-local-authentication`). Açılışta ve 30 saniyeden uzun ayrılıkta sorulur, uygulama değiştiricide içerik örtülür (ADR-051). Arayüz korumasıdır, veri şifrelemesi değildir | ✅ (`lockGate.test.tsx`); gerçek Face ID denenmedi |
+| Hız sınırlama | Auth yerleşik sınırları; veritabanında kullanıcı başına yazma sınırı (`PT429`), grup başına en çok 50 üye | ✅ (`release.test.ts`) |
 | Güvenli davet bağlantıları | 244 bit token, sha256 özeti, süre, kullanım sınırı, iptal, tek tip hata | ✅ |
 | Girdi doğrulama | İstemcide tipli ayrıştırıcılar ve motorun kural denetimli kurucuları (`mobile/src/data`), form alanı doğrulaması; sunucuda CHECK/tipler ve `_validate_posting`; motor tipli hatalar | ✅ |
 | CSV dışa aktarma | Formül enjeksiyonuna karşı koruma (`=`, `+`, `-`, `@`, sekme, satır başı ve tam genişlik biçimleri kesme işaretiyle etkisiz), kullanıcı metni tırnaklı; dosya önbellekte, paylaşım sonrası silinir; oturum, anahtar ya da e-posta yazılmaz (ADR-045) | ✅ (`analysis.test.ts`) |
 | SQL enjeksiyonu önleme | Yalnızca parametreli sorgular/RPC; dinamik SQL yok (yalnızca migration'daki sabit `format(%I)`) | ✅ |
 | Ayrıcalık yükseltme önleme | Sütun düzeyinde ayrıcalıklar (rol, `user_id`, para birimi değiştirilemez), definer fonksiyonlarda açık denetim | ✅ |
 | Güvenli dosya yükleme | Özel Storage kovası, `user_id/` önekli yol politikası, MIME ve boyut sınırı | ⏳ (fiş eki Faz 3'te ertelendi; arayüzde düğme yok) |
-| Loglarda hassas veri yok | Sentry `beforeSend` filtresi, PII kapalı; sunucu hata mesajları tutar içermez | 🟡 |
+| Loglarda hassas veri yok | Hata izleme servisi yok; istemci sunucu mesajını göstermez, anahtar metnine çevirir | ✅ |
 | Ortam değişkenleri / sır yönetimi | `.env` git dışı, `.env.example` şablon; sırlar EAS Secrets ve Supabase Vault'ta | ✅ (depo) |
-| Veri dışa aktarma | Edge Function, imzalı süreli bağlantı | ⏳ |
-| Hesap silme | Kaskad silme testli; tetikleme Edge Function (service role yalnızca sunucuda) | ✅ (DB) / ⏳ (fonksiyon) |
+| Veri dışa aktarma | `export_my_data()`: çağıranın kendi yetkisiyle (RLS) JSON; diğer üyelerin adı ve verisi yok | ✅ (`release-http.test.ts`) |
+| Hesap silme | `delete_my_account()`: son 10 dakikada parolayla açılmış oturum ister, kişisel verileri ve `auth.users` satırını siler, grup payını adsızlaştırır (ADR-050). Service role gerekmez | ✅ (yerel Supabase'te gerçek GoTrue ile) |
 | Saklama politikası | [PRIVACY.md](PRIVACY.md) §5 | 🟡 |
 
 ## 2. Anahtarlar
 
-- **Service role anahtarı mobil uygulamada asla bulunmaz.** Yalnızca Edge Functions ortamında.
+- **Service role anahtarı mobil uygulamada asla bulunmaz.** Uygulamanın hiçbir işlevi ona ihtiyaç duymaz.
 - Mobilde yalnızca `EXPO_PUBLIC_SUPABASE_URL` ve yayımlanabilir (publishable/anon) anahtar; bu anahtar RLS olmadan hiçbir veriye erişemez (testli: `anon` her tabloda `42501`).
 - API anahtarları GitHub'a commit edilmez; `.gitignore` `.env*`, imza dosyaları (`*.p8`, `*.p12`, `*.jks`…) ve Google/Firebase yapılandırmalarını dışlar.
 
@@ -76,3 +76,7 @@
 - RPC hız sınırlama yöntemi (Supabase ağ kısıtları vs. Edge ağ geçidi) Faz 5'te seçilecek.
 - Yerel SQLite şifrelemesi: expo-sqlite SQLCipher desteği performans ölçümüyle değerlendirilecek.
 - Bağımsız güvenlik denetimi (Faz 7) ve Supabase güvenlik danışmanı (`get_advisors`) çıktısının sıfırlanması.
+
+## Bağımlılık uyarıları (2026-12-24)
+
+`npm audit --omit=dev`: 22 orta, 2 yüksek. Yüksek olanlar `react-native-svg` → `css-select`/`domutils` zincirinde, iç içe geçmiş belge ayrıştırmada işlemci tüketimi. Uygulama dışarıdan SVG/XML ayrıştırmıyor, yalnızca kendi bileşenlerini çiziyor; önerilen "düzeltme" paketi çok eski bir sürüme düşürüyor. Bu yüzden değiştirilmedi; yayın öncesi yeniden bakılmalı. Orta düzeydekiler tek tek incelenmedi.

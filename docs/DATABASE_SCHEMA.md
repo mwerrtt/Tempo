@@ -110,3 +110,17 @@ Ertelenen:
 - Yabancı para gider ve gelir için raporlama kuru girişi.
 - Grup giderlerinde `rate_observed_at`/kaynak alanları (Faz 5).
 - Konsolide raporlar sunucuda toplanmaz; istemci motorun `valueHoldings` fonksiyonuyla değerleme zamanını ve eksik kurları gösterecek.
+
+## 7. Faz 4–7 (`20261224000000_phase4_to_7_release.sql`, `20261224010000_export_account_email.sql`)
+
+| Konu | RPC / tablo |
+|---|---|
+| Borç | `create_debt`, `add_debt_event`, `remove_debt_event`, `delete_debt`: para hareketi varsa defter kaydıyla aynı işlemde |
+| Hedef | `add_goal_contribution`, `remove_goal_contribution`; `goals_guard` tetikleyicisi |
+| Taksit | `open_installments(p_from)`: açık taksitli kart alışverişleri |
+| Grup | `preview_group_invite`, `remove_group_member`, `transfer_group_ownership`, `withdraw_settlement` |
+| Gruptan kişisel deftere | `book_group_share`, `unbook_group_share`, `book_group_settlement`, `my_group_bookings` |
+| Veri hakları | `legal_acceptances`, `export_my_data()`, `delete_my_account()` |
+| Korumalar | Kullanıcı başına hız sınırı (`PT429`), grup başına 50 üye; `group_members.personal_budget` okunamaz |
+
+Hedefe ya da borca bağlı işlem genel düzeltmeyle değiştirilemez (`22023`); kendi RPC'siyle geri alınır.

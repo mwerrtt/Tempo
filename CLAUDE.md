@@ -25,7 +25,7 @@ Ayrıntı: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) · [docs/REQUIREMENT
 | `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). Pusula ve Metronom arşiv. |
 | `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (100 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
 | `docs/` | Tüm proje belgeleri (Türkçe). |
-| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router; `(auth)`, `(onboarding)`, `(app)` grupları); kimlik `src/auth` (Supabase istemcisi `src/lib/supabase.ts`); finans veri katmanı `src/data` (önbellek `store.tsx`, metin ↔ `BigInt` `money.ts`, RPC'ler `finance.ts`, motor girdisi `cycleInput.ts`, analiz ve CSV `analysis.ts`; saf TypeScript, RN'e dokunmaz, ADR-042); Gelgit bileşenleri `src/components/ui`, finans bileşenleri `src/components/finance`; tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
+| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router; `(auth)`, `(onboarding)`, `(app)` grupları); kimlik `src/auth` (Supabase istemcisi `src/lib/supabase.ts`); finans veri katmanı `src/data` (önbellek `store.tsx`, metin ↔ `BigInt` `money.ts`, RPC'ler `finance.ts`, motor girdisi `cycleInput.ts`, analiz ve CSV `analysis.ts`; saf TypeScript, RN'e dokunmaz, ADR-042); Gelgit bileşenleri `src/components/ui`, finans bileşenleri `src/components/finance`; tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`; yasal metinler `src/legal` (tarih sürümlü); uygulama kilidi `src/security`; yerel hatırlatıcılar `src/reminders`. Mağaza ön koşulları `release/requirements.js`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
 | `design/tools/render-app-icons.mjs` | Marka SVG'lerinden `mobile/assets/` simge ve açılış PNG'lerini üretir (Chrome ile). |
 
 ## Komutlar
@@ -42,10 +42,11 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-08, Faz 3 kalite turu): tasarım 100 çift + 10, motor 163, mobil 131, DB 90 geçti / 23 atlandı.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-24): tasarım 100 çift + 10, motor 164, mobil 180, DB 111 geçti / 28 atlandı.
+- `npm run release:check -w @tempo/mobile`: mağaza derlemesinin eksiklerini listeler; `npm run legal:build -w @tempo/mobile`: herkese açık yasal sayfalar (`mobile/dist/legal/`).
 - `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
-- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (93 geçti, 20 HTTP testi atlandı).
-- `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında, Mailpit dahil (113 geçti). Docker Desktop açık olmalı. Expo Doctor: `cd mobile && npx expo-doctor` (20/20).
+- `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (114 geçti, 25 HTTP testi atlandı).
+- `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında, Mailpit dahil (139 geçti). Docker Desktop açık olmalı. Expo Doctor: `cd mobile && npx expo-doctor` (20/20).
 - iOS: önce yerel yığın (`npx supabase start -x …`, README) ve `npm run env:local -w @tempo/mobile` (`mobile/.env.local`, yalnızca publishable anahtar). Release simülatör derlemesi `mobile/` içinde: `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 CI=1 npx expo run:ios --configuration Release --device 750380C9-EEAF-4286-A320-2C2089ACDAE0 --no-bundler` (yaklaşık 4 dk). CocoaPods UTF-8 yerel ayarı ister. Geliştirme: `npm run ios -w @tempo/mobile`.
 - `npm run preview:build` önizleme verisini motordan üretir; `npm run preview:serve` → http://127.0.0.1:4173/; `npm run preview:screens` kareleri yeniler.
 - Bu makinede `rtk` kabuk kancası vitest çıktısını özetlerken bazen bozar. Ham çıktı gerekirse: `rtk proxy npx vitest run <dosya> --disableConsoleIntercept --silent=false`.
@@ -80,13 +81,11 @@ npm run typecheck
 
 ## Şu anki durum (özet)
 
-- Faz 0 ve Faz 1 tamam. **Gelgit seçildi** (ADR-025); tasarım sistemi, marka kuralları ve açık/koyu token'lar hazır. Yeniden yön seçimi sorulmaz.
-- Denetim A1–A7 yerelde kapandı ([docs/AUDIT_2026-12.md](docs/AUDIT_2026-12.md)): gerçek Postgres 16 ✓, yerel Supabase HTTP katmanı ✓ (Faz 3 sonunda 113 test). Barındırılan projede tekrar onay bekliyor.
-- i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`). Faz 3'te elle kur kaydı ve iki yönlü SQL dönüşümü (`convert_with_rate`, ADR-041) var; çeviri, gösterge kur tablosu ve otomatik kur yok.
-- **Faz 2.1 tamamlandı (2026-12-04):** gezinme (`(auth)`/`(onboarding)`/`(app)`, `Stack.Protected`), kayıt/giriş/çıkış/kodla parola sıfırlama, Keychain'de oturum, iki adımlı onboarding (motordan dönem önizlemesi), Bugün, Ayarlar; yerel Supabase'e bağlı; iPhone 17 Simulator'da uçtan uca doğrulandı (ADR-035–038). Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde; uygulanmaz.
-- **Faz 3 uygulandı (2026-12-05), kabul incelemesi bekliyor:** atlanabilir kurulum ve açılış uzlaştırması, cüzdanlar (kredi kartı dahil, arşiv/geri al), planlar, hızlı ekleme (gider/gelir/transfer/iade, elle kur, `simulatePurchase` etki önizlemesi), düzenleme = `correct_transaction` (ters kayıt + yeni kayıt tek işlem), silme = aynı tarihli ters kayıt, geçmiş, kategoriler, motordan Bugün, Analiz ve CSV. Ön denetim: kalıcı kurtarma işareti, parçalı depo, `_validate_posting` (ADR-039–047). Migration `20261206000000_phase3_personal_finance.sql`.
-- **Kapanış kalite turu (2026-12-08, ADR-048):** iPhone SE simülatöründe küçük ekran, %200 yazı, elle parola sıfırlama, oturum ve hesap yalıtımı ✓.
-- **Kabul noktası:** Faz 3 "tamamlandı" işaretlenmedi: VoiceOver denenmedi (simülatörde yok); Geçmiş süzgeçleri kısmi; fiş eki ertelendi; Android, barındırılan Supabase, CI açık. Kullanıcı incelemeden Faz 4'e başlanmaz. Faz 2.1 kullanıcı tarafından kabul edildi.
+- **İlk sürümün özellikleri yazıldı ve yerelde testli (2026-12-24, ADR-049–054):** Faz 0–3 üstüne gruplar, hedefler, harcama planı, borçlar, takvim, kart taksiti, geçmiş süzgeçleri, uygulama kilidi, hatırlatıcılar, veri indirme, hesap silme, yasal metinler, mağaza derlemesi denetimi ve CI dosyası. Migration: `20261224000000_…` ve `20261224010000_…` (yerelde uygulandı, değiştirilmez).
+- **Yayımlanmadı.** Kalan işler ürün sahibinde: veri sorumlusu bilgileri, hukukçu incelemesi, KVKK m.9 standart sözleşmesi, barındırılan Supabase, SMTP, mağaza hesapları, alan adı ([docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)).
+- **Doğrulanmadı:** Android, gerçek cihaz (VoiceOver, Face ID, bildirim), barındırılan Supabase, CI'ın GitHub'da çalışması.
+- İlk sürümde bilerek yok (ADR-054): çevrimdışı kayıt, realtime, push, Apple/Google girişi, fiş eki, otomatik kur.
+- Gelgit seçildi (ADR-025); yeniden yön seçimi sorulmaz. Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde.
 - Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
 - Simülatör dersleri:
   - `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür).
@@ -108,4 +107,4 @@ npm run typecheck
 - **Tasarım:** DESIGN_SYSTEM · BRAND_GUIDELINES · DESIGN_DIRECTIONS (arşiv + seçim gerekçesi)
 - **Teknik:** ARCHITECTURE · DATABASE_SCHEMA · FINANCIAL_ENGINE · ACCOUNTING_RULES · GROUP_EXPENSES
 - **Güvence:** SECURITY · PRIVACY · TEST_PLAN · AUDIT_2026-12
-- **Süreç:** MCP_SETUP · ROADMAP (RELEASE_PLAN Faz 7'de yazılacak)
+- **Süreç:** MCP_SETUP · ROADMAP · RELEASE_PLAN · STORE_LISTING

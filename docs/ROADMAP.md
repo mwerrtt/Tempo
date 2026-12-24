@@ -77,34 +77,38 @@ Durum, kanıtlar ve açıklar: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 - [x] Temel analizler + CSV dışa aktarma (ADR-045)
 - [x] Para birimine özgü tutar girişi (üs kayıttan), döviz transferinde kur kaydı (yön, zaman, kaynak), elle kur girişi, SQL ters yön dönüşümü (ADR-041). Yabancı para gider/gelir için raporlama kuru sorulmaz; "kur eksik" gösterilir
 - [x] Raporlama para birimi ayarı (varsayılan TRY); değiştirmek kayıtları yeniden yazmaz (HTTP testli)
-- [ ] Kart alışverişini taksitlendirme — yapılmadı (sabit giderlerdeki "Taksit" yalnızca plan türü)
+- [x] Kart alışverişini taksitlendirme (ADR-049)
 - [x] Kapanış kalite turu: iPhone SE'de küçük ekran (açık/koyu), %200 yazı, dokunma hedefleri, iOS'ta elle parola sıfırlama, oturum kalıcılığı, hesaplar arası yalıtım; bulunan sorunlar regresyon testiyle düzeltildi (ADR-048)
 - [ ] VoiceOver ile okuma sırası ve odak — simülatörde yok, gerçek cihaz gerekir
 
 **Tamamlanma ölçütleri:** şartname §25 senaryolarından gelir/gider ekleme, düzenleme, silme, transfer, kart ödemesi testleri geçer ✓ (`phase3-ledger.test.ts` üç arka uçta, `phase3-http.test.ts` yerel Supabase'te; Maestro E2E yok, JDK 17) · yerel ve sunucu bakiyeleri motorla aynı ✓ (`phase3-http.test.ts`, `cycleInput.test.ts`) · iPhone 17 Simulator'da yerel akışlar iki temada, kareler ve kısa kayıt ✓ · klavye ve büyük yazı (%200 dahil) ✓ · küçük ekran ✓ (iPhone SE, ADR-048) · parola sıfırlamanın iOS'ta elle denenmesi ✓ · VoiceOver ✗ (gerçek cihaz gerekir) · Android ✗ (Android SDK, emülatör ve JDK 17 yok).
 
-## Faz 4 — Finansal hesaplama motoru (arayüz) ⏳
+> **2026-12-24:** Faz 4–8'in ilk sürüm kapsamı uygulandı. İşaretsiz maddeler ilk sürümde yok; gerekçe ve kalan işler [RELEASE_PLAN.md](RELEASE_PLAN.md) içinde.
+
+## Faz 4 — Finansal hesaplama motoru (arayüz) 🟡
 
 - [x] Motor çekirdeği (dönem, havuz, günlük/haftalık, tempo, tahmin, kategori bütçesi, nakit akışı)
-- [ ] Harcama planı ekranı, eşik ayarları, içgörü kartları
+- [x] Harcama planı ekranı ve uyarı eşiği (içgörü kartları yok)
 - [ ] Tekrarlayan işlem onay akışı
 
 **Tamamlanma ölçütleri:** ana ekran ve plan ekranındaki her rakam motor testleriyle eşleşen senaryolarla E2E'de doğrulanır · ay, yıl, şubat ve artık yıl geçişleri cihaz saatini değiştirerek test edilir.
 
-## Faz 5 — Borçlar ve sosyal finans ⏳
+## Faz 5 — Borçlar ve sosyal finans 🟡
 
-- [ ] Borç/alacak ekranları
-- [ ] Gruplar, davet bağlantıları, ertelenmiş derin bağlantı
-- [ ] Ortak giderler, sadeleştirme, ödeme onayı, etkinlik geçmişi
-- [ ] Realtime güncellemeler; RPC hız sınırlama
-- [ ] Çok para birimli grup giderleri: kaydedilmiş kur, sunucuda türetilen paylar, grup para biriminde hesaplaşma; çift sayım olmadığının testi
+- [x] Borç/alacak ekranları
+- [x] Gruplar ve davet bağlantıları (uygulama yoksa kod elle yapıştırılır; ertelenmiş derin bağlantı yok)
+- [x] Ortak giderler, sadeleştirme, ödeme onayı, etkinlik geçmişi
+- [x] Veritabanında hız sınırlama
+- [ ] Realtime güncellemeler (ekran açılınca ve elle yenilenir)
+- [x] Çok para birimli grup giderleri: kaydedilmiş kur, sunucuda türetilen paylar, grup para biriminde hesaplaşma; çift sayım olmadığının testi
 
 **Tamamlanma ölçütleri:** iki simülatörle (iki kullanıcı) davet → katılma → gider → hesaplaşma uçtan uca · yetkisiz erişim testleri gerçek Supabase'te geçer.
 
-## Faz 6 — Hedefler ve gelişmiş özellikler ⏳
+## Faz 6 — Hedefler ve gelişmiş özellikler 🟡
 
-- [ ] Birikim hedefleri, takvim, simülatör ekranları
-- [ ] Bildirimler (yerel + push), sessiz saatler, tekilleştirme
+- [x] Birikim hedefleri, takvim (satın alma etkisi hızlı eklemede)
+- [x] Yerel hatırlatıcılar
+- [ ] Push bildirimleri
 - [ ] Çevrimdışı kullanım (SQLite + outbox) ve senkron
 - [ ] Abonelik takibi
 - [ ] Çok para birimli raporlama, hedef ve tahmin ekranları: değerleme zamanı, eksik/eski kur etiketi (`valueHoldings`)
@@ -112,23 +116,23 @@ Durum, kanıtlar ve açıklar: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
 **Tamamlanma ölçütleri:** uçak modunda gider ekle → bağlantı gelince tek kayıt oluşur (E2E) · aynı olay için ikinci bildirim gelmez.
 
-## Faz 7 — Ürün kalitesi ⏳
+## Faz 7 — Ürün kalitesi 🟡
 
 - [ ] Görsel iyileştirme turu (simülatör ekran görüntüleriyle), performans profili
 - [ ] Erişilebilirlik denetimi (VoiceOver, TalkBack, Dynamic Type)
 - [ ] Güvenlik denetimi, Supabase danışman çıktıları sıfır
-- [ ] Veri dışa aktarma, hesap silme Edge Function'ları
+- [x] Veri indirme ve hesap silme (Edge Function yerine RPC, ADR-050)
 - [ ] Fiziksel cihaz testleri
 - [ ] Uluslararası arayüz test matrisi: sözde yerelleştirme, Arapça RTL, Çince/Devanagari glifleri, Arapça-Hint rakamları, Hint gruplaması, karışık yönlü tutar
 
 **Tamamlanma ölçütleri:** kritik/yüksek hata yok · soğuk açılış ve kaydırma hedefleri tutturulmuş · a11y kontrol listesi tam.
 
-## Faz 8 — Yayın hazırlığı ⏳
+## Faz 8 — Yayın hazırlığı 🟡
 
 - [ ] TestFlight ve Play iç test kanalı (**onay gerekli**: Apple Developer, Google Play hesapları ücretlidir)
 - [ ] Mağaza görselleri, tanıtım videosu
-- [ ] Gizlilik politikası ve kullanım koşulları taslakları (hukuki doğrulama gerekli)
-- [ ] RELEASE_PLAN.md, sürüm notları
+- [x] Aydınlatma metni ve kullanım koşulları yazıldı (**hukukçu incelemesi bekliyor**)
+- [x] RELEASE_PLAN.md, STORE_LISTING.md, yayın denetimi, CI
 
 **Tamamlanma ölçütleri:** PRIVACY.md'deki KVKK/GDPR maddeleri uzmanla doğrulanmış · mağaza incelemesine hazır yapı.
 

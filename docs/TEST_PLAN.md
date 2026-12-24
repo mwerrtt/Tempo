@@ -3,13 +3,28 @@
 > İlke: uygulamanın açılması başarı ölçütü değildir. Her tamamlanan özellik gerçek testlerle doğrulanır; testler çalıştırılmadan başarı iddia edilmez.
 > Komutlar: `npm test` (tasarım + motor + mobil + DB/PGlite) · `npm run test:db:pg` (DB testleri gerçek Postgres 16'da, Docker gerekir) · `npm run test:db:http` (DB ve HTTP testleri yerel Supabase yığınında, Docker gerekir) · `npm run typecheck` · `npm run lint` · `npm run preview:screens` (ekran görüntüleri).
 
-## 1. Mevcut durum (2026-12-08, Faz 3 kapanış kalite turu)
+## 0. Güncel sonuçlar (2026-12-24)
+
+Tasarım 100 çift + 10 · motor 164 · mobil 180 (27 dosya) · DB: PGlite 111 (28 atlandı), Postgres 16 114 (25 atlandı), yerel Supabase 139. Hepsi geçti. Faz 3 sonrası özellikleri koruyan testler:
+
+| Konu | Mobil | Veritabanı |
+|---|---|---|
+| Borç, hedef, harcama planı, grup, taksit, geçmiş süzgeçleri | `plannerFlows.test.tsx`, `plannerRules.test.ts` | `release.test.ts`, `groups.test.ts` |
+| Finansal takvim | `calendarView.test.ts` | — |
+| Uygulama kilidi, hatırlatıcı planı | `lockGate.test.tsx`, `plannerRules.test.ts` | — |
+| Kayıtta koşul onayı, yasal sürüm | `flows.test.tsx`, `release.test.ts` | `release-http.test.ts` |
+| Veri indirme, hesap silme | `plannerFlows.test.tsx` | `release.test.ts`, `release-http.test.ts` (gerçek GoTrue) |
+| Mağaza derlemesi denetimi | `release.test.ts` | — |
+
+Yok: Android, gerçek cihaz, Maestro, barındırılan sunucu, performans ölçümü, çevrimdışı eşitleme (ilk sürümde özellik yok). Aşağıdaki bölümler Faz 3 kaydıdır.
+
+## 1. Faz 3 kaydı (2026-12-08, kapanış kalite turu)
 
 | Paket | Araç | Test | Sonuç |
 |---|---|---|---|
 | `design/tools/check-tokens.mjs` | Node | 100 kontrast çifti (iki tema × 50) + anahtar eşleşmesi | ✅ geçti |
 | `design/tools/*.test.ts` | Vitest 5 | 10 (önizleme verisi, token CSS'i, mobil tema modülü güncelliği; belge tutarlılığı 7: Node sürüm aralığı) | ✅ geçti |
-| `packages/financial-engine` | Vitest 5 | 163 (13 dosya) | ✅ geçti |
+| `packages/financial-engine` | Vitest 5 | 164 (13 dosya) | ✅ geçti |
 | `supabase/tests` (varsayılan) | Vitest 5 + PGlite 0.6 (Postgres 17 WASM) | 90 geçti, 23 atlandı (10 dosya) | ✅ geçti; atlananlar gerçek sunucu ister (3 eşzamanlılık, 20 HTTP) |
 | `supabase/tests` (`npm run test:db:pg`) | Vitest 5 + `pg` + Docker `postgres:16-alpine` (16.14) | 93 geçti, 20 atlandı (HTTP) | ✅ geçti |
 | `supabase/tests` (`npm run test:db:http`) | Yerel Supabase yığını: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31 | 113 (HTTP 20 dahil: OTP ile parola sıfırlama ve kurtarma e-postası, onboarding RPC, zayıf parola, mobil veri katmanıyla Faz 3 akışı) | ✅ geçti |

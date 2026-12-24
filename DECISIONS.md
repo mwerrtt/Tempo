@@ -331,3 +331,35 @@
 - **Bilerek değiştirilmeyenler:** bölümlü seçimde uzun etiketin küçülmesi (ADR-047), yerel başlık metninin büyümemesi (iOS davranışı), sekme etiketi sınırı 1,2.
 - **Doğrulanamayan:** VoiceOver iOS Simulator'da yok; okuma sırası ve odak gerçek cihazda denenmedi. Erişilebilirlik etiketleri, rolleri ve durumları jest testlerinde iddia edilir.
 - **Test:** `dayPicker.test.tsx` (2), `screen.test.tsx` (+1), `i18n.test.ts` (+2), `appConfig.test.ts` (3), `textField.test.tsx` (+2, "Bitti"), `ledgerFlows.test.tsx` "küçük ekran ve büyük yazı" (3) ve düzenleme sonrası uyarı (1; düzeltme olmadan düştüğü görüldü), `financeFlows.test.tsx` (gün uyarısı). Düzen SE'de Release derlemesinde açık/koyu ve %200 yazıda yeniden doğrulandı.
+
+## ADR-049 — Kart taksiti dönemlere dağıtılır (2026-12-24)
+
+- **Karar:** Kartla giderde 1–12 taksit seçilir. Defterde alışverişin tamamı kart borcudur; dönem hesabında ilk taksit alışveriş gününün harcaması, kalanlar vadelerinin düştüğü dönemin sabit gideridir. İlk vade, alışverişin girdiği ekstreden sonraki son ödeme günü olarak önerilir; kartın günleri yoksa bir ay sonrası.
+- **Neden:** Tutarın tamamını ilk güne yazmak günlük tutarı yanlış düşürür; hiç yazmamak borcu gizler.
+- **Test:** `plannerRules.test.ts`, `plannerFlows.test.tsx` (önizleme = kayıttan sonraki Bugün).
+
+## ADR-050 — Veri indirme ve hesap silme RPC ile, Edge Function olmadan (2026-12-24)
+
+- **Karar:** `export_my_data()` çağıranın yetkisiyle, `delete_my_account()` definer olarak çalışır. Silme, belirteçteki `amr` alanında son 10 dakikaya ait parola kanıtı ister; uygulama parolayı yeniden sorar. Kullanıcının grup payı "Eski üye" olarak kalır, sahiplik en uygun üyeye geçer, kimsenin görmediği grup silinir.
+- **Neden:** Service role anahtarı taşıyan ek bir sunucu parçası gerekmiyor; silme tek işlemde biter ya da hiç olmaz.
+- **Test:** `release.test.ts`, gerçek GoTrue ile `release-http.test.ts`. HTTP testi, indirme dosyasında e-posta olmadığını buldu; ayrı migration ile eklendi.
+
+## ADR-051 — Uygulama kilidi ve hatırlatıcılar cihazda (2026-12-24)
+
+- **Karar:** Kilit isteğe bağlıdır ve hesaba bağlı saklanır; 30 saniyelik tolerans vardır; açıp kapatmak kimlik ister; iOS'ta açık pencerelerin de üstünü örter. Hatırlatıcılar yerel bildirimdir: push yetkisi istenmez, kullanıcının seçtiği tek saatte gelir (sessiz saat ayarı gerekmez), tutar varsayılan gizlidir, en çok 60 bildirim ve 90 gün planlanır, çıkışta silinir.
+- **Sınır:** 90 gün uygulama açılmazsa yeni bildirim kurulmaz; ekranda söylenir.
+
+## ADR-052 — Yasal metinler, 18 yaş ve kabul kaydı (2026-12-24)
+
+- **Karar:** Metinler belge oldukları için `tr.ts` yerine `src/legal/documents.ts` içinde, tarih sürümlüdür. Kayıtta yalnızca Kullanım Koşulları ve 18 yaş beyanı onaylanır; aydınlatma metni ayrı sunulur, rıza gibi onaylatılmaz. Sürümler sunucuda saklanır. Veri sorumlusunun bilgileri uydurulmaz: ortamdan gelir, eksikse geliştirme sürümü bunu açıkça söyler.
+- **Durum:** Hukukçu incelemesi yapılmadı; uyumluluk iddia edilmez.
+
+## ADR-053 — Mağaza derlemesi eksik ayarla başlamaz (2026-12-24)
+
+- **Karar:** `TEMPO_RELEASE=1` derlemesi `mobile/release/requirements.js` kurallarından geçer: kimlik, HTTPS sunucu, sunucu yetkili olmayan anahtar, yayıncı bilgileri, herkese açık sayfa, incelenmiş metin sürümü. Bu sürümde yerel ağ izni kapanır. Android yedeği kapalı, gereksiz izinler engelli; iOS gizlilik bildirimi Expo/React Native paketlerinin gerekçelerini birleştirir.
+- **Test:** `release.test.ts` (mobil), `expo config --type introspect`.
+
+## ADR-054 — İlk sürüm kapsamı (2026-12-24)
+
+- **Karar:** Çevrimdışı kayıt, realtime, push, Apple/Google ile giriş, fiş eki, otomatik kur ve gelişmiş raporlar ilk sürümde yok.
+- **Neden:** Her biri ücretli hesap, dış hizmet ya da ayrı bir eşitleme tasarımı ister; yarım sunmak yerine arayüzde hiç gösterilmez. Grup ekranı açılınca ve elle yenilenince güncellenir.

@@ -26,11 +26,11 @@ Tempo is an iOS-first, Turkish-first personal finance and shared expense managem
 Its financial engine connects income, obligations, savings, debts and shared expenses into a single spending plan.
 
 > [!IMPORTANT]
-> Tempo is in early development. The iOS app now covers personal finance (Phase 3, awaiting review): sign-up and onboarding, a skippable setup for income, fixed costs and the first wallet, wallets including credit cards, income, expense, refund and transfer entry (with a manual exchange rate between currencies), edits as reversal plus replacement, history, categories, a Today screen calculated by the financial engine, and an Analysis tab with CSV export. It has been tested only against a **local** Supabase stack on the iOS Simulator; no hosted backend exists yet, Android has not been run, and store releases are planned, not available. Groups and goals are not built yet. See [project status](PROJECT_STATUS.md) for details and open gaps.
+> Tempo is a pre-release app. The iOS app covers personal finance, card instalments, category budgets, savings goals, debts, a financial calendar, shared expenses in groups, an app lock, local payment reminders, data export and account deletion. It has been tested only against a **local** Supabase stack and the iOS Simulator: no hosted backend exists yet, Android has not been run, the legal texts await a lawyer's review, and nothing is published in a store. Remaining steps are in the [release plan](docs/RELEASE_PLAN.md) and the [project status](PROJECT_STATUS.md).
 
 ## Features
 
-The following capabilities exist in the financial engine. The daily allowance, spending pace, cash flow projection and purchase simulator are used by the iOS app's Today and quick-add screens; the other interfaces are planned.
+The following capabilities exist in the financial engine and are used by the iOS app's screens.
 
 ![Six core financial engine capabilities](assets/features.svg)
 
@@ -74,9 +74,9 @@ flowchart TD
 | Financial engine | TypeScript | Implemented |
 | Database | PostgreSQL / Supabase migrations | Implemented locally |
 | Automated testing | Vitest / PGlite / Docker Postgres / local Supabase stack | Implemented locally |
-| Mobile client | Expo SDK 58 / Expo Router / TypeScript | Foundation implemented: Gelgit theme, appearance setting, Turkish strings |
+| Mobile client | Expo SDK 58 / Expo Router / TypeScript | Implemented for iOS (simulator); Android not run |
 | Mobile tests | jest-expo / React Native Testing Library | Implemented locally |
-| Authentication | Supabase Auth | Planned |
+| Authentication | Supabase Auth | Implemented locally |
 
 ### Repository structure
 
@@ -191,19 +191,19 @@ For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug 
 
 ## Testing
 
-Latest local results (December 5, 2026), all run on the development machine:
+Latest local results (December 24, 2026), all run on the development machine:
 
-![163 engine, 113 database and 117 mobile tests; 403 passing in total, local results from December 5, 2026](assets/testing.svg)
+![164 engine, 139 database and 180 mobile tests; 493 passing in total, local results from December 24, 2026](assets/testing.svg)
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 100 contrast pairs and 10/10 design tests · engine 163/163 · mobile 117/117 · database (PGlite) 90 passed, 23 skipped (they need a real server) |
-| `npm run test:db:pg` (PostgreSQL 16.14 in Docker) | 93 passed, 20 skipped (HTTP tests) |
-| `npm run test:db:http` (local Supabase stack with Mailpit) | 113/113, including 20 HTTP tests (sign-up, password reset by e-mail code, onboarding RPC, the Phase 3 finance flow through the app's own data layer) |
+| `npm test` | 100 contrast pairs and 10/10 design tests · engine 164/164 · mobile 180/180 · database (PGlite) 111 passed, 28 skipped (they need a real server) |
+| `npm run test:db:pg` (PostgreSQL 16 in Docker) | 114 passed, 25 skipped (HTTP tests) |
+| `npm run test:db:http` (local Supabase stack with Mailpit) | 139/139, including sign-up, password reset by e-mail code, groups, data export and account deletion through the app's own data layer |
 | `npm run typecheck` · `npm run lint` | No errors |
 | `npx expo-doctor` (in `mobile/`) | 20/20 checks |
 
-Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. CI and testing against a hosted Supabase project are still pending; every backend test so far ran against the local stack.
+Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. A CI workflow exists but has not run on GitHub yet, and testing against a hosted Supabase project is still pending; every backend test so far ran against the local stack.
 
 ## Product design
 
@@ -221,10 +221,12 @@ See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DES
 - [x] Final design system (Gelgit, light and dark)
 - [x] Mobile application foundation (Expo, theme, persistent appearance setting)
 - [x] Authentication, onboarding and navigation against a local Supabase stack
-- [x] Personal finance screens against a local Supabase stack (Phase 3, awaiting review; open gaps in [project status](PROJECT_STATUS.md))
+- [x] Personal finance screens against a local Supabase stack (Phase 3)
 - [ ] Hosted backend integration
-- [ ] Shared expenses, groups and settlement flows
-- [ ] Savings goals, notifications and offline synchronization
+- [x] Shared expenses, groups and settlement flows
+- [x] Savings goals, budgets, debts, calendar and local reminders
+- [x] App lock, data export, account deletion, legal texts (legal review pending)
+- [ ] Offline synchronization, push notifications
 - [ ] Accessibility, security review and device testing
 - [ ] TestFlight and Google Play internal testing
 
@@ -243,6 +245,7 @@ Full details and acceptance criteria: [Roadmap](docs/ROADMAP.md).
 | [Security](docs/SECURITY.md) · [Privacy](docs/PRIVACY.md) | Data protection and planned controls |
 | [Test plan](docs/TEST_PLAN.md) · [Audit](docs/AUDIT_2026-12.md) | Test coverage and integrity audit |
 | [Design system](docs/DESIGN_SYSTEM.md) | Gelgit tokens, components and rules |
+| [Release plan](docs/RELEASE_PLAN.md) · [Store listing](docs/STORE_LISTING.md) | Remaining release steps and store forms |
 | [Decisions](DECISIONS.md) · [Changelog](CHANGELOG.md) | Engineering history |
 
 ## Feedback
@@ -261,10 +264,10 @@ Tempo, kişisel finans ve ortak harcama yönetimi için geliştirilen, iOS ve T�
 
 Finans motorunda günlük/haftalık harcama alanı, kategori bütçeleri, nakit akışı tahmini, satın alma simülasyonu, birikim hedefleri, borçlar, ortak giderler ve borç sadeleştirme hesapları bulunur.
 
-**Mevcut durum (5 Aralık 2026):** Faz 3 (kişisel finans) uygulandı, kabul incelemesi bekleniyor; bazı kabul ölçütleri açık olduğu için tamamlandı olarak işaretlenmedi. iOS uygulamasında kayıt ve onboarding'in yanında atlanabilir kurulum (gelir, sabit giderler, ilk cüzdan), kredi kartı dahil cüzdanlar, gelir/gider/iade/transfer kaydı (para birimleri arasında elle kur), ters kayıtla düzenleme ve silme, geçmiş, kategoriler, motordan hesaplanan Bugün ekranı ve CSV dışa aktarmalı Analiz sekmesi var. Uygulama **yerel** Supabase yığınına bağlı ve iPhone 17 Simulator'da denendi. Barındırılan Supabase projesi, Android, Gruplar, Hedefler ve mağaza yayınları henüz yok. Yerel test sonuçları:
+**Mevcut durum (24 Aralık 2026):** İlk sürümün özellikleri yazıldı: kişisel finans, kart taksiti, harcama planı, birikim hedefleri, borçlar, finansal takvim, gruplarda ortak gider ve hesaplaşma, uygulama kilidi, hatırlatıcılar, veri indirme ve hesap silme. Uygulama yalnızca **yerel** Supabase yığınında ve iOS Simulator'da denendi; **yayımlanmadı**. Barındırılan sunucu yok, Android çalıştırılmadı, yasal metinleri hukukçu incelemedi. Kalan adımlar: [yayın planı](docs/RELEASE_PLAN.md). Yerel test sonuçları:
 
-- `npm test`: motor 163/163, mobil 117/117, veritabanı (PGlite) 90 geçti, 23 atlandı, tasarım denetimleri geçti;
-- yerel Supabase yığınında veritabanı ve HTTP testleri 113/113; Postgres 16'da 93 geçti, 20 atlandı.
+- `npm test`: motor 164/164, mobil 180/180, veritabanı (PGlite) 111 geçti, 28 atlandı, tasarım denetimleri geçti;
+- yerel Supabase yığınında veritabanı ve HTTP testleri 139/139; Postgres 16'da 114 geçti, 25 atlandı.
 
 **Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Docker Desktop, Node.js 22.13+, 24.3+ ya da 26+): depo kökünde `npm ci`, yerel Supabase yığınını başlatma ve `npm run env:local -w @tempo/mobile`, sonra `mobile` klasöründe şu komut:
 
