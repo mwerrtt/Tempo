@@ -4,6 +4,33 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Faz 3 — Kapanış kalite turu (2026-12-08)
+
+iPhone SE (3. nesil) simülatöründe (375×667 pt, iOS 26.1, tr-TR, Release derlemesi, yerel Supabase) açık ve koyu temada, %200 yazı boyutunda kalite turu. Küçük ekran, %200 yazı, iOS'ta elle parola sıfırlama, oturum kalıcılığı ve çıkış, hesaplar arası yalıtım doğrulandı. **Faz 3 yine tamamlandı olarak işaretlenmedi:** VoiceOver simülatörde yok (gerçek cihaz gerekir); Android çalıştırılamadı (Android SDK, emülatör, Android Studio ve JDK 17 yok); barındırılan Supabase ve CI yok. Faz 4 başlamadı. Ayrıntı ADR-048 ve PROJECT_STATUS.
+
+Test sonuçları (hepsi yeniden çalıştırıldı):
+- `npm test`: tasarım 100 kontrast çifti + 10/10 · motor 163/163 · mobil 131/131 (21 dosya) · DB (PGlite) 90 geçti, 23 atlandı.
+- `npm run test:db:pg` (Postgres 16.14): 93 geçti, 20 atlandı (HTTP). `npm run test:db:http` (yerel yığın): 113/113.
+- `npm run typecheck`, `npm run lint`: çıkış 0. `npx expo-doctor`: 20/20.
+
+#### Düzeltildi (ADR-048)
+- Gün seçici hücreleri SE'de 41 pt'ydi ve ızgaranın sağında boşluk kalıyordu; yedişerli satır ve esnek hücrelerle ≈44 pt.
+- Onboarding'in 2. adımı önceki kaydırma konumunda açılıyordu; kurulumda sabit gider eklenince "Eklenenler" listesi ekran dışında kalıyordu. `Screen` `scrollToTopKey` ile adım ya da form değişince başa kayar.
+- Sayı ile "gün" arasında bölünmez boşluk (dönem aralığı, Analiz dönem gezgini).
+- iOS sistem metinleri Türkçe cihazda İngilizceydi: `CFBundleAllowMixedLocalizations` ve Expo `locales: { tr }` (`mobile/locales/tr.json`). Sayı klavyesinin üstündeki "Done" yerine katalogdaki "Bitti" (`inputAccessoryViewButtonLabel`).
+- Plan formunda gün uyarısı plana özgü (`plan.form.dayRequired`); önce "Önce maaş gününü seç." çıkıyordu.
+- Hızlı eklemede büyük tutarda etki satırı etiketi kelime ortasından bölünüyordu.
+- Silme açıklamasında Türkçe tırnak.
+- Bugün grafiğinin tablo alternatifinde sütunlar SE'de bitişiyordu; %200'de eksen etiketleri üst üste biniyordu.
+- %200 yazıda "Cüzdanlar" düğmesi, son kayıt ve Geçmiş satırları, cüzdan satırı ve rozeti, Analiz kategori ve bütçe satırları bölünüyor, kesiliyor ya da etiketini kaybediyordu; büyük yazıda alt alta dizilir.
+- Düzenleme kaydedilirken form kapanmadan bir an "zaten düzeltildi" uyarısı görünüyordu; ekran açılışta düzenlenebilir bulduğu kaydı hatırlar.
+- `test:db:pg` hazırlığı TCP üzerinden sorulur; Postgres imajının ilk kurulumdaki geçici sunucusu yüzünden ara sıra bağlantı kopuyordu.
+
+#### Eklendi
+- Testler (mobil +14): `dayPicker` (2), `appConfig` (3), `screen` (+1), `i18n` (+2), `textField` (+2), `ledgerFlows` (+4); `financeFlows` gün uyarısı denetimi.
+- 34 SE karesi (`mobile/screenshots/ios/phase3-se-*`, düzeltme öncesi 6 kare dahil) ve SE demo videosu (46,8 sn, git dışında).
+- Belgeler: ADR-048; PROJECT_STATUS, TEST_PLAN, ROADMAP, CLAUDE.md güncellendi.
+
 ### Faz 3 — Kişisel finans (2026-12-05)
 
 Faz 3 uygulandı ama **tamamlandı olarak işaretlenmedi**: küçük ekran, VoiceOver ve iOS'ta elle parola sıfırlama denenmedi, Geçmiş süzgeçleri kısmi, Android çalıştırılmadı (ayrıntı PROJECT_STATUS). Faz 4 başlamadı. Tüm doğrulamalar yalnızca bu makinede ve **yerel** Supabase yığınında yapıldı.

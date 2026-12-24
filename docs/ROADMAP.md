@@ -61,7 +61,7 @@ Giriş kapısı: Faz 1 ölçütleri ✓. Ayrıntı: [CHANGELOG.md](../CHANGELOG.
 
 **Tamamlanma ölçütleri:** iOS Simulator'da kayıt → onboarding → ana ekran akışı çalışır ve ekran görüntüleriyle incelenmiştir ✓ (2026-12-04, yerel Supabase, `mobile/screenshots/ios/`) · açık/koyu/sistem tercihi yanıp sönmeden çalışır ✓ · Android emülatörde açılır ✗ (Android Studio ve JDK 17 yok) · RLS testleri gerçek Supabase'e karşı da geçer: yerel yığında ✓, barındırılan projede ✗ (ADR-008 onayı) · CI yeşil ✗ (CI yok).
 
-## Faz 3 — Kişisel finans 🔄 (uygulandı, 2026-12-05; kabul incelemesi bekliyor)
+## Faz 3 — Kişisel finans 🔄 (uygulandı 2026-12-05, kapanış kalite turu 2026-12-08; kabul incelemesi bekliyor)
 
 Durum, kanıtlar ve açıklar: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
@@ -78,8 +78,10 @@ Durum, kanıtlar ve açıklar: [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 - [x] Para birimine özgü tutar girişi (üs kayıttan), döviz transferinde kur kaydı (yön, zaman, kaynak), elle kur girişi, SQL ters yön dönüşümü (ADR-041). Yabancı para gider/gelir için raporlama kuru sorulmaz; "kur eksik" gösterilir
 - [x] Raporlama para birimi ayarı (varsayılan TRY); değiştirmek kayıtları yeniden yazmaz (HTTP testli)
 - [ ] Kart alışverişini taksitlendirme — yapılmadı (sabit giderlerdeki "Taksit" yalnızca plan türü)
+- [x] Kapanış kalite turu: iPhone SE'de küçük ekran (açık/koyu), %200 yazı, dokunma hedefleri, iOS'ta elle parola sıfırlama, oturum kalıcılığı, hesaplar arası yalıtım; bulunan sorunlar regresyon testiyle düzeltildi (ADR-048)
+- [ ] VoiceOver ile okuma sırası ve odak — simülatörde yok, gerçek cihaz gerekir
 
-**Tamamlanma ölçütleri:** şartname §25 senaryolarından gelir/gider ekleme, düzenleme, silme, transfer, kart ödemesi testleri geçer ✓ (`phase3-ledger.test.ts` üç arka uçta, `phase3-http.test.ts` yerel Supabase'te; Maestro E2E yok, JDK 17) · yerel ve sunucu bakiyeleri motorla aynı ✓ (`phase3-http.test.ts`, `cycleInput.test.ts`) · iPhone 17 Simulator'da yerel akışlar iki temada, kareler ve kısa kayıt ✓ · klavye ve büyük yazı ✓ · küçük ekran ✗ (simülatör erişimi verilmedi) · VoiceOver ✗ · parola sıfırlamanın iOS'ta elle denenmesi ✗ · Android ✗.
+**Tamamlanma ölçütleri:** şartname §25 senaryolarından gelir/gider ekleme, düzenleme, silme, transfer, kart ödemesi testleri geçer ✓ (`phase3-ledger.test.ts` üç arka uçta, `phase3-http.test.ts` yerel Supabase'te; Maestro E2E yok, JDK 17) · yerel ve sunucu bakiyeleri motorla aynı ✓ (`phase3-http.test.ts`, `cycleInput.test.ts`) · iPhone 17 Simulator'da yerel akışlar iki temada, kareler ve kısa kayıt ✓ · klavye ve büyük yazı (%200 dahil) ✓ · küçük ekran ✓ (iPhone SE, ADR-048) · parola sıfırlamanın iOS'ta elle denenmesi ✓ · VoiceOver ✗ (gerçek cihaz gerekir) · Android ✗ (Android SDK, emülatör ve JDK 17 yok).
 
 ## Faz 4 — Finansal hesaplama motoru (arayüz) ⏳
 

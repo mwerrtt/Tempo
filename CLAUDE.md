@@ -42,7 +42,7 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-05, Faz 3): tasarım 100 çift + 10, motor 163, mobil 117, DB 90 geçti / 23 atlandı.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-08, Faz 3 kalite turu): tasarım 100 çift + 10, motor 163, mobil 131, DB 90 geçti / 23 atlandı.
 - `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
 - `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (93 geçti, 20 HTTP testi atlandı).
 - `npm run test:db:http`: DB ve HTTP testleri yerel Supabase yığınında, Mailpit dahil (113 geçti). Docker Desktop açık olmalı. Expo Doctor: `cd mobile && npx expo-doctor` (20/20).
@@ -85,13 +85,17 @@ npm run typecheck
 - i18n (ADR-028) ve kur (ADR-029) mimarisi kararlaştırıldı; motor temeli var (`fx.ts`). Faz 3'te elle kur kaydı ve iki yönlü SQL dönüşümü (`convert_with_rate`, ADR-041) var; çeviri, gösterge kur tablosu ve otomatik kur yok.
 - **Faz 2.1 tamamlandı (2026-12-04):** gezinme (`(auth)`/`(onboarding)`/`(app)`, `Stack.Protected`), kayıt/giriş/çıkış/kodla parola sıfırlama, Keychain'de oturum, iki adımlı onboarding (motordan dönem önizlemesi), Bugün, Ayarlar; yerel Supabase'e bağlı; iPhone 17 Simulator'da uçtan uca doğrulandı (ADR-035–038). Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde; uygulanmaz.
 - **Faz 3 uygulandı (2026-12-05), kabul incelemesi bekliyor:** atlanabilir kurulum ve açılış uzlaştırması, cüzdanlar (kredi kartı dahil, arşiv/geri al), planlar, hızlı ekleme (gider/gelir/transfer/iade, elle kur, `simulatePurchase` etki önizlemesi), düzenleme = `correct_transaction` (ters kayıt + yeni kayıt tek işlem), silme = aynı tarihli ters kayıt, geçmiş, kategoriler, motordan Bugün, Analiz ve CSV. Ön denetim: kalıcı kurtarma işareti, parçalı depo, `_validate_posting` (ADR-039–047). Migration `20261206000000_phase3_personal_finance.sql`.
-- **Kabul noktası:** Faz 3 "tamamlandı" işaretlenmedi: küçük ekran (SE simülatörüne erişim verilmedi), VoiceOver, iOS'ta elle parola sıfırlama denenmedi; Geçmiş süzgeçleri kısmi; fiş eki ertelendi; Android, barındırılan Supabase, CI açık. Kullanıcı incelemeden Faz 4'e başlanmaz. Faz 2.1 kullanıcı tarafından kabul edildi.
+- **Kapanış kalite turu (2026-12-08, ADR-048):** iPhone SE simülatöründe küçük ekran, %200 yazı, elle parola sıfırlama, oturum ve hesap yalıtımı ✓.
+- **Kabul noktası:** Faz 3 "tamamlandı" işaretlenmedi: VoiceOver denenmedi (simülatörde yok); Geçmiş süzgeçleri kısmi; fiş eki ertelendi; Android, barındırılan Supabase, CI açık. Kullanıcı incelemeden Faz 4'e başlanmaz. Faz 2.1 kullanıcı tarafından kabul edildi.
 - Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
 - Simülatör dersleri:
   - `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür).
   - Durum çubuğu stilini native-stack `statusBarStyle` ile ver (iOS'ta görünüm denetleyicisi tabanlı durum çubuğu açık).
   - `simctl io screenshot` Masaüstü'ndeki mevcut dosyanın üzerine yazamaz; kareyi scratchpad'e alıp kopyala.
   - Kayıt (`recordVideo`) değişken kare hızlıdır; kırpmadan önce `fps=30` uygula.
+  - RN sayı klavyesinin "Done" düğmesi RN'in kendi çevirisinden gelir; `inputAccessoryViewButtonLabel` ver.
+  - Kayıt formunda Otomatik Doldurma katmanı alanları örterse test hesabını yerel GoTrue `/auth/v1/signup` ile aç.
+  - Donanım tuşundan sonra yazılım klavyesi kaybolursa `set_keyboard show`. Kayıttaki boş anları `freezedetect` ile bulup kırp.
   - Makinede iki "iPhone 17" var (iOS 26.1 `750380C9…`, 27.2).
   - Başlıksız ekranlarda üst güvenli alanı kaydırma alanının dışında tut (`Screen`); yoksa içerik durum çubuğunun altına kayar.
   - `TextField` gibi sarmalayıcılarda `{...props}` yayılımını hesaplanan prop'lardan önce yaz.
