@@ -70,7 +70,7 @@ describe.skipIf(!API || !ANON)('gerçek Supabase HTTP: Faz 3 kişisel finans, mo
     });
     await saveCommitment(client, userId, {
       name: 'Kira', kind: 'rent', amount: TL(12_000), currency: 'TRY',
-      recurrence: { freq: 'monthly', start: '2026-11-01', dayOfMonth: 3 }, walletId: bank, categoryId: id('rent'),
+      recurrence: { freq: 'monthly', start: '2026-11-01', dayOfMonth: 3 }, walletId: bank, categoryId: id('rent'), reminderDays: null,
     });
     const plans = await fetchPlans(client);
     const incomeId = plans.incomes[0]!.id;
