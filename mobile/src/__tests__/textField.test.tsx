@@ -36,6 +36,20 @@ describe('TextField', () => {
     expect(screen.queryByTestId('pw-toggle')).toBeNull();
   });
 
+  // Gerileme: iOS sayı klavyesinin üstündeki düğme React Native'in kendi çeviri paketinden
+  // geliyordu ve tr-TR cihazda "Done" yazıyordu (iPhone SE Simulator, Faz 3 kalite turu).
+  it('returnKeyType="done" olan alanda iOS sayı klavyesi düğmesi Türkçe "Bitti" olur', async () => {
+    await renderField({ returnKeyType: 'done', keyboardType: 'decimal-pad' });
+    expect(screen.getByTestId('pw').props.inputAccessoryViewButtonLabel).toBe('Bitti');
+  });
+
+  it('başka dönüş türünde etiket verilmez, çağıranın etiketi korunur', async () => {
+    await renderField({ returnKeyType: 'next' });
+    expect(screen.getByTestId('pw').props.inputAccessoryViewButtonLabel).toBeUndefined();
+    await renderField({ returnKeyType: 'done', inputAccessoryViewButtonLabel: 'Tamam' });
+    expect(screen.getAllByTestId('pw').at(-1)?.props.inputAccessoryViewButtonLabel).toBe('Tamam');
+  });
+
   it('hata metni alanın altında görünür ve erişilebilirlik ipucuna girer', async () => {
     await renderField({ error: 'Parola en az 8 karakter olmalı.' });
     expect(screen.getByTestId('pw-error')).toHaveTextContent('Parola en az 8 karakter olmalı.');

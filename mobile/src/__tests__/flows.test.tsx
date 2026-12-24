@@ -82,7 +82,7 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(screen.getByTestId('cycle-preview-empty')).toBeTruthy();
     expect(screen.getByTestId('onboarding-finish').props.accessibilityState).toMatchObject({ disabled: true });
     await press('payday-15');
-    expect(screen.getByTestId('cycle-preview-range').props.children).toMatch(/^\d{1,2} \p{L}+ – \d{1,2} \p{L}+ · \d{2} gün$/u);
+    expect(screen.getByTestId('cycle-preview-range').props.children).toMatch(/^\d{1,2} \p{L}+ – \d{1,2} \p{L}+ · \d{2}\u00a0gün$/u);
     await press('onboarding-finish');
 
     expect(fake.rpc).toHaveBeenCalledWith('complete_onboarding', {

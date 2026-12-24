@@ -20,6 +20,7 @@ import { useFinance } from '../../../data/store';
 import { t, type MessageKey } from '../../../i18n';
 import { money } from '../../../lib/amount';
 import { formatShortDate, todayIn } from '../../../lib/dates';
+import { useStackedLayout } from '../../../theme/textScale';
 import { shareTextFile, SharingUnavailableError } from '../../../lib/shareFile';
 import { useTheme } from '../../../theme/ThemeProvider';
 
@@ -52,6 +53,7 @@ function Card({ children, onPress, accessibilityLabel, accessibilityHint, testID
 /** Plan karşısında gerçekleşen (önizleme `an.row.*`): etiket, "yapılan / plan · %" ve harcama çubuğu. */
 function PlanRow({ label, done, planned, currency, divider, testID }: { label: string; done: number; planned: number; currency: string; divider?: boolean; testID: string }) {
   const { color, space, borderWidth } = useTheme();
+  const stacked = useStackedLayout();
   const p = percentOf(done, planned);
   const text = planned > 0 ? t('analysis.ofPlan', { done: money(done, currency), planned: money(planned, currency), p }) : t('analysis.noPlan', { done: money(done, currency) });
   return (
@@ -64,11 +66,13 @@ function PlanRow({ label, done, planned, currency, divider, testID }: { label: s
         divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
       ]}
     >
-      <View style={[styles.line, { gap: space[3] }]}>
-        <ThemedText variant="bodyStrong" style={styles.grow}>
+      {/* Etiket doğal genişliğinde: flex: 1 (taban 0) iken uzun tutar etiketi sıfır genişliğe itiyor,
+          %200 yazıda "Sabit ödemeler" hiç görünmüyordu. Büyük yazıda alt alta, aksi hâlde sığmazsa tutar alta iner. */}
+      <View style={[stacked ? styles.stack : styles.wrapLine, { columnGap: space[3], rowGap: 2 }]} testID={`${testID}-line`}>
+        <ThemedText variant="bodyStrong" style={!stacked && styles.wrapLabel} testID={`${testID}-label`}>
           {label}
         </ThemedText>
-        <ThemedText variant="label" tone="secondary" testID={`${testID}-value`}>
+        <ThemedText variant="label" tone="secondary" style={!stacked && styles.wrapValue} testID={`${testID}-value`}>
           {text}
         </ThemedText>
       </View>
@@ -144,6 +148,7 @@ function MonthView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
 
 function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
   const { color, space, borderWidth } = useTheme();
+  const stacked = useStackedLayout();
   const router = useRouter();
   const { currency, categories } = view;
   const name = (id: string) => categoryLabel(categories.find((c) => c.id === id));
@@ -180,14 +185,17 @@ function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
                   i > 0 && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
                 ]}
               >
-                <View style={[styles.line, { gap: space[3] }]}>
-                  <ThemedText variant="bodyStrong" style={styles.grow} numberOfLines={2}>
+                {/* Büyük yazıda ad tek başına üst satırda; tutar ve pay yanında kalınca ad "Çoc/uk…" diye bölünüyordu. */}
+                <View style={[stacked ? styles.stack : styles.line, { gap: stacked ? 2 : space[3] }]} testID={`analysis-category-${c.categoryId}-line`}>
+                  <ThemedText variant="bodyStrong" style={!stacked && styles.grow} numberOfLines={stacked ? 3 : 2} testID={`analysis-category-${c.categoryId}-name`}>
                     {label}
                   </ThemedText>
-                  <ThemedText variant="amount">{money(c.amount, currency)}</ThemedText>
-                  <ThemedText variant="caption" tone="secondary" testID={`analysis-category-${c.categoryId}-share`}>
-                    {t('analysis.share', { x: share })}
-                  </ThemedText>
+                  <View style={[styles.line, { gap: space[3] }]}>
+                    <ThemedText variant="amount">{money(c.amount, currency)}</ThemedText>
+                    <ThemedText variant="caption" tone="secondary" testID={`analysis-category-${c.categoryId}-share`}>
+                      {t('analysis.share', { x: share })}
+                    </ThemedText>
+                  </View>
                 </View>
                 <ProgressBar value={c.shareBp} max={10_000} label={t('analysis.share', { x: share })} tone="spend" />
               </Pressable>
@@ -318,4 +326,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
   center: { textAlign: 'center' },
+  stack: { flexDirection: 'column', alignItems: 'flex-start' },
+  wrapLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  wrapLabel: { flexGrow: 1, flexShrink: 1 },
+  wrapValue: { flexShrink: 1, marginStart: 'auto', textAlign: 'right' },
 });

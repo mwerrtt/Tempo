@@ -555,8 +555,14 @@ function ImpactRow({ label, before, after, currency, testID }: { label: string; 
   const text = t('add.impact.change', { before: money(before, currency), after: money(after, currency) });
   return (
     <View style={[styles.impactRow, { gap: space[3] }]} accessible accessibilityLabel={`${label}: ${text}`} testID={testID}>
-      <ThemedText style={styles.grow}>{label}</ThemedText>
-      <ThemedText variant="amount">{text}</ThemedText>
+      {/* Etiket doğal genişliğinde kalır: flex: 1 (taban 0) onu büyük tutarda "Bugü/n/kalan" diye
+          harf harf bölüyordu. Sığmazsa tutar alt satıra iner ve sağa yaslanır. */}
+      <ThemedText style={styles.impactLabel} testID={testID ? `${testID}-label` : undefined}>
+        {label}
+      </ThemedText>
+      <ThemedText variant="amount" style={styles.impactValue} testID={testID ? `${testID}-value` : undefined}>
+        {text}
+      </ThemedText>
     </View>
   );
 }
@@ -565,4 +571,6 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 8 },
   grow: { flex: 1 },
   impactRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  impactLabel: { flexGrow: 1, flexShrink: 1 },
+  impactValue: { flexShrink: 1, marginStart: 'auto', textAlign: 'right' },
 });

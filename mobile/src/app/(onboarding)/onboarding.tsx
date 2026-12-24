@@ -51,7 +51,7 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen testID={`onboarding-step-${step}`}>
+    <Screen testID={`onboarding-step-${step}`} scrollToTopKey={step}>
       <View style={{ gap: space[2] }}>
         <ThemedText variant="label" tone="secondary">
           {t('onboarding.step', { i: step, n: STEPS })}

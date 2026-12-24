@@ -17,12 +17,20 @@ import { walletClass, type Wallet } from '../../../data/finance';
 import { useWallets } from '../../../data/hooks';
 import { t } from '../../../i18n';
 import { money } from '../../../lib/amount';
+import { useStackedLayout } from '../../../theme/textScale';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; reporting: string; divider: boolean; onPress: () => void }) {
   const { color, space, borderWidth } = useTheme();
+  // Büyük yazıda bakiye adın altına iner; yan yana kalınca ad ve rozet harf harf bölünüyordu ("Harc/anab/ilir").
+  const stacked = useStackedLayout();
   const balance = money(wallet.balance, wallet.currency);
   const limit = wallet.kind === 'credit_card' && wallet.creditLimit !== null ? t('wallets.limit', { x: money(wallet.creditLimit, wallet.currency) }) : null;
+  const amount = (
+    <ThemedText variant="amount" style={{ color: wallet.balance < 0 ? color.text.danger : color.text.primary }} testID={`wallet-balance-${wallet.name}`}>
+      {balance}
+    </ThemedText>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,8 +44,8 @@ function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; re
       ]}
     >
       <WalletIcon kind={wallet.kind} />
-      <View style={[styles.grow, { gap: space[1] }]}>
-        <ThemedText variant="bodyStrong" numberOfLines={2}>
+      <View style={[styles.grow, { gap: space[1] }]} testID={`wallet-main-${wallet.name}`}>
+        <ThemedText variant="bodyStrong" numberOfLines={stacked ? 3 : 2}>
           {wallet.name}
         </ThemedText>
         <WalletBadge wallet={wallet} reporting={reporting} />
@@ -46,10 +54,9 @@ function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; re
             {limit}
           </ThemedText>
         ) : null}
+        {stacked ? amount : null}
       </View>
-      <ThemedText variant="amount" style={{ color: wallet.balance < 0 ? color.text.danger : color.text.primary }}>
-        {balance}
-      </ThemedText>
+      {stacked ? null : amount}
     </Pressable>
   );
 }

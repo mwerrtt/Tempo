@@ -6,6 +6,7 @@ import Svg, { ClipPath, Defs, Line, Path, Polyline, Rect, Circle, G } from 'reac
 import { t } from '../../i18n';
 import { money } from '../../lib/amount';
 import { formatShortDate } from '../../lib/dates';
+import { useStackedLayout } from '../../theme/textScale';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ThemedText } from '../ThemedText';
 
@@ -32,6 +33,7 @@ interface Props {
  */
 export function TideChart({ series, currency, start, lastDay, today, testID = 'tide-chart' }: Props) {
   const { color, space } = useTheme();
+  const stacked = useStackedLayout();
   const [table, setTable] = useState(false);
   const pts = series.points;
   const n = pts.length;
@@ -89,7 +91,8 @@ export function TideChart({ series, currency, start, lastDay, today, testID = 't
         </Svg>
       </View>
 
-      <View style={styles.axis} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {/* Sığmayan etiket alt satıra geçer; tek satırda kalınca %200 yazıda üst üste biniyordu. */}
+      <View style={[styles.axis, { columnGap: space[3] }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID={`${testID}-axis`}>
         <ThemedText variant="caption" style={{ color: color.text.onHeroMuted }}>
           {formatShortDate(start)}
         </ThemedText>
@@ -120,14 +123,18 @@ export function TideChart({ series, currency, start, lastDay, today, testID = 't
         </ThemedText>
       </Pressable>
       {table ? (
-        <View testID={`${testID}-table`} style={{ gap: space[1] }}>
-          <View style={styles.tableRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            {(['today.table.date', 'today.table.actual', 'today.table.plan', 'today.table.pace'] as const).map((k, i) => (
-              <ThemedText key={k} variant="caption" style={[styles.cell, i === 0 && styles.first, { color: color.text.onHeroMuted }]}>
-                {t(k)}
-              </ThemedText>
-            ))}
-          </View>
+        <View testID={`${testID}-table`} style={{ gap: stacked ? space[3] : space[1] }}>
+          {/* Büyük yazıda dört sütun sığmaz: her gün başlıklı bir blok olur. Normal boyutta sütun
+              arası boşluk var ve büyük tutar hücresi taşmak yerine küçülür (SE'de sütunlar bitişiyordu). */}
+          {stacked ? null : (
+            <View style={[styles.tableRow, { gap: space[2] }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {(['today.table.date', 'today.table.actual', 'today.table.plan', 'today.table.pace'] as const).map((k, i) => (
+                <ThemedText key={k} variant="caption" style={[styles.cell, i === 0 && styles.first, { color: color.text.onHeroMuted }]}>
+                  {t(k)}
+                </ThemedText>
+              ))}
+            </View>
+          )}
           {pts.map((p) => {
             const cells = [
               formatShortDate(p.date),
@@ -135,15 +142,32 @@ export function TideChart({ series, currency, start, lastDay, today, testID = 't
               money(p.plan, currency),
               p.pace === null ? '—' : money(p.pace, currency),
             ];
+            const a11y = t('today.tableRow', { date: cells[0]!, actual: cells[1]!, plan: cells[2]!, pace: cells[3]! });
+            if (stacked) {
+              return (
+                <View key={p.date} accessible accessibilityLabel={a11y} testID={`${testID}-row-${p.date}`}>
+                  <ThemedText variant="label" style={{ color: color.text.onHero }}>
+                    {cells[0]}
+                  </ThemedText>
+                  {(['today.table.actual', 'today.table.plan', 'today.table.pace'] as const).map((k, i) => (
+                    <ThemedText key={k} variant="caption" style={{ color: color.text.onHero, fontVariant: ['tabular-nums'] }}>
+                      {t(k)}: {cells[i + 1]}
+                    </ThemedText>
+                  ))}
+                </View>
+              );
+            }
             return (
-              <View
-                key={p.date}
-                style={styles.tableRow}
-                accessible
-                accessibilityLabel={t('today.tableRow', { date: cells[0]!, actual: cells[1]!, plan: cells[2]!, pace: cells[3]! })}
-              >
+              <View key={p.date} style={[styles.tableRow, { gap: space[2] }]} accessible accessibilityLabel={a11y} testID={`${testID}-row-${p.date}`}>
                 {cells.map((c, i) => (
-                  <ThemedText key={i} variant="caption" style={[styles.cell, i === 0 && styles.first, { color: color.text.onHero, fontVariant: ['tabular-nums'] }]}>
+                  <ThemedText
+                    key={i}
+                    variant="caption"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                    style={[styles.cell, i === 0 && styles.first, { color: color.text.onHero, fontVariant: ['tabular-nums'] }]}
+                  >
                     {c}
                   </ThemedText>
                 ))}
@@ -173,7 +197,7 @@ function LegendItem({ label, kind }: { label: string; kind: 'area' | 'plan' | 'p
 }
 
 const styles = StyleSheet.create({
-  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  axis: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center' },
   tableRow: { flexDirection: 'row' },

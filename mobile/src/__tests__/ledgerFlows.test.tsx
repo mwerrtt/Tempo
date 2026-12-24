@@ -1,8 +1,9 @@
 import { resolve } from 'node:path';
 
 import { cycleFor, evaluateCycle, formatMinor, type CycleInput, type SpendingRecord } from '@tempo/financial-engine';
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { Alert, StyleSheet, type AlertButton } from 'react-native';
 
 import { createFakeSupabase, type FakeSupabase } from '../test-utils/fakeSupabase';
 import { TAB_LABEL_MAX_SCALE } from '../theme/textScale';
@@ -25,6 +26,12 @@ jest.mock('../config', () => ({
 }));
 jest.mock('../lib/dates', () => ({ ...jest.requireActual('../lib/dates'), todayIn: () => mockToday }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+// Büyük yazı (≥ %130) düzeni testte açılıp kapanır; diğer senaryolar normal boyutta koşar.
+let mockStacked = false;
+jest.mock('../theme/textScale', () => ({ ...jest.requireActual('../theme/textScale'), useStackedLayout: () => mockStacked }));
+afterEach(() => {
+  mockStacked = false;
+});
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-localization', () => ({
@@ -223,6 +230,39 @@ describe('hızlı ekleme ve düzeltmeler', () => {
     expect(within(screen.getByTestId(`tx-row-${replacement.id}`)).getByText('Silindi')).toBeTruthy();
   });
 
+  // Gerileme (iPhone SE kalite turu, demo kaydında görüldü): kaydetme önbelleği ekran
+  // kapanmadan yeniler, asıl kayıt "düzeltilmiş" görünür ve kapanan form bir an
+  // "zaten düzeltildi" uyarısına dönüyordu. Koruma ise yeni açılan ekranda sürer.
+  it('başarılı düzenlemeden sonra form "zaten düzeltildi" uyarısına dönmez; düzeltilmiş kayıt yeniden açılınca uyarı çıkar', async () => {
+    const i18n = jest.requireActual<typeof import('../i18n')>('../i18n');
+    const spy = jest.spyOn(i18n, 't');
+    const fake = seededFake();
+    fake.finance.postTransaction(
+      { id: 'tx-tea', kind: 'expense', occurred_on: mockToday },
+      [
+        { account_type: 'wallet', wallet_id: 'w-bank', amount: '-8000', currency: 'TRY' },
+        { account_type: 'category', category_id: 'cat-coffee', amount: '8000', currency: 'TRY' },
+      ],
+      null,
+    );
+    await start(fake);
+    await press('tx-row-tx-tea');
+    await screen.findByTestId('tx-screen');
+    await press('tx-edit');
+    await screen.findByTestId('add');
+    await keys('0');
+    spy.mockClear();
+    await press('add-save');
+    expect(await screen.findByTestId('tx-edited')).toBeTruthy();
+    expect(fake.finance.state.transactions.filter((t) => t.reverses_id === 'tx-tea')).toHaveLength(1);
+    expect(spy.mock.calls.filter(([key]) => key === 'tx.alreadyCorrected')).toHaveLength(0);
+    spy.mockRestore();
+
+    await act(() => router.push('/add?edit=tx-tea'));
+    expect(await screen.findByTestId('add-not-editable')).toHaveTextContent(i18n.t('tx.alreadyCorrected'));
+    expect(screen.queryByTestId('add-save')).toBeNull();
+  });
+
   it('ağ hatasından sonra tekrar deneme aynı kimlikle gider; çift kayıt oluşmaz', async () => {
     const fake = seededFake();
     await start(fake);
@@ -415,7 +455,7 @@ describe('analiz', () => {
 
     await press('tab-analysis');
     await screen.findByTestId('analysis-screen');
-    expect(screen.getByTestId('analysis-period').props.children).toBe('Bu dönem · 1 Ara – 31 Ara · 10/31. gün');
+    expect(screen.getByTestId('analysis-period').props.children).toBe('Bu dönem · 1 Ara – 31 Ara · 10/31.\u00a0gün');
     expect(screen.getByTestId('analysis-next').props.accessibilityState).toMatchObject({ disabled: true });
     expect(screen.getByTestId('analysis-income-amount').props.children).toBe(tl(3_000_000));
     expect(screen.getByTestId('analysis-fixed-value').props.children).toBe(`${tl(1_200_000)} / ${tl(1_200_000)} · %100`);
@@ -470,5 +510,94 @@ describe('analiz', () => {
     expect(content).toContain(`2026-12-08;"Gider";"'=1+1";"Market";"Banka";"";-1000,00;TRY;;;"";"Geçerli";tx-g2`);
     expect(content).not.toContain('tx-nov');
     for (const secret of ['erisim', 'yenileme', 'sb_publishable', 'me@example.test']) expect(content).not.toContain(secret);
+  });
+});
+
+/**
+ * iPhone SE (375 pt) ve %200 yazı denetiminde görülen taşmalar (2026-12-08). Düzen jest'te
+ * ölçülmez; burada her düzeltmenin dayandığı yapı ve stil kuralı korunur.
+ */
+describe('küçük ekran ve büyük yazı', () => {
+  // Eksen ve gösterge ekran okuyucudan gizlidir (grafik özetle anlatılır); stil yine de denetlenir.
+  const hidden = { includeHiddenElements: true } as const;
+  const flat = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style) ?? {};
+
+  function withGroceries() {
+    const fake = seededFake();
+    fake.finance.postTransaction(
+      { id: 'tx-g1', kind: 'expense', occurred_on: '2026-12-08' },
+      [
+        { account_type: 'wallet', wallet_id: 'w-bank', amount: '-150000', currency: 'TRY' },
+        { account_type: 'category', category_id: 'cat-groceries', amount: '150000', currency: 'TRY' },
+      ],
+      null,
+    );
+    return fake;
+  }
+
+  it('büyük yazıda tutarlar başlığın altına iner; etiketler kaybolmaz, düğmeler alt alta', async () => {
+    mockStacked = true;
+    await start(withGroceries());
+
+    // "Cüzdan/lar" bölünmesi: iki düğme alt alta.
+    expect(flat('today-actions')).toMatchObject({ flexDirection: 'column' });
+    // Son kayıtlar: tutar başlık sütununda; başlık "Çocuk o…" kadar kısalmaz.
+    expect(within(screen.getByTestId('tx-main-tx-g1')).getByTestId('tx-amount-tx-g1')).toBeTruthy();
+    expect(screen.getByTestId('tx-title-tx-g1').props.numberOfLines).toBe(3);
+    // Grafik ekseni sığmayınca alt satıra geçer; tablo her gün için başlıklı blok olur.
+    expect(flat('tide-chart-axis')).toMatchObject({ flexWrap: 'wrap' });
+    await press('tide-chart-table-toggle');
+    expect(within(screen.getByTestId('tide-chart-row-2026-12-10')).getByText(/^Plan: ₺/)).toBeTruthy();
+    expect(screen.queryByText('Tarih', hidden)).toBeNull();
+
+    // Analiz: bütçe satırının etiketi görünür kalır, tutar altında.
+    await press('tab-analysis');
+    await screen.findByTestId('analysis-screen');
+    expect(flat('analysis-fixed-line')).toMatchObject({ flexDirection: 'column' });
+    expect(screen.getByTestId('analysis-fixed-label').props.children).toBe('Sabit ödemeler');
+    expect(screen.getByTestId('analysis-free-label').props.children).toBe('Serbest harcama');
+    await press('analysis-tab-categories');
+    expect(flat('analysis-category-cat-groceries-line')).toMatchObject({ flexDirection: 'column' });
+    expect(screen.getByTestId('analysis-category-cat-groceries-name').props.numberOfLines).toBe(3);
+
+    // Cüzdanlar: bakiye adın altında; ad ve rozet harf harf bölünmez.
+    await press('tab-index');
+    await press('today-open-wallets');
+    await screen.findByTestId('wallets-screen');
+    expect(within(screen.getByTestId('wallet-main-Banka')).getByTestId('wallet-balance-Banka')).toBeTruthy();
+  });
+
+  it('normal boyutta: yan yana düzen, aralıklı tablo sütunları, bölünmeyen etiketler', async () => {
+    await start(withGroceries());
+
+    expect(flat('today-actions')).toMatchObject({ flexDirection: 'row' });
+    expect(within(screen.getByTestId('tx-main-tx-g1')).queryByTestId('tx-amount-tx-g1')).toBeNull();
+    expect(screen.getByTestId('tx-title-tx-g1').props.numberOfLines).toBe(1);
+    // SE'de Gerçek/Plan sütunları bitişiyordu: aralık var, büyük tutar taşmak yerine küçülür.
+    await press('tide-chart-table-toggle');
+    expect(screen.getByText('Tarih', hidden)).toBeTruthy();
+    expect(flat('tide-chart-row-2026-12-10').gap).toBeGreaterThan(0);
+    const dateCell = within(screen.getByTestId('tide-chart-row-2026-12-10')).getByText('10 Ara');
+    expect(dateCell.props.numberOfLines).toBe(1);
+    expect(dateCell.props.adjustsFontSizeToFit).toBe(true);
+
+    // Etki önizlemesi: etiket doğal genişliğinde ("Bugü/n/kalan" bölünmesi), tutar sığmazsa alta iner.
+    await openQuickAdd();
+    await keys('9999999');
+    await press('add-category-groceries');
+    expect(flat('add-impact-left-label')).toMatchObject({ flexGrow: 1, flexShrink: 1 });
+    expect(flat('add-impact-left-label').flex).toBeUndefined();
+    expect(flat('add-impact-left-value')).toMatchObject({ flexShrink: 1, marginStart: 'auto', textAlign: 'right' });
+    expect(flat('add-impact-left')).toMatchObject({ flexWrap: 'wrap' });
+  });
+
+  it('normal boyutta Analiz bütçe satırı: etiket sıfır genişliğe itilmez', async () => {
+    await start(withGroceries());
+    await press('tab-analysis');
+    await screen.findByTestId('analysis-screen');
+    expect(flat('analysis-fixed-line')).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+    expect(flat('analysis-fixed-label')).toMatchObject({ flexGrow: 1, flexShrink: 1 });
+    expect(flat('analysis-fixed-label').flex).toBeUndefined();
+    expect(flat('analysis-fixed-value')).toMatchObject({ marginStart: 'auto', textAlign: 'right' });
   });
 });

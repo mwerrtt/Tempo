@@ -98,6 +98,7 @@ function needsSetup(view: CycleView): boolean {
 function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }) {
   const { color, space, radius, borderWidth } = useTheme();
   const router = useRouter();
+  const stacked = useStackedLayout();
   const { evaluation, ctx, currency, today, wallets, categories } = view;
   const { plan, pace, allowance, insights } = evaluation;
 
@@ -125,11 +126,12 @@ function TodayBody({ view, summary }: { view: CycleView; summary: CycleSummary }
     <>
       <Hero view={view} />
 
-      <View style={[styles.actions, { gap: space[3] }]}>
-        <View style={styles.flex}>
+      {/* Büyük yazıda iki düğme alt alta: yan yana kalınca "Cüzdan/lar" diye bölünüyordu (SE, %200). */}
+      <View style={[stacked ? styles.endsStacked : styles.actions, { gap: space[3] }]} testID="today-actions">
+        <View style={!stacked && styles.flex}>
           <Button variant="secondary" label={t('today.wallets')} onPress={() => router.push('/wallets')} testID="today-open-wallets" />
         </View>
-        <View style={styles.flex}>
+        <View style={!stacked && styles.flex}>
           <Button variant="secondary" label={t('today.history')} onPress={() => router.push('/history')} testID="today-open-history" />
         </View>
       </View>

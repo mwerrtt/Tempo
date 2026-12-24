@@ -36,7 +36,7 @@ export default function Setup() {
   const commitments = plans.data?.commitments ?? [];
 
   return (
-    <Screen withHeader testID="setup-screen">
+    <Screen withHeader testID="setup-screen" scrollToTopKey={`${step}-${formKey}`}>
       <View style={{ gap: space[3] }}>
         <ThemedText variant="label" tone="secondary" testID="setup-step">
           {t('setup.step', { i: step, n: STEPS })}

@@ -29,6 +29,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       // Yerel Supabase (http://127.0.0.1:54321) yalnızca geliştirmede; uzak sunucu HTTPS olmak zorunda.
       NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true },
+      // Sistem yüzeyleri (klavyedeki "Bitti", bağlam menüsü, paylaşım sayfası) cihaz dilini izler;
+      // yalnızca İngilizce yerelleştirme varken Türkçe cihazda bile İngilizce görünüyordu (ADR-048).
+      CFBundleAllowMixedLocalizations: true,
     },
   },
   android: {
@@ -59,5 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Bölge, saat dilimi ve para birimi önerisi cihaz ayarından okunur.
     'expo-localization',
   ],
+  // Uygulama Türkçe yerelleştirme bildirir (tr.lproj); kullanıcı metinleri yine src/i18n'den gelir.
+  locales: { tr: './locales/tr.json' },
   experiments: { typedRoutes: true },
 });

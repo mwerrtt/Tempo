@@ -174,38 +174,51 @@ export function RadioRow({ label, detail, selected, onSelect, divider = false, d
   );
 }
 
+const DAYS_IN_MONTH = 31;
+
 /** Ayın günleri (1–31) için seçim ızgarası (önizleme onboarding `.ob-days`). */
 export function DayPicker({ value, onChange, label, testIDPrefix = 'payday' }: { value: number | null; onChange: (day: number) => void; label: string; testIDPrefix?: string }) {
   const { color, space, radius, minTarget } = useTheme();
-  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  // Yedişerli satırlar ve esnek hücreler: hücreler satırı eşit paylaşır, sağda boşluk kalmaz;
+  // 375 pt genişlikte (iPhone SE) hücre ≈ 44 pt olur. Yüzde genişlik 41 pt'ye düşüyordu.
+  const weeks = Array.from({ length: Math.ceil(DAYS_IN_MONTH / 7) }, (_, w) =>
+    Array.from({ length: 7 }, (_, i) => w * 7 + i + 1),
+  );
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.grid, { gap: space[2] }]}>
-      {days.map((day) => {
-        const selected = value === day;
-        return (
-          <Pressable
-            key={day}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
-            accessibilityLabel={t('onboarding.cycle.dayLabel', { day })}
-            onPress={() => onChange(day)}
-            testID={`${testIDPrefix}-${day}`}
-            style={({ pressed }) => [
-              styles.center,
-              {
-                width: `${100 / 7 - 2}%`,
-                minHeight: minTarget.ios,
-                borderRadius: radius.chip,
-                backgroundColor: selected ? color.bg.selected : pressed ? color.border.divider : color.bg.surfaceMuted,
-              },
-            ]}
-          >
-            <ThemedText variant="label" style={{ color: selected ? color.text.onSelected : color.text.primary, fontVariant: ['tabular-nums'] }}>
-              {day}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space[2] }}>
+      {weeks.map((week) => (
+        <View key={week[0]} style={[styles.row, { gap: space[2] }]}>
+          {week.map((day) => {
+            if (day > DAYS_IN_MONTH) {
+              return <View key={day} style={styles.dayCell} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />;
+            }
+            const selected = value === day;
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={t('onboarding.cycle.dayLabel', { day })}
+                onPress={() => onChange(day)}
+                testID={`${testIDPrefix}-${day}`}
+                style={({ pressed }) => [
+                  styles.center,
+                  styles.dayCell,
+                  {
+                    minHeight: minTarget.ios,
+                    borderRadius: radius.chip,
+                    backgroundColor: selected ? color.bg.selected : pressed ? color.border.divider : color.bg.surfaceMuted,
+                  },
+                ]}
+              >
+                <ThemedText variant="label" style={{ color: selected ? color.text.onSelected : color.text.primary, fontVariant: ['tabular-nums'] }}>
+                  {day}
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -216,6 +229,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: 2 },
   radio: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start' },
+  dayCell: { flex: 1 },
 });
 

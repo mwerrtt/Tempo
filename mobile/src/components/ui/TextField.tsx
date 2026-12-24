@@ -58,6 +58,11 @@ export const TextField = forwardRef<TextInputInstance, Props>(function TextField
           placeholderTextColor={color.text.secondary}
           selectionColor={color.border.focus}
           maxFontSizeMultiplier={textScaling.max}
+          // iOS sayı klavyesindeki "Bitti" çubuğunu React Native kendi çeviri paketinden
+          // alır ve orada Türkçe yok ("Done" kalıyordu). Etiketi katalogdan veriyoruz (ADR-048).
+          inputAccessoryViewButtonLabel={
+            input.inputAccessoryViewButtonLabel ?? (input.returnKeyType === 'done' ? t('common.done') : undefined)
+          }
           secureTextEntry={secureToggle ? !revealed : secureTextEntry}
           onFocus={(e) => {
             setFocused(true);

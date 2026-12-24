@@ -70,6 +70,10 @@ describe('kurulum ve cüzdanlar', () => {
     await waitFor(() => expect(screen.getByTestId('setup-step').props.children).toBe('Adım 2/3'));
     await press('setup-commitment-kind-rent');
     await type('setup-commitment-amount', '12000');
+    // Gün seçilmeden kaydetme: plana uygun uyarı (önceden onboarding'in "Önce maaş gününü seç." metni çıkıyordu).
+    await press('setup-commitment-save');
+    expect(await screen.findByTestId('setup-commitment-day-error')).toHaveTextContent('Ayın gününü seç.');
+    expect(screen.queryByText('Önce maaş gününü seç.')).toBeNull();
     await press('setup-commitment-day-5');
     await press('setup-commitment-save');
     await screen.findByTestId('setup-commitments-added');

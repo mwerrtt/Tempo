@@ -182,7 +182,7 @@ export function PlanForm(props: Props) {
         ) : (
           <DayPicker value={day} onChange={setDay} label={t('plan.form.day')} testIDPrefix={`${testID}-day`} />
         )}
-        {errors.day ? <Banner tone="bad" message={t('onboarding.cycle.pick')} /> : null}
+        {errors.day ? <Banner tone="bad" message={t('plan.form.dayRequired')} testID={`${testID}-day-error`} /> : null}
       </Section>
 
       {askThisCycle && occurrenceThisCycle ? (
