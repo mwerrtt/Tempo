@@ -1,4 +1,4 @@
-import { cycleSeries, evaluateCycle, type CycleEvaluation, type CycleSeries, type LedgerTransaction, type LocalDate } from '@tempo/financial-engine';
+import { cycleSeries, dailyRhythm, evaluateCycle, type CycleEvaluation, type CycleSeries, type DailyRhythm, type LedgerTransaction, type LocalDate } from '@tempo/financial-engine';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useAccount } from '../auth/AuthProvider';
@@ -58,6 +58,8 @@ export interface CycleView {
   ctx: CycleContext;
   evaluation: CycleEvaluation;
   series: CycleSeries | null;
+  /** Dönemin gün gün harcaması ve planı (günlük vuruş şeridi). */
+  rhythm: DailyRhythm;
   wallets: Wallet[];
   categories: Category[];
   plans: Plans;
@@ -114,7 +116,8 @@ export function useCycleView(anchor?: LocalDate | null): Combined<CycleSources> 
     });
     const evaluation = evaluateCycle(ctx.input);
     const series = isCurrent ? cycleSeries(ctx.input, evaluation) : null;
-    return { today, isCurrent, currency: profile.currency, ctx, evaluation, series, wallets: w, categories: c, plans: p, goals: g, limits: b, debts: d, installmentPurchases: i };
+    const rhythm = dailyRhythm(ctx.input, evaluation);
+    return { today, isCurrent, currency: profile.currency, ctx, evaluation, series, rhythm, wallets: w, categories: c, plans: p, goals: g, limits: b, debts: d, installmentPurchases: i };
   }, [combined.data, cycle, today, isCurrent, profile.currency]);
 
   return { ...combined, view };

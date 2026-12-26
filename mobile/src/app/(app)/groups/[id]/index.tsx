@@ -3,12 +3,13 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useAccount } from '../../../../auth/AuthProvider';
+import { BalanceBar } from '../../../../components/charts/BalanceBar';
 import { Loadable } from '../../../../components/finance/Loadable';
 import { ThemedText } from '../../../../components/ThemedText';
 import { Banner } from '../../../../components/ui/Banner';
 import { Button } from '../../../../components/ui/Button';
 import { IconButton, ProgressBar } from '../../../../components/ui/Controls';
-import { Row, RowList } from '../../../../components/ui/RowList';
+import { Row, RowList, useRowStyle } from '../../../../components/ui/RowList';
 import { Screen } from '../../../../components/ui/Screen';
 import { Section } from '../../../../components/ui/Section';
 import { canConfirmSettlement, memberName, respondSettlement, withdrawSettlement, type GroupDetail, type GroupExpenseRow, type SettlementRow } from '../../../../data/groups';
@@ -31,6 +32,7 @@ const inGroupCurrency = (e: GroupExpenseRow, currency: string): GroupExpense => 
 
 function Body({ group }: { group: GroupDetail }) {
   const { color, space, radius } = useTheme();
+  const rowStyle = useRowStyle();
   const router = useRouter();
   const { client, userId } = useFinance();
   const { profile } = useAccount();
@@ -49,18 +51,21 @@ function Body({ group }: { group: GroupDetail }) {
   const archived = group.archivedAt !== null;
   const go = (path: 'expense' | 'members' | 'activity' | 'settle', params: Record<string, string> = {}) =>
     router.push({ pathname: `/groups/[id]/${path}`, params: { id: group.id, ...params } });
+  // Ayrılan üye yalnızca bakiyesi kalmışsa listede durur.
+  const standings = group.members
+    .map((x) => ({ id: x.id, name: x.id === me ? t('group.you') : x.name, balance: group.balances.get(x.id) ?? 0, gone: x.leftAt !== null }))
+    .filter((x) => !x.gone || x.balance !== 0);
+  const largest = Math.max(1, ...standings.map((x) => Math.abs(x.balance)));
   const canAnswer = (s: SettlementRow) => canConfirmSettlement(group, s.to);
   const refreshes = [`${KEYS.group}:${group.id}`, KEYS.groups];
 
   return (
     <>
       <Stack.Screen options={{ title: group.name }} />
-      <View style={{ backgroundColor: color.bg.hero, borderRadius: radius.card, padding: space[5], gap: space[2] }} accessibilityRole="summary" testID="group-hero">
-        <View style={[styles.row, { gap: space[2] }]}>
-          <ThemedText variant="label" style={[styles.fill, { color: color.text.onHeroMuted }]}>
-            {group.myBalance === 0 ? t('group.hero.even') : group.myBalance > 0 ? t('group.hero.get') : t('group.hero.owe')}
-          </ThemedText>
-        </View>
+      <View style={{ backgroundColor: color.bg.hero, borderRadius: radius.card, padding: space[6], gap: space[1] }} accessibilityRole="summary" testID="group-hero">
+        <ThemedText style={{ color: color.text.onHeroMuted }}>
+          {group.myBalance === 0 ? t('group.hero.even') : group.myBalance > 0 ? t('group.hero.get') : t('group.hero.owe')}
+        </ThemedText>
         <ThemedText variant="display" style={{ color: color.text.onHero }} adjustsFontSizeToFit numberOfLines={1} testID="group-balance">
           {m(Math.abs(group.myBalance))}
         </ThemedText>
@@ -82,6 +87,27 @@ function Body({ group }: { group: GroupDetail }) {
         </View>
       ) : null}
 
+      {standings.some((x) => x.balance !== 0) ? (
+        <Section title={t('group.balances')} testID="group-balances">
+          <RowList>
+            {standings.map((x, i) => {
+              const text = x.balance === 0 ? t('group.even') : x.balance > 0 ? t('group.gets', { x: m(x.balance) }) : t('group.owes', { x: m(-x.balance) });
+              return (
+                <View key={x.id} accessible accessibilityLabel={`${x.name}, ${text}`} style={[rowStyle(false, i > 0), { gap: space[2] }]} testID={`balance-${x.id}`}>
+                  <View style={[styles.wrap, { columnGap: space[3] }]}>
+                    <ThemedText style={styles.grow}>{x.name}</ThemedText>
+                    <ThemedText variant="label" tone="secondary">
+                      {text}
+                    </ThemedText>
+                  </View>
+                  <BalanceBar value={x.balance} max={largest} />
+                </View>
+              );
+            })}
+          </RowList>
+        </Section>
+      ) : null}
+
       {pending.length > 0 ? (
         <Section title={t('settle.pending')} testID="group-pending">
           <RowList>
@@ -89,12 +115,12 @@ function Body({ group }: { group: GroupDetail }) {
               <View key={s.id} testID={`settlement-${s.id}`}>
                 <Row
                   label={t('settle.arrow', { from: memberName(group, s.from), to: memberName(group, s.to) })}
-                  detail={[formatDate(s.occurredOn, today), s.note, canAnswer(s) ? null : t('settle.waiting', { name: memberName(group, s.to) })].filter(Boolean).join(' · ')}
+                  detail={[formatDate(s.occurredOn, today), s.note, canAnswer(s) ? null : t('settle.waiting', { name: memberName(group, s.to) })].filter(Boolean).join(', ')}
                   value={m(s.amount)}
                   divider={i > 0}
                 />
                 {canAnswer(s) ? (
-                  <View style={[styles.row, { paddingHorizontal: space[4], paddingBottom: space[3], gap: space[2] }]}>
+                  <View style={[styles.row, { paddingBottom: space[4], gap: space[2] }]}>
                     <View style={styles.fill}>
                       <Button label={t('settle.confirm')} onPress={() => void action.run(s.id, () => respondSettlement(client, s.id, true), refreshes)} disabled={action.busy !== null} loading={action.busy === s.id} testID={`settle-confirm-${s.id}`} />
                     </View>
@@ -131,7 +157,7 @@ function Body({ group }: { group: GroupDetail }) {
           })}
         </RowList>
         {transfers.length > 0 ? (
-          <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+          <ThemedText variant="caption" tone="secondary">
             {t('settle.suggestedNote')}
           </ThemedText>
         ) : null}
@@ -147,7 +173,7 @@ function Body({ group }: { group: GroupDetail }) {
               <Row
                 key={e.id}
                 label={e.description}
-                detail={`${formatDate(e.occurredOn, today)} · ${t('group.paidBy', { name: payer })} · ${t('group.yourShare', { x: money(mine, e.currency) })}`}
+                detail={`${formatDate(e.occurredOn, today)}, ${t('group.paidBy', { name: payer })}, ${t('group.yourShare', { x: money(mine, e.currency) })}`}
                 value={money(e.total, e.currency)}
                 divider={i > 0}
                 onPress={() => router.push({ pathname: '/groups/[id]/view', params: { id: group.id, expense: e.id } })}
@@ -168,7 +194,7 @@ function Body({ group }: { group: GroupDetail }) {
                 <Row
                   key={s.id}
                   label={t('settle.arrow', { from: memberName(group, s.from), to: memberName(group, s.to) })}
-                  detail={[formatDate(s.occurredOn, today), party ? (booked ? t('book.done') : t('book.notYet')) : null].filter(Boolean).join(' · ')}
+                  detail={[formatDate(s.occurredOn, today), party ? (booked ? t('book.done') : t('book.notYet')) : null].filter(Boolean).join(', ')}
                   value={m(s.amount)}
                   divider={i > 0}
                   onPress={party && !booked ? () => go('settle', { book: s.id }) : undefined}
@@ -207,4 +233,4 @@ export default function GroupScreen() {
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center' }, fill: { flex: 1 } });
+const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center' }, fill: { flex: 1 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, grow: { flexGrow: 1 } });

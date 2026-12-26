@@ -1,28 +1,21 @@
-import { View } from 'react-native';
-
 import type { Wallet, WalletKind } from '../../data/finance';
 import { walletClass } from '../../data/finance';
 import { t } from '../../i18n';
-import { useTheme } from '../../theme/ThemeProvider';
-import { Icon, type IconName } from '../Icon';
+import type { IconName } from '../Icon';
 import { Badge, type BadgeTone } from '../ui/Badge';
+import { IconTile } from '../ui/IconTile';
 
 const KIND_ICON: Record<WalletKind, IconName> = {
-  bank: 'wallet',
+  bank: 'bank',
   cash: 'cash',
-  savings: 'goal',
-  digital_wallet: 'globe',
+  savings: 'safe',
+  digital_wallet: 'phone',
   credit_card: 'card',
   other: 'wallet',
 };
 
 export function WalletIcon({ kind }: { kind: WalletKind }) {
-  const { color, radius } = useTheme();
-  return (
-    <View style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: color.bg.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={KIND_ICON[kind]} color={color.text.primary} />
-    </View>
-  );
+  return <IconTile icon={KIND_ICON[kind]} />;
 }
 
 const CLASS_TONE: Record<ReturnType<typeof walletClass>, BadgeTone> = { spendable: 'ok', restricted: 'neutral', liability: 'warn' };

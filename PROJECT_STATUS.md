@@ -1,6 +1,6 @@
 # Proje Durumu
 
-> Son güncelleme: 2026-12-24 · Dal: `phase1/gelgit-integrity` · Aşama: **ilk sürümün özellikleri yazıldı ve yerelde test edildi; uygulama yayımlanmadı.**
+> Son güncelleme: 2026-12-27 · Dal: `phase1/gelgit-integrity` · Aşama: **ilk sürümün özellikleri yazıldı, arayüz baştan yapıldı (Ritim, ADR-055) ve yerelde test edildi; uygulama yayımlanmadı.**
 >
 > Bütün doğrulamalar bu makinede, **yerel** Supabase yığınında ve iOS Simulator'da yapıldı. Android, gerçek cihaz ve barındırılan sunucu denenmedi. Yasal metinleri hukukçu incelemedi; KVKK uyumluluğu iddia edilmez.
 
@@ -18,7 +18,27 @@ Kod tarafında bilinen bir eksik özellik yok; kalanlar karar, hesap ve sözleş
 | Android derlemesi: JDK 17 ve Android SDK bu makinede yok | Kurulum izni |
 | Gerçek iPhone'da VoiceOver, Face ID ve bildirim denemesi | Cihaz ve imzalama |
 
-## Bu turda eklenenler (ADR-049–054)
+## Logo, karşılama ve düğmeler (2026-12-26, ADR-056)
+
+- **Logo:** sarkaç gibi sallanan T; simge, açılış, kilit ekranı ve README görseli aynı çizimden.
+- **Karşılama:** dev logo, "Tempo" ve slogan. Logo tutulup bırakılabilir (`components/SwingingMark.tsx`), zemin salınıma göre gök, safran ve nar rengine geçer.
+- **Düğmeler:** hap biçimi; "Kayıt ol" ve "Giriş yap" yan yana, büyük yazıda alt alta.
+- **Simülatörde görüldü** (iPhone SE 3. nesil, iOS 26.1, Release): açılış salınımı, tutup bırakma, koyu tema, büyük yazı, giriş ve kayıt ekranları, ana ekrandaki simge; içeride Bugün, Gruplar, Hedefler ve hızlı ekleme.
+- **Alt çubuk:** "Bugün" simgesi de sarkaç oldu (`components/Icon.tsx`). Son Release derlemesi iPhone 17 Pro Max ve iPhone SE simülatörlerinde (iOS 26.1) açık ve koyu temada, büyük yazıda denendi; `mobile/screenshots/ios/` altındaki `ritim-*` kareleri ve `overview.png` bu derlemeden yeniden alındı (2026-12-27).
+- **iCloud uyarısı:** proje iCloud'a eşitlenen Masaüstü'nde. Disk dolunca macOS dosyaları diskten kaldırıyor; derleme yarıda kalabiliyor ve testler migration'ları boş okuyup `relation "public.profiles" does not exist` verebiliyor. Dosyalar inince düzeliyor (`find supabase packages mobile/src -flags +dataless -type f -exec cat {} + > /dev/null`). Kalıcı çözüm: projeyi eşitlenmeyen bir klasöre taşımak.
+- **Denenmedi:** hareket azaltma ayarı cihazda (yalnızca testle), VoiceOver, Android, gerçek cihaz.
+
+## Yeni arayüz: Ritim (2026-12-25, ADR-055)
+
+- **Kimlik:** yeni logo (ertesi gün değişti, ADR-056), uygulama simgesi, açılış görselleri, palet, yazı (Barlow), simge seti, slogan. Tek kaynak `design/tokens/ritim.tokens.json`; Gelgit arşivde.
+- **Bugün:** tempoya göre renk alan üst alan, dönemin her günü bir çubuk, altında dönem sonu grafiği.
+- **Analiz:** gelirin nereye gittiği, plana göre durum, gün gün harcama, haftanın günleri, kategori payları.
+- **Diğer ekranlar:** hedef basamakları, grup bakiye çubukları, bütçede "bugün" çizgisi, takvimde nakit çubuğu, kartsız listeler.
+- **Motor:** `dailyRhythm`, `weekdayAverages` (yalnızca okuma; hesap kuralı değişmedi).
+- **Simülatörde gezildi** (iPhone 17 Pro Max açık, koyu, büyük yazı; iPhone SE açık): kareler `mobile/screenshots/ios/ritim-*`. Bulunan ve düzeltilenler: tema başka sekmedeyken değişince durum çubuğunun okunmaması, büyük yazıda baş rakamın üstünde boşluk ve bölümlü seçimde eşit olmayan yazı boyları, grafikte "Bugün" etiketinin yeri, iki farklı eksi işareti.
+- **Yeni arayüzde denenmedi:** Android, gerçek cihaz, VoiceOver, SE'de koyu tema ve büyük yazı, `phase3-*` karelerindeki akışların tamamı (o kareler eski arayüzdür).
+
+## Önceki turda eklenenler (ADR-049–054)
 
 - **Gruplar:** davet, gider (dört bölüşüm yöntemi, çoklu ödeyen, elle kur), en az ödemeyle hesaplaşma ve onay, kendi payını deftere aktarma, üyeler, hareketler.
 - **Planlama:** hedefler, harcama planı, borç ve alacaklar, finansal takvim, kart taksiti.
@@ -26,13 +46,13 @@ Kod tarafında bilinen bir eksik özellik yok; kalanlar karar, hesap ve sözleş
 - **Güvenlik ve veri hakları:** uygulama kilidi, yerel hatırlatıcılar, veri indirme, hesap silme, yasal metinler, kayıtta koşul ve 18 yaş onayı.
 - **Yayın:** eksik ayarla başlamayan mağaza derlemesi, iOS gizlilik bildirimi, `eas.json`, yasal sayfa üreticisi, CI iş akışı, mağaza metni.
 
-## Kesin test sonuçları (2026-12-24)
+## Kesin test sonuçları (2026-12-27)
 
 | Komut | Geçti | Başarısız | Atlandı |
 |---|---|---|---|
-| Tasarım (`npm run test:design`) | 100 kontrast çifti, 10 test | 0 | 0 |
-| Motor (`npm run test:engine`) | 164 | 0 | 0 |
-| Mobil (`npm run test -w @tempo/mobile`) | 180 | 0 | 0 |
+| Tasarım (`npm run test:design`) | 112 kontrast çifti, 10 test | 0 | 0 |
+| Motor (`npm run test:engine`) | 173 | 0 | 0 |
+| Mobil (`npm run test -w @tempo/mobile`) | 191 | 0 | 0 |
 | Veritabanı, PGlite (`npm run test:db`) | 111 | 0 | 28 (gerçek sunucu ister) |
 | Veritabanı, Postgres 16 (`npm run test:db:pg`) | 114 | 0 | 25 (HTTP) |
 | Yerel Supabase, HTTP dahil (`npm run test:db:http`) | 139 | 0 | 0 |

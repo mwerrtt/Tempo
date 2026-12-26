@@ -4,6 +4,38 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/) esaslıdır; 
 
 ## [Yayımlanmamış]
 
+### Logo, karşılama ve düğmeler (2026-12-26)
+
+#### Değişti
+- Logo: sarkaç gibi sallanan T (ADR-056). Uygulama simgesi, açılış görselleri, kilit ekranı ve README görseli yenilendi.
+- Karşılama ekranı: dev logo, marka adı ve slogan. Logo açılışta salınır; parmakla tutulup bırakılabilir ve zemin salınıma göre renk değiştirir.
+- Düğmeler hap biçiminde. Karşılamada "Kayıt ol" ile "Giriş yap" yan yanadır; giriş ve kayıt ekranlarında diğerine geçiş de düğmedir.
+- "Hesap oluştur" her yerde "Kayıt ol" oldu.
+- Alt çubuktaki "Bugün" simgesi yeni logonun çizgi hâli. `mobile/screenshots/ios/` kareleri yenilendi.
+
+#### Kaldırıldı
+- Karşılamadaki "Geliştirme sürümü" notu (sunucu bilgisi Ayarlar'da).
+
+### Yeni arayüz — Ritim (2026-12-25)
+
+#### Değişti
+- Arayüz baştan yapıldı (ADR-055): yeni palet, yazı (Barlow, Barlow Condensed), logo, uygulama simgesi, açılış görselleri, simge seti ve slogan. Açık ve koyu tema.
+- **Bugün:** tempoya göre renk değiştiren üst alan ve dönemin her günü için bir çubuk; altında bakiye grafiği.
+- **Analiz:** gelirin nereye gittiği, plana göre durum, gün gün harcama ve haftanın günleri.
+- **Hedefler:** kap çizimi yerine on basamak. **Gruplar:** üye başına bakiye çubuğu. **Bütçeler:** dönemin bugününü gösteren çizgi. **Takvim:** su dolgusu yerine ince nakit çubuğu.
+- Kategorilerin simgesi var; listeler kartsız; sekme çubuğu alta oturur.
+
+#### Eklendi
+- Motor: `dailyRhythm` ve `weekdayAverages`.
+
+#### Düzeltildi
+- Tema, Bugün dışındaki bir sekmedeyken değişince durum çubuğu yazısı zeminle aynı tonda kalıyordu.
+- Büyük yazı boyutunda Bugün'ün ana tutarı küçülüp üstünde boşluk bırakıyordu; bölümlü seçimdeki etiketler farklı boylara iniyordu.
+- Eksi tutarlar her ekranda aynı eksi işaretiyle yazılır; silme düğmeleri tehlike renginde.
+
+#### Kaldırıldı
+- `TideChart`, `GoalVessel` ve kullanılmayan 18 metin anahtarı.
+
 ### Faz 4–8 — İlk sürüm kapsamı (2026-12-24)
 
 #### Eklendi

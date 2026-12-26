@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useAccount } from '../../../../auth/AuthProvider';
+import { categoryIcon } from '../../../../components/finance/categoryIcon';
 import { Loadable } from '../../../../components/finance/Loadable';
 import { WalletChoice } from '../../../../components/finance/WalletChoice';
 import { ThemedText } from '../../../../components/ThemedText';
@@ -63,7 +64,7 @@ function Booking({ group, expense, wallets, categories }: { group: GroupDetail; 
             {paid > 0 && usable.length > 0 ? <WalletChoice title={t('book.wallet')} wallets={usable} value={walletId} onChange={setWalletId} testID="booking-wallet" /> : null}
             <ChipGroup label={t('plan.form.category')}>
               {pool.map((c) => (
-                <Chip key={c.id} label={categoryLabel(c)} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} testID={`booking-category-${c.systemKey ?? c.id}`} />
+                <Chip key={c.id} icon={categoryIcon(c)} label={categoryLabel(c)} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} testID={`booking-category-${c.systemKey ?? c.id}`} />
               ))}
             </ChipGroup>
             {error ? <Banner tone="bad" message={t(error)} /> : null}
@@ -120,7 +121,7 @@ function Detail({ group, expense, wallets, categories, onDeleted }: { group: Gro
       {group.archivedAt === null ? (
         <>
           <Button variant="secondary" label={t('expense.edit')} onPress={() => router.push({ pathname: '/groups/[id]/expense', params: { id: group.id, expense: expense.id } })} testID="expense-edit" />
-          <Button variant="text" label={t('expense.delete')} onPress={remove} loading={action.busy !== null} disabled={action.busy !== null} testID="expense-delete" />
+          <Button variant="text" danger label={t('expense.delete')} onPress={remove} loading={action.busy !== null} disabled={action.busy !== null} testID="expense-delete" />
         </>
       ) : null}
     </>

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { categoryIcon } from '../../../components/finance/categoryIcon';
 import { Loadable } from '../../../components/finance/Loadable';
 import { ThemedText } from '../../../components/ThemedText';
 import { Badge } from '../../../components/ui/Badge';
@@ -10,7 +11,6 @@ import { Section } from '../../../components/ui/Section';
 import type { Category } from '../../../data/finance';
 import { categoryLabel, useCategories } from '../../../data/hooks';
 import { t } from '../../../i18n';
-import { useTheme } from '../../../theme/ThemeProvider';
 
 function CategoryRows({ list, testID }: { list: Category[]; testID: string }) {
   const router = useRouter();
@@ -20,8 +20,9 @@ function CategoryRows({ list, testID }: { list: Category[]; testID: string }) {
         <Row
           key={c.id}
           label={categoryLabel(c)}
+          icon={categoryIcon(c)}
           detail={c.kind === 'expense' && c.spendingClass ? t(`category.class.${c.spendingClass}`) : undefined}
-          end={c.systemKey ? <Badge label={t('categories.system')} /> : undefined}
+          end={c.systemKey ? undefined : <Badge label={t('categories.own')} />}
           divider={i > 0}
           onPress={() => router.push({ pathname: '/categories/edit', params: { id: c.id } })}
           testID={`${testID}-${c.systemKey ?? c.id}`}
@@ -33,7 +34,6 @@ function CategoryRows({ list, testID }: { list: Category[]; testID: string }) {
 
 /** Kategoriler: gider ve gelir; özel kategori eklenir, ad ve sınıf değişir, kategori silinmez arşivlenir. */
 export default function Categories() {
-  const { space } = useTheme();
   const router = useRouter();
   const categories = useCategories();
   return (
@@ -45,7 +45,7 @@ export default function Categories() {
           const archived = all.filter((c) => c.archivedAt !== null);
           return (
             <>
-              <ThemedText tone="secondary" style={{ paddingHorizontal: space[2] }}>
+              <ThemedText tone="secondary">
                 {t('categories.note')}
               </ThemedText>
               <Button label={t('categories.add')} onPress={() => router.push('/categories/edit')} testID="categories-add" />

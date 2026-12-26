@@ -63,7 +63,8 @@ afterEach(() => jest.restoreAllMocks());
 
 const APP_DIR = resolve(__dirname, '..', 'app');
 const CYCLE = cycleFor({ type: 'monthly', payday: 1, adjust: 'none' }, mockToday);
-const tl = (minor: number) => formatMinor(minor, 'TRY');
+/** Ekran eksi tutarı eksi işaretiyle (U+2212) yazar. */
+const tl = (minor: number) => formatMinor(minor, 'TRY').replace('-', '−');
 const type = (testID: string, text: string) => fireEvent.changeText(screen.getByTestId(testID), text);
 const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
 const keys = async (digits: string) => {
@@ -190,7 +191,7 @@ describe('hızlı ekleme ve düzeltmeler', () => {
     await start(fake);
     await press('tx-row-tx-coffee');
     await screen.findByTestId('tx-screen');
-    expect(screen.getByTestId('tx-amount').props.children).toBe(formatMinor(-15_000, 'TRY', { signDisplay: 'always' }));
+    expect(screen.getByTestId('tx-amount').props.children).toBe(tl(-15_000));
     await press('tx-edit');
     await screen.findByTestId('add');
     // Tuş takımı metni biçimsizdir ("150"); ekran tam sayıyı kesirsiz gösterir.
@@ -209,7 +210,7 @@ describe('hızlı ekleme ve düzeltmeler', () => {
     expect(await screen.findByTestId('tx-edited')).toBeTruthy();
     expect(screen.queryByTestId('tx-edit')).toBeNull();
     await press('tx-open-current');
-    await waitFor(() => expect(screen.getByTestId('tx-amount').props.children).toBe(formatMinor(-150_000, 'TRY', { signDisplay: 'always' })));
+    await waitFor(() => expect(screen.getByTestId('tx-amount').props.children).toBe(tl(-150_000)));
 
     // Yeni kaydı sil: onay sonrası ters kayıt; asıl defterde kalır.
     await press('tx-delete');
@@ -545,9 +546,9 @@ describe('küçük ekran ve büyük yazı', () => {
     expect(within(screen.getByTestId('tx-main-tx-g1')).getByTestId('tx-amount-tx-g1')).toBeTruthy();
     expect(screen.getByTestId('tx-title-tx-g1').props.numberOfLines).toBe(3);
     // Grafik ekseni sığmayınca alt satıra geçer; tablo her gün için başlıklı blok olur.
-    expect(flat('tide-chart-axis')).toMatchObject({ flexWrap: 'wrap' });
-    await press('tide-chart-table-toggle');
-    expect(within(screen.getByTestId('tide-chart-row-2026-12-10')).getByText(/^Plan: ₺/)).toBeTruthy();
+    expect(flat('balance-chart-axis')).toMatchObject({ flexWrap: 'wrap' });
+    await press('balance-chart-table-toggle');
+    expect(within(screen.getByTestId('balance-chart-row-2026-12-10')).getByText(/^Plan: ₺/)).toBeTruthy();
     expect(screen.queryByText('Tarih', hidden)).toBeNull();
 
     // Analiz: bütçe satırının etiketi görünür kalır, tutar altında.
@@ -574,10 +575,10 @@ describe('küçük ekran ve büyük yazı', () => {
     expect(within(screen.getByTestId('tx-main-tx-g1')).queryByTestId('tx-amount-tx-g1')).toBeNull();
     expect(screen.getByTestId('tx-title-tx-g1').props.numberOfLines).toBe(1);
     // SE'de Gerçek/Plan sütunları bitişiyordu: aralık var, büyük tutar taşmak yerine küçülür.
-    await press('tide-chart-table-toggle');
+    await press('balance-chart-table-toggle');
     expect(screen.getByText('Tarih', hidden)).toBeTruthy();
-    expect(flat('tide-chart-row-2026-12-10').gap).toBeGreaterThan(0);
-    const dateCell = within(screen.getByTestId('tide-chart-row-2026-12-10')).getByText('10 Ara');
+    expect(flat('balance-chart-row-2026-12-10').gap).toBeGreaterThan(0);
+    const dateCell = within(screen.getByTestId('balance-chart-row-2026-12-10')).getByText('10 Ara');
     expect(dateCell.props.numberOfLines).toBe(1);
     expect(dateCell.props.adjustsFontSizeToFit).toBe(true);
 

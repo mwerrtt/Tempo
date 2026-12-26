@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { ThemedText } from '../components/ThemedText';
 import { Row, RowList } from '../components/ui/RowList';
 import { Segmented } from '../components/ui/Segmented';
-import { STACK_FONT_SCALE, stacksAt, TAB_LABEL_MAX_SCALE } from '../theme/textScale';
+import { HERO_MAX_SCALE, STACK_FONT_SCALE, stacksAt, TAB_LABEL_MAX_SCALE } from '../theme/textScale';
 import { ThemeProvider } from '../theme/ThemeProvider';
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -55,15 +56,42 @@ describe('büyük yazı boyutu', () => {
     expect(screen.getByTestId('r').props.accessibilityLabel).toBe('Harcanabilir nakit (şu an), ₺20.200,00');
   });
 
-  it('bölümlü seçimde etiket kesilmez, tek satırda küçülerek sığar', async () => {
-    await render(
+  const renderSegmented = (labels: string[]) =>
+    render(
       <ThemeProvider initialPreference="light">
-        <Segmented label="Tür" segments={[{ value: 'expense', label: 'Gider' }, { value: 'transfer', label: 'Transfer' }]} value="expense" onChange={() => {}} testID="seg" />
+        <Segmented label="Tür" segments={labels.map((label) => ({ value: label, label }))} value="Gider" onChange={() => {}} testID="seg" />
       </ThemeProvider>,
     );
-    const label = screen.getByTestId('seg-transfer-label');
+  const segmentStyle = () => StyleSheet.flatten(screen.getByTestId('seg-Transfer').props.style);
+
+  it('bölümlü seçimde etiket kesilmez, tek satırda küçülerek sığar', async () => {
+    mockStacked = false;
+    await renderSegmented(['Gider', 'Transfer']);
+    const label = screen.getByTestId('seg-Transfer-label');
     expect(label.props.numberOfLines).toBe(1);
     expect(label.props.adjustsFontSizeToFit).toBe(true);
-    expect(screen.getByTestId('seg-transfer').props.accessibilityLabel).toBe('Transfer');
+    expect(screen.getByTestId('seg-Transfer').props.accessibilityLabel).toBe('Transfer');
+    expect(segmentStyle()).toMatchObject({ flex: 1 });
+  });
+
+  it('büyük boyutta iki seçenek alt alta, dört seçenek ikişerli dizilir', async () => {
+    mockStacked = true;
+    await renderSegmented(['Gider', 'Transfer']);
+    expect(segmentStyle()).toMatchObject({ flexBasis: '100%' });
+    await screen.unmount();
+
+    await renderSegmented(['Gider', 'Gelir', 'Transfer', 'İade']);
+    expect(segmentStyle()).toMatchObject({ flexBasis: '45%' });
+  });
+
+  it('baş rakam sınırlı büyür, öteki yazılar tam ölçeği izler', async () => {
+    await render(
+      <ThemeProvider initialPreference="light">
+        <ThemedText variant="hero" testID="hero">₺530,48</ThemedText>
+        <ThemedText testID="body">Bugün</ThemedText>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('hero').props.maxFontSizeMultiplier).toBe(HERO_MAX_SCALE);
+    expect(screen.getByTestId('body').props.maxFontSizeMultiplier).toBeGreaterThanOrEqual(2);
   });
 });

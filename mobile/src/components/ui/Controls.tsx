@@ -4,63 +4,50 @@ import { t } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Icon, type IconName } from '../Icon';
 import { ThemedText } from '../ThemedText';
+import { useRowStyle } from './RowList';
 
 /**
- * Doluluk çubuğu (önizleme `.bar.lagoon`): ilerleme ve dönem günü için.
- * `onHero` koyu kahraman kartının üstünde okunur kalan ton çiftini kullanır.
+ * Doluluk çubuğu: `goal` birikim ve ilerleme, `spend` harcama. Çubuğun veri ucu
+ * hafif yuvarlak, tabanı düzdür. `marker` (0–1) plan ya da bugün noktasıdır.
  */
 export function ProgressBar({
   value,
   max,
   label,
-  onHero = false,
-  tone = 'water',
+  tone = 'goal',
+  marker,
   testID,
 }: {
   value: number;
   max: number;
   label: string;
-  onHero?: boolean;
-  /** `water` ilerleme (birikim, dönem günü); `spend` harcama payı (önizleme `.bar`). */
-  tone?: 'water' | 'spend';
+  tone?: 'goal' | 'spend' | 'over';
+  marker?: number;
   testID?: string;
 }) {
   const { color, radius } = useTheme();
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const fill = { goal: color.chart.goal, spend: color.chart.barFill, over: color.chart.owes }[tone];
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max, now: value }}
-      style={{ height: 8, borderRadius: radius.pill, overflow: 'hidden' }}
-    >
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: onHero ? color.text.onHeroMuted : color.chart.barTrack, opacity: onHero ? 0.28 : 1 },
-        ]}
-      />
-      <View
-        style={{
-          width: `${ratio * 100}%`,
-          height: '100%',
-          borderRadius: radius.pill,
-          backgroundColor: onHero ? color.chart.flow : tone === 'spend' ? color.chart.barFill : color.chart.goalWater,
-        }}
-      />
+    <View testID={testID} accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: value }} style={styles.track}>
+      <View style={[styles.bar, { backgroundColor: color.chart.barTrack, borderRadius: radius.marker }]}>
+        <View style={{ width: `${ratio * 100}%`, height: '100%', borderTopEndRadius: radius.marker, borderBottomEndRadius: radius.marker, backgroundColor: fill }} />
+      </View>
+      {marker !== undefined ? (
+        <View style={[styles.marker, { start: `${Math.min(1, Math.max(0, marker)) * 100}%`, backgroundColor: color.text.primary }]} />
+      ) : null}
     </View>
   );
 }
 
-/** Yuvarlak simge düğmesi (önizleme `.icon-btn`): 44 pt, ince çerçeve. */
+/** Simge düğmesi: 44 pt, tuş köşeli. */
 export function IconButton({
   icon,
   label,
   onPress,
   disabled = false,
   plain = false,
+  onField = false,
   testID,
 }: {
   icon: IconName;
@@ -69,6 +56,8 @@ export function IconButton({
   disabled?: boolean;
   /** Yerel başlıkta çerçeveyi iOS çizer; ikinci bir daire üst üste binmesin. */
   plain?: boolean;
+  /** Tempo alanının üstünde: çerçevesiz, alanın mürekkebiyle. */
+  onField?: boolean;
   testID?: string;
 }) {
   const { color, radius, borderWidth, minTarget } = useTheme();
@@ -85,28 +74,29 @@ export function IconButton({
         {
           width: minTarget.ios,
           height: minTarget.ios,
-          borderRadius: radius.pill,
-          borderWidth: plain ? 0 : borderWidth.hairline,
+          borderRadius: radius.control,
+          borderWidth: plain || onField ? 0 : borderWidth.hairline,
           borderColor: color.border.divider,
-          backgroundColor: pressed ? color.bg.surfaceMuted : plain ? 'transparent' : color.bg.surface,
+          backgroundColor: onField || plain ? 'transparent' : pressed ? color.bg.surfaceMuted : color.bg.surface,
+          opacity: pressed && (plain || onField) ? 0.6 : 1,
         },
       ]}
     >
-      <Icon name={icon} color={disabled ? color.text.disabled : color.text.primary} />
+      <Icon name={icon} color={disabled ? color.text.disabled : onField ? color.pace.ink : color.text.primary} size={22} />
     </Pressable>
   );
 }
 
-/** Henüz yapılmamış seçenekler için rozet (önizleme `.proto`): kullanıcıya aşama adı değil "Yakında" gösterilir. */
+/** Henüz yapılmamış seçenekler için rozet: kullanıcıya aşama adı değil "Yakında" gösterilir. */
 export function SoonBadge() {
-  const { color, space, borderWidth } = useTheme();
+  const { color, space, radius, borderWidth } = useTheme();
   return (
     <View
       style={{
         borderWidth: borderWidth.hairline,
         borderStyle: 'dashed',
         borderColor: color.border.control,
-        borderRadius: 6,
+        borderRadius: radius.chip,
         paddingHorizontal: space[2],
       }}
     >
@@ -130,6 +120,7 @@ interface RadioRowProps {
 /** Radyo grubundaki tek satır; grup kapsayıcısı `accessibilityRole="radiogroup"` taşır. */
 export function RadioRow({ label, detail, selected, onSelect, divider = false, disabled = false, testID }: RadioRowProps) {
   const { color, space, borderWidth } = useTheme();
+  const rowStyle = useRowStyle();
   return (
     <Pressable
       onPress={onSelect}
@@ -139,17 +130,7 @@ export function RadioRow({ label, detail, selected, onSelect, divider = false, d
       accessibilityLabel={label}
       accessibilityHint={detail}
       testID={testID}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          minHeight: 56,
-          gap: space[4],
-          paddingVertical: space[3],
-          paddingHorizontal: space[5],
-          backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent',
-        },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
+      style={({ pressed }) => [styles.row, rowStyle(pressed, divider), { gap: space[4] }]}
     >
       <View
         style={[
@@ -179,7 +160,7 @@ export function RadioRow({ label, detail, selected, onSelect, divider = false, d
 
 const DAYS_IN_MONTH = 31;
 
-/** Ayın günleri (1–31) için seçim ızgarası (önizleme onboarding `.ob-days`). */
+/** Ayın günleri (1–31) için seçim ızgarası. */
 export function DayPicker({ value, onChange, label, testIDPrefix = 'payday' }: { value: number | null; onChange: (day: number) => void; label: string; testIDPrefix?: string }) {
   const { color, space, radius, minTarget } = useTheme();
   // Yedişerli satırlar ve esnek hücreler: hücreler satırı eşit paylaşır, sağda boşluk kalmaz;
@@ -227,6 +208,9 @@ export function DayPicker({ value, onChange, label, testIDPrefix = 'payday' }: {
 }
 
 const styles = StyleSheet.create({
+  track: { height: 14, justifyContent: 'center' },
+  bar: { height: 10, overflow: 'hidden' },
+  marker: { position: 'absolute', top: 0, bottom: 0, width: 2, marginStart: -1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1, gap: 2 },

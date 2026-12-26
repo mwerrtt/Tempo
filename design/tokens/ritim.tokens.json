@@ -1,0 +1,447 @@
+{
+  "$description": "Tempo · Ritim anlamsal tasarım token'ları (ADR-055). Renkler rol adıyla kullanılır; ekranlar hiçbir zaman ham hex yazmaz. Biçim W3C Design Tokens taslağına yakındır ($value/$type). Denetim: node design/tools/check-tokens.mjs",
+  "meta": {
+    "brand": "Tempo",
+    "direction": "Ritim",
+    "version": "1.0.0",
+    "date": "2026-12-25",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "appearancePreference": {
+      "values": [
+        "system",
+        "light",
+        "dark"
+      ],
+      "default": "system",
+      "rule": "Yalnızca system modunda cihaz değişikliği izlenir. Tercih kalıcı saklanır ve ilk çizimden önce okunur (tema yanıp sönmesi yok). Durum çubuğu, klavye, sayfa/diyalog, gezinme, grafik ve form denetimleri temaya uyar."
+    },
+    "decisions": [
+      "ADR-019",
+      "ADR-026",
+      "ADR-055"
+    ]
+  },
+  "color": {
+    "light": {
+      "bg": {
+        "canvas": { "$type": "color", "$value": "#F4F2F6", "$description": "Uygulama zemini." },
+        "surface": { "$type": "color", "$value": "#FFFFFF", "$description": "Liste, kart ve form yüzeyi." },
+        "surfaceMuted": { "$type": "color", "$value": "#E9E4EC", "$description": "Gömük alan, simge karosu, ilerleme izi." },
+        "hero": { "$type": "color", "$value": "#2A1733", "$description": "Patlıcan. Temposu olmayan özet bloğu (grup, dönem, hedef)." },
+        "accent": { "$type": "color", "$value": "#2A1733", "$description": "Birincil eylem ve + tuşu." },
+        "selected": { "$type": "color", "$value": "#2A1733", "$description": "Seçili gün, seçili segment, seçili çip." },
+        "highlight": { "$type": "color", "$value": "#DCEFF9", "$description": "Bilgi ve öneri kutusu." },
+        "dangerSoft": { "$type": "color", "$value": "#FFE2DC" },
+        "warningSoft": { "$type": "color", "$value": "#FFEFC6" },
+        "successSoft": { "$type": "color", "$value": "#D9F0E3" },
+        "disabled": { "$type": "color", "$value": "#E9E4EC" },
+        "nav": { "$type": "color", "$value": "#FFFFFF", "$description": "Alta oturan sekme çubuğu." },
+        "navActive": { "$type": "color", "$value": "#E9E4EC", "$description": "Basılı sekme." }
+      },
+      "pace": {
+        "calm": { "$type": "color", "$value": "#A9DAF3", "$description": "Gök. Planda ya da planın altında." },
+        "fast": { "$type": "color", "$value": "#FFCF5C", "$description": "Safran. Plandan hızlı." },
+        "over": { "$type": "color", "$value": "#FF9484", "$description": "Nar. Bütçe yetmiyor ya da aşıldı." },
+        "ink": { "$type": "color", "$value": "#2A1733", "$description": "Üç alanın üstündeki metin ve çubuklar; iki temada da aynı." },
+        "inkMuted": { "$type": "color", "$value": "#4A3355", "$description": "Alan üstündeki ikincil metin." },
+        "fill": { "$type": "color", "$value": "#FFFFFF", "$description": "Bugün çubuğunun boş kısmı." }
+      },
+      "text": {
+        "primary": { "$type": "color", "$value": "#2A1733" },
+        "secondary": { "$type": "color", "$value": "#665870" },
+        "onHero": { "$type": "color", "$value": "#FBF8FC" },
+        "onHeroMuted": { "$type": "color", "$value": "#CDBBD6" },
+        "onAccent": { "$type": "color", "$value": "#FFFFFF" },
+        "onSelected": { "$type": "color", "$value": "#FFFFFF" },
+        "onHighlight": { "$type": "color", "$value": "#173B4E" },
+        "link": { "$type": "color", "$value": "#6B2C86" },
+        "danger": { "$type": "color", "$value": "#B3301F", "$description": "Aşım, eksi bakiye. Her zaman simge veya sözcükle birlikte." },
+        "warning": { "$type": "color", "$value": "#7A5600" },
+        "success": { "$type": "color", "$value": "#14684A" },
+        "onDangerSoft": { "$type": "color", "$value": "#7C1F12" },
+        "onWarningSoft": { "$type": "color", "$value": "#5C4200" },
+        "onSuccessSoft": { "$type": "color", "$value": "#0F4A34" },
+        "disabled": { "$type": "color", "$value": "#74687C" },
+        "onNav": { "$type": "color", "$value": "#2A1733" },
+        "onNavMuted": { "$type": "color", "$value": "#665870" }
+      },
+      "border": {
+        "divider": { "$type": "color", "$value": "#E3DDE7", "$description": "Süs çizgisi; tek başına sınır göstermez." },
+        "control": { "$type": "color", "$value": "#857790", "$description": "Giriş alanı kenarı (3:1)." },
+        "focus": { "$type": "color", "$value": "#6B2C86" },
+        "focusOnHero": { "$type": "color", "$value": "#FFCF5C" }
+      },
+      "chart": {
+        "actual": { "$type": "color", "$value": "#2A1733", "$description": "Gerçekleşen değer: çizgi ve yıkama." },
+        "plan": { "$type": "color", "$value": "#1F8FC2", "$description": "Plan çizgisi, düz." },
+        "pace": { "$type": "color", "$value": "#7A3E93", "$description": "Bu hızla çizgisi, kesikli. Uyarı rengi değildir: plandan yavaş gidişi de çizer." },
+        "grid": { "$type": "color", "$value": "#E3DDE7", "$description": "Taban ve kılavuz çizgileri." },
+        "barFill": { "$type": "color", "$value": "#7A3E93", "$description": "Tek seri sıralı çubuk (kategori, bütçe)." },
+        "barTrack": { "$type": "color", "$value": "#E9E4EC", "$description": "Çubuğun boş kısmı." },
+        "fixed": { "$type": "color", "$value": "#7A3E93", "$description": "Sabit giderler." },
+        "variable": { "$type": "color", "$value": "#C98500", "$description": "Değişken giderler." },
+        "discretionary": { "$type": "color", "$value": "#1F8FC2", "$description": "İsteğe bağlı giderler." },
+        "goal": { "$type": "color", "$value": "#1F8FC2", "$description": "Birikim basamakları." },
+        "owed": { "$type": "color", "$value": "#1F8FC2", "$description": "Grupta alacaklı üye." },
+        "owes": { "$type": "color", "$value": "#D9503F", "$description": "Grupta borçlu üye." }
+      },
+      "calendar": {
+        "cash": { "$type": "color", "$value": "#A9DAF3", "$description": "Bu dönemdeki günün tahmini nakdi (gün hücresinin altındaki çubuk)." },
+        "cashNext": { "$type": "color", "$value": "#D5CCDB", "$description": "Sonraki dönem." },
+        "selected": { "$type": "color", "$value": "#2A1733" },
+        "today": { "$type": "color", "$value": "#6B2C86", "$description": "Bugün halkası." }
+      },
+      "marker": {
+        "bill": { "$type": "color", "$value": "#B3301F", "$description": "Fatura · kare." },
+        "savings": { "$type": "color", "$value": "#1B6E96", "$description": "Birikim · yatay çizgi." },
+        "payday": { "$type": "color", "$value": "#14684A", "$description": "Maaş günü · dolu nokta." },
+        "receivable": { "$type": "color", "$value": "#665870", "$description": "Alacak · içi boş halka." }
+      }
+    },
+    "dark": {
+      "bg": {
+        "canvas": { "$type": "color", "$value": "#1A0F20" },
+        "surface": { "$type": "color", "$value": "#271930" },
+        "surfaceMuted": { "$type": "color", "$value": "#38274A" },
+        "hero": { "$type": "color", "$value": "#3B2449" },
+        "accent": { "$type": "color", "$value": "#F5F0F7" },
+        "selected": { "$type": "color", "$value": "#F5F0F7" },
+        "highlight": { "$type": "color", "$value": "#21384A" },
+        "dangerSoft": { "$type": "color", "$value": "#4F211F" },
+        "warningSoft": { "$type": "color", "$value": "#45350F" },
+        "successSoft": { "$type": "color", "$value": "#17402F" },
+        "disabled": { "$type": "color", "$value": "#38274A" },
+        "nav": { "$type": "color", "$value": "#271930" },
+        "navActive": { "$type": "color", "$value": "#38274A" }
+      },
+      "pace": {
+        "calm": { "$type": "color", "$value": "#A9DAF3" },
+        "fast": { "$type": "color", "$value": "#FFCF5C" },
+        "over": { "$type": "color", "$value": "#FF9484" },
+        "ink": { "$type": "color", "$value": "#2A1733" },
+        "inkMuted": { "$type": "color", "$value": "#4A3355" },
+        "fill": { "$type": "color", "$value": "#FFFFFF" }
+      },
+      "text": {
+        "primary": { "$type": "color", "$value": "#F5F0F7" },
+        "secondary": { "$type": "color", "$value": "#B9ABC1" },
+        "onHero": { "$type": "color", "$value": "#F5F0F7" },
+        "onHeroMuted": { "$type": "color", "$value": "#CDBBD6" },
+        "onAccent": { "$type": "color", "$value": "#2A1733" },
+        "onSelected": { "$type": "color", "$value": "#2A1733" },
+        "onHighlight": { "$type": "color", "$value": "#CFE9F7" },
+        "link": { "$type": "color", "$value": "#D5A9EA" },
+        "danger": { "$type": "color", "$value": "#FF9C8D" },
+        "warning": { "$type": "color", "$value": "#FFCF5C" },
+        "success": { "$type": "color", "$value": "#7FD6AC" },
+        "onDangerSoft": { "$type": "color", "$value": "#FFD5CD" },
+        "onWarningSoft": { "$type": "color", "$value": "#FFE4A6" },
+        "onSuccessSoft": { "$type": "color", "$value": "#C3ECD6" },
+        "disabled": { "$type": "color", "$value": "#A090AA" },
+        "onNav": { "$type": "color", "$value": "#F5F0F7" },
+        "onNavMuted": { "$type": "color", "$value": "#B9ABC1" }
+      },
+      "border": {
+        "divider": { "$type": "color", "$value": "#3A2945" },
+        "control": { "$type": "color", "$value": "#8C7A98" },
+        "focus": { "$type": "color", "$value": "#FFCF5C" },
+        "focusOnHero": { "$type": "color", "$value": "#FFCF5C" }
+      },
+      "chart": {
+        "actual": { "$type": "color", "$value": "#F5F0F7" },
+        "plan": { "$type": "color", "$value": "#5FB4E0" },
+        "pace": { "$type": "color", "$value": "#A86FC4" },
+        "grid": { "$type": "color", "$value": "#3A2945" },
+        "barFill": { "$type": "color", "$value": "#A86FC4" },
+        "barTrack": { "$type": "color", "$value": "#3E2D4A" },
+        "fixed": { "$type": "color", "$value": "#A86FC4" },
+        "variable": { "$type": "color", "$value": "#C48A1C" },
+        "discretionary": { "$type": "color", "$value": "#3E9BCB" },
+        "goal": { "$type": "color", "$value": "#5FB4E0" },
+        "owed": { "$type": "color", "$value": "#5FB4E0" },
+        "owes": { "$type": "color", "$value": "#F0806F" }
+      },
+      "calendar": {
+        "cash": { "$type": "color", "$value": "#2F5268" },
+        "cashNext": { "$type": "color", "$value": "#4A3857" },
+        "selected": { "$type": "color", "$value": "#F5F0F7" },
+        "today": { "$type": "color", "$value": "#FFCF5C" }
+      },
+      "marker": {
+        "bill": { "$type": "color", "$value": "#FF9C8D" },
+        "savings": { "$type": "color", "$value": "#5FB4E0" },
+        "payday": { "$type": "color", "$value": "#7FD6AC" },
+        "receivable": { "$type": "color", "$value": "#B9ABC1" }
+      }
+    }
+  },
+  "overlay": {
+    "light": {
+      "scrim": { "$type": "color", "$value": "rgba(42, 23, 51, 0.44)", "$description": "Alt sayfa ve diyalog arkası." }
+    },
+    "dark": {
+      "scrim": { "$type": "color", "$value": "rgba(0, 0, 0, 0.60)" }
+    }
+  },
+  "typography": {
+    "family": {
+      "display": {
+        "$type": "fontFamily",
+        "$value": [
+          "Barlow Condensed",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Rakam, başlık ve durum cümlesi. ₺ ve Türkçe glif denetimi geçti (2026-12-25)."
+      },
+      "text": {
+        "$type": "fontFamily",
+        "$value": [
+          "Barlow",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Gövde metni ve etiketler. ₺ ve Türkçe glif denetimi geçti (2026-12-25)."
+      },
+      "fallbackPlanned": {
+        "$type": "fontFamily",
+        "$value": {
+          "arab": [
+            "Noto Sans Arabic"
+          ],
+          "deva": [
+            "Noto Sans Devanagari"
+          ],
+          "hans": [
+            "Noto Sans SC"
+          ]
+        },
+        "$description": "V2 adayları (OFL). Glif, ₺ ve satır yüksekliği denetimi YAPILMADI; uluslararası sürümden önce doğrulanacak."
+      }
+    },
+    "numerals": {
+      "$value": "proportional-nums",
+      "$description": "Tek başına duran rakam orantılı; alt alta okunan tablo sütunları tabular-nums. Eksi işareti U+2212."
+    },
+    "scale": {
+      "wordmark": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 116, "lineHeight": 120, "letterSpacing": -2 },
+        "$description": "Yalnızca karşılama ekranındaki marka adı. Yazı boyutu ayarıyla büyümez."
+      },
+      "hero": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 88, "lineHeight": 88, "letterSpacing": -1 },
+        "$description": "Bugün ekranının tek ana rakamı. Sığmazsa küçülür, kesilmez."
+      },
+      "display": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 52, "lineHeight": 56, "letterSpacing": -0.5 },
+        "$description": "Diğer ekranların özet tutarı."
+      },
+      "title": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 30, "lineHeight": 34, "letterSpacing": -0.2 }
+      },
+      "state": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 600, "fontSize": 24, "lineHeight": 28, "letterSpacing": 0 },
+        "$description": "Tempo cümlesi."
+      },
+      "heading": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 600, "fontSize": 22, "lineHeight": 26, "letterSpacing": 0 }
+      },
+      "amount": {
+        "$type": "typography",
+        "$value": { "fontFamily": "display", "fontWeight": 600, "fontSize": 20, "lineHeight": 24, "letterSpacing": 0 }
+      },
+      "body": {
+        "$type": "typography",
+        "$value": { "fontFamily": "text", "fontWeight": 400, "fontSize": 16, "lineHeight": 22, "letterSpacing": 0 }
+      },
+      "bodyStrong": {
+        "$type": "typography",
+        "$value": { "fontFamily": "text", "fontWeight": 600, "fontSize": 16, "lineHeight": 22, "letterSpacing": 0 }
+      },
+      "label": {
+        "$type": "typography",
+        "$value": { "fontFamily": "text", "fontWeight": 500, "fontSize": 15, "lineHeight": 20, "letterSpacing": 0 }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": { "fontFamily": "text", "fontWeight": 500, "fontSize": 13, "lineHeight": 17, "letterSpacing": 0 }
+      }
+    },
+    "textScaling": {
+      "$value": {
+        "min": 0.85,
+        "max": 2.0
+      },
+      "$description": "Dynamic Type / yazı boyutu 200%'e kadar; ana rakam satırı kırılır, kesilmez."
+    }
+  },
+  "space": {
+    "0": { "$type": "dimension", "$value": 0 },
+    "1": { "$type": "dimension", "$value": 2 },
+    "2": { "$type": "dimension", "$value": 4 },
+    "3": { "$type": "dimension", "$value": 8 },
+    "4": { "$type": "dimension", "$value": 12 },
+    "5": { "$type": "dimension", "$value": 16 },
+    "6": { "$type": "dimension", "$value": 20 },
+    "7": { "$type": "dimension", "$value": 24 },
+    "8": { "$type": "dimension", "$value": 32 },
+    "9": { "$type": "dimension", "$value": 40 },
+    "10": { "$type": "dimension", "$value": 48 },
+    "screenX": { "$type": "dimension", "$value": 20, "$description": "Ekran yatay kenar boşluğu." }
+  },
+  "radius": {
+    "marker": { "$type": "dimension", "$value": 3, "$description": "Grafik çubuğunun veri ucu; taban düz kalır." },
+    "chip": { "$type": "dimension", "$value": 8, "$description": "Çip ve rozet." },
+    "control": { "$type": "dimension", "$value": 12, "$description": "Giriş alanı, segment, simge karosu." },
+    "key": { "$type": "dimension", "$value": 14, "$description": "Düğme ve + tuşu." },
+    "card": { "$type": "dimension", "$value": 20 },
+    "hero": { "$type": "dimension", "$value": 28, "$description": "Tempo alanının alt köşeleri." },
+    "sheet": { "$type": "dimension", "$value": 28, "$description": "Alt sayfanın üst köşeleri." },
+    "pill": { "$type": "dimension", "$value": 999, "$description": "Yalnızca anahtar ve seçim noktası." }
+  },
+  "borderWidth": {
+    "hairline": { "$type": "dimension", "$value": 1 },
+    "control": { "$type": "dimension", "$value": 1.5 },
+    "focus": { "$type": "dimension", "$value": 2, "$description": "+2 dış boşluk (offset)." },
+    "selected": { "$type": "dimension", "$value": 2 }
+  },
+  "elevation": {
+    "$description": "Ritim düzdür: gölge, degrade ve cam efekti yok. Katman ayrımı renk ve 1px çizgiyle yapılır; yalnızca alt sayfa ve diyaloglar scrim kullanır."
+  },
+  "motion": {
+    "duration": {
+      "instant": { "$type": "duration", "$value": "0ms" },
+      "quick": { "$type": "duration", "$value": "120ms", "$description": "Basma, seçim." },
+      "standard": { "$type": "duration", "$value": "220ms", "$description": "Sayfa geçişi, sayfa açılışı." },
+      "beat": { "$type": "duration", "$value": "420ms", "$description": "Tempo rengi değişimi; ekran başına en fazla bir kez." }
+    },
+    "easing": {
+      "standard": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "reducedMotion": {
+      "$value": "Konum ve ölçek animasyonları kapatılır; yerlerine en fazla 120ms opaklık geçişi gelir. Grafikler son durumlarıyla doğrudan çizilir."
+    }
+  },
+  "layout": {
+    "referenceScreen": {
+      "$value": {
+        "width": 390,
+        "height": 844
+      },
+      "$description": "Tasarım tuvali; gerçek cihazda güvenli alanlar sistemden okunur."
+    },
+    "tabBar": {
+      "$value": {
+        "height": 60,
+        "plusWidth": 60,
+        "plusHeight": 48
+      },
+      "$description": "Alta oturan tam genişlikte çubuk. Alt güvenli alan yüksekliğe eklenir."
+    },
+    "scrollBottomInset": {
+      "$value": 24,
+      "$description": "Sekme çubuğu akışın içindedir ve içeriği örtmez; son satırın altında bu kadar boşluk kalır."
+    }
+  },
+  "a11y": {
+    "minTarget": {
+      "$value": {
+        "ios": 44,
+        "android": 48
+      },
+      "$description": "pt / dp. Görsel olarak küçük öğelerin dokunma alanı genişletilir."
+    },
+    "contrast": {
+      "$value": {
+        "text": 4.5,
+        "largeText": 3,
+        "nonText": 3
+      }
+    },
+    "rules": {
+      "$value": [
+        "Finansal durum yalnızca renkle anlatılmaz: tempo alanı her zaman durum cümlesi taşır; eksi tutarda − işareti bulunur.",
+        "Grafiklerin metin alternatifi vardır: tek cümlelik özet, sürüklenerek ya da ekran okuyucuyla gün gün okuma ve tablo görünümü.",
+        "Gerçekleşen ve tahmin edilen değerler her zaman ayrı etiketlenir ('gerçek', 'tahmin').",
+        "Takvim işaretleri renk + şekil ile ayrılır ve gün ayrıntısında yazıyla tekrarlanır.",
+        "Metin hiçbir zaman grafik rengini giymez; kimliği yanındaki renkli işaret taşır.",
+        "Ekran okuyucu sırası görsel sırayla aynıdır; sekme çubuğu tablist rolündedir."
+      ]
+    },
+    "pairs": [
+      { "fg": "text.primary", "bg": "bg.canvas", "min": 4.5, "use": "Gövde metni / zemin" },
+      { "fg": "text.primary", "bg": "bg.surface", "min": 4.5, "use": "Gövde metni / yüzey" },
+      { "fg": "text.primary", "bg": "bg.surfaceMuted", "min": 4.5, "use": "Metin / gömük alan" },
+      { "fg": "text.secondary", "bg": "bg.canvas", "min": 4.5, "use": "İkincil metin / zemin" },
+      { "fg": "text.secondary", "bg": "bg.surface", "min": 4.5, "use": "İkincil metin / yüzey" },
+      { "fg": "text.secondary", "bg": "bg.surfaceMuted", "min": 4.5, "use": "İkincil metin / gömük alan" },
+      { "fg": "text.onHero", "bg": "bg.hero", "min": 4.5, "use": "Özet bloğu metni" },
+      { "fg": "text.onHeroMuted", "bg": "bg.hero", "min": 4.5, "use": "Özet bloğu ikincil metni" },
+      { "fg": "text.onAccent", "bg": "bg.accent", "min": 4.5, "use": "Birincil düğme etiketi" },
+      { "fg": "text.onSelected", "bg": "bg.selected", "min": 4.5, "use": "Seçili segment" },
+      { "fg": "text.onHighlight", "bg": "bg.highlight", "min": 4.5, "use": "Öneri kutusu" },
+      { "fg": "text.link", "bg": "bg.canvas", "min": 4.5, "use": "Bağlantı / zemin" },
+      { "fg": "text.link", "bg": "bg.surface", "min": 4.5, "use": "Bağlantı / yüzey" },
+      { "fg": "text.danger", "bg": "bg.canvas", "min": 4.5, "use": "Aşım, eksi / zemin" },
+      { "fg": "text.danger", "bg": "bg.surface", "min": 4.5, "use": "Aşım, eksi / yüzey" },
+      { "fg": "text.warning", "bg": "bg.surface", "min": 4.5, "use": "Uyarı metni" },
+      { "fg": "text.success", "bg": "bg.surface", "min": 4.5, "use": "Olumlu metin" },
+      { "fg": "text.success", "bg": "bg.canvas", "min": 4.5, "use": "Olumlu metin / zemin" },
+      { "fg": "text.onDangerSoft", "bg": "bg.dangerSoft", "min": 4.5, "use": "Hata bandı" },
+      { "fg": "text.onWarningSoft", "bg": "bg.warningSoft", "min": 4.5, "use": "Uyarı bandı" },
+      { "fg": "text.onSuccessSoft", "bg": "bg.successSoft", "min": 4.5, "use": "Başarı bandı" },
+      { "fg": "text.disabled", "bg": "bg.disabled", "min": 3, "use": "Devre dışı (WCAG muaf; okunur kalsın)" },
+      { "fg": "text.onNav", "bg": "bg.nav", "min": 4.5, "use": "Etkin sekme etiketi" },
+      { "fg": "text.onNavMuted", "bg": "bg.nav", "min": 4.5, "use": "Pasif sekme etiketi" },
+      { "fg": "text.onNav", "bg": "bg.navActive", "min": 4.5, "use": "Basılı sekme etiketi" },
+      { "fg": "pace.ink", "bg": "pace.calm", "min": 4.5, "use": "Tempo alanı metni / gök" },
+      { "fg": "pace.ink", "bg": "pace.fast", "min": 4.5, "use": "Tempo alanı metni / safran" },
+      { "fg": "pace.ink", "bg": "pace.over", "min": 4.5, "use": "Tempo alanı metni / nar" },
+      { "fg": "pace.inkMuted", "bg": "pace.calm", "min": 4.5, "use": "Tempo alanı ikincil metni / gök" },
+      { "fg": "pace.inkMuted", "bg": "pace.fast", "min": 4.5, "use": "Tempo alanı ikincil metni / safran" },
+      { "fg": "pace.inkMuted", "bg": "pace.over", "min": 4.5, "use": "Tempo alanı ikincil metni / nar" },
+      { "fg": "pace.ink", "bg": "pace.fill", "min": 3, "use": "Bugün çubuğu: dolu / boş" },
+      { "fg": "chart.actual", "bg": "bg.surface", "min": 3, "use": "Gerçekleşen çizgi" },
+      { "fg": "chart.plan", "bg": "bg.surface", "min": 3, "use": "Plan çizgisi" },
+      { "fg": "chart.pace", "bg": "bg.surface", "min": 3, "use": "Bu hızla çizgisi" },
+      { "fg": "chart.barFill", "bg": "chart.barTrack", "min": 3, "use": "Sıralı çubuk / iz" },
+      { "fg": "chart.barFill", "bg": "bg.surface", "min": 3, "use": "Sıralı çubuk / yüzey" },
+      { "fg": "chart.fixed", "bg": "bg.surface", "min": 3, "use": "Sabit gider dilimi" },
+      { "fg": "chart.variable", "bg": "bg.surface", "min": 3, "use": "Değişken gider dilimi" },
+      { "fg": "chart.discretionary", "bg": "bg.surface", "min": 3, "use": "İsteğe bağlı gider dilimi" },
+      { "fg": "chart.goal", "bg": "bg.surface", "min": 3, "use": "Birikim basamağı" },
+      { "fg": "chart.owed", "bg": "bg.surface", "min": 3, "use": "Alacaklı çubuğu" },
+      { "fg": "chart.owes", "bg": "bg.surface", "min": 3, "use": "Borçlu çubuğu" },
+      { "fg": "border.control", "bg": "bg.surface", "min": 3, "use": "Giriş alanı kenarı" },
+      { "fg": "border.focus", "bg": "bg.canvas", "min": 3, "use": "Odak halkası / zemin" },
+      { "fg": "border.focus", "bg": "bg.surface", "min": 3, "use": "Odak halkası / yüzey" },
+      { "fg": "border.focusOnHero", "bg": "bg.hero", "min": 3, "use": "Odak halkası / özet bloğu" },
+      { "fg": "bg.accent", "bg": "bg.nav", "min": 3, "use": "+ tuşu / sekme çubuğu" },
+      { "fg": "text.primary", "bg": "calendar.cash", "min": 4.5, "use": "Gün numarası / nakit çubuğu" },
+      { "fg": "text.primary", "bg": "calendar.cashNext", "min": 4.5, "use": "Gün numarası / sonraki dönem çubuğu" },
+      { "fg": "calendar.today", "bg": "bg.canvas", "min": 3, "use": "Bugün halkası / zemin" },
+      { "fg": "calendar.selected", "bg": "bg.canvas", "min": 3, "use": "Seçili gün / zemin" },
+      { "fg": "marker.bill", "bg": "bg.canvas", "min": 3, "use": "Fatura işareti" },
+      { "fg": "marker.savings", "bg": "bg.canvas", "min": 3, "use": "Birikim işareti" },
+      { "fg": "marker.payday", "bg": "bg.canvas", "min": 3, "use": "Maaş işareti" },
+      { "fg": "marker.receivable", "bg": "bg.canvas", "min": 3, "use": "Alacak işareti" }
+    ]
+  }
+}

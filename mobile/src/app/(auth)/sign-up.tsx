@@ -124,9 +124,9 @@ export default function SignUp() {
       <ThemedText variant="caption" tone="secondary">
         {t('signUp.notice')} {t('signUp.privacy')}
       </ThemedText>
-      <View style={{ gap: space[2] }}>
+      <View style={{ gap: space[4] }}>
         <Button label={t('signUp.submit')} onPress={submit} loading={submitting} testID="sign-up-submit" />
-        <Button label={t('signUp.toSignIn')} variant="text" onPress={() => router.replace('/sign-in')} testID="sign-up-to-sign-in" />
+        <Button label={t('signUp.toSignIn')} variant="secondary" onPress={() => router.replace('/sign-in')} testID="sign-up-to-sign-in" />
       </View>
     </Screen>
   );

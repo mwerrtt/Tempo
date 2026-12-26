@@ -4,15 +4,17 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useAccount } from '../../../auth/AuthProvider';
+import { GoalSteps } from '../../../components/charts/GoalSteps';
 import { AmountField } from '../../../components/finance/AmountField';
 import { DateField } from '../../../components/finance/DateField';
-import { GOAL_TONE, GoalVessel } from '../../../components/finance/GoalVessel';
+import { GOAL_TONE } from '../../../components/finance/goalTone';
 import { Loadable } from '../../../components/finance/Loadable';
 import { WalletChoice } from '../../../components/finance/WalletChoice';
 import { ThemedText } from '../../../components/ThemedText';
 import { Badge } from '../../../components/ui/Badge';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
 import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
@@ -88,7 +90,7 @@ function ContributionForm({ goal, wallets, today }: { goal: SavingsGoal; wallets
 }
 
 function Detail({ goal, wallets, onRemoved }: { goal: SavingsGoal; wallets: Wallet[]; onRemoved: () => void }) {
-  const { color, space, radius } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const { client } = useFinance();
   const { profile } = useAccount();
@@ -114,16 +116,16 @@ function Detail({ goal, wallets, onRemoved }: { goal: SavingsGoal; wallets: Wall
   return (
     <>
       <Stack.Screen options={{ title: goal.name }} />
-      <View style={{ backgroundColor: color.bg.surface, borderRadius: radius.card, padding: space[5], gap: space[2], alignItems: 'center' }} testID="goal-summary">
-        <GoalVessel percent={pct} size={120} />
-        <ThemedText variant="title">{`%${pct}`}</ThemedText>
+      <Card testID="goal-summary">
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[3] }}>
+          <ThemedText variant="display" style={{ flexGrow: 1 }}>{`%${pct}`}</ThemedText>
+          <Badge label={open ? t(`goal.status.${e.status}`) : t('goal.status.closed')} tone={open ? GOAL_TONE[e.status] : 'neutral'} testID="goal-status" />
+        </View>
+        <GoalSteps percent={pct} height={120} wide />
         <ThemedText variant="amount" testID="goal-saved">
           {t('goals.ofPlan', { done: m(goal.saved), planned: m(goal.target) })}
         </ThemedText>
-        <View style={{ alignSelf: 'center' }}>
-          <Badge label={open ? t(`goal.status.${e.status}`) : t('goal.status.closed')} tone={open ? GOAL_TONE[e.status] : 'neutral'} testID="goal-status" />
-        </View>
-      </View>
+      </Card>
 
       {open ? (
         <RowList testID="goal-facts">
@@ -152,7 +154,7 @@ function Detail({ goal, wallets, onRemoved }: { goal: SavingsGoal; wallets: Wall
               <Row
                 key={c.id}
                 label={c.amount > 0 ? t('goal.addMoney') : t('goal.withdraw')}
-                detail={`${formatDate(c.occurredOn, today)} · ${c.transactionId ? t('goal.moved') : t('goal.earmarked')}`}
+                detail={`${formatDate(c.occurredOn, today)}, ${c.transactionId ? t('goal.moved') : t('goal.earmarked')}`}
                 value={money(c.amount, goal.currency, { signDisplay: 'always' })}
                 divider={i > 0}
                 onPress={open ? () => undo(c) : undefined}
@@ -174,7 +176,7 @@ function Detail({ goal, wallets, onRemoved }: { goal: SavingsGoal; wallets: Wall
       ) : (
         <Button variant="secondary" label={t('goal.reopen')} onPress={() => change('active')} loading={action.busy === 'active'} disabled={action.busy !== null} testID="goal-reopen" />
       )}
-      <Button variant="text" label={t('goal.delete')} onPress={() => confirm('goal.deleteTitle', 'goal.deleteBody', 'goal.delete', () => change('deleted'))} disabled={action.busy !== null} testID="goal-delete" />
+      <Button variant="text" danger label={t('goal.delete')} onPress={() => confirm('goal.deleteTitle', 'goal.deleteBody', 'goal.delete', () => change('deleted'))} disabled={action.busy !== null} testID="goal-delete" />
     </>
   );
 }

@@ -82,7 +82,7 @@ export function PreferenceFields({
         />
       </RowList>
       {currencyLoadFailed ? <Banner tone="warn" message={t('prefs.currencyLoadFailed')} /> : null}
-      <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+      <ThemedText variant="caption" tone="secondary">
         {t('prefs.currencyNote')}
       </ThemedText>
 

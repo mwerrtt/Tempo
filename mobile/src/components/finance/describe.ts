@@ -60,7 +60,7 @@ export function describeRow(row: LedgerRow, wallets: readonly Wallet[], categori
   const title = category ? categoryLabel(category) : t(`tx.kind.${row.kind}`);
   return {
     ...base,
-    title: row.kind === 'refund' ? `${title} · ${t('tx.kind.refund')}` : title,
+    title: row.kind === 'refund' ? `${title}, ${t('tx.kind.refund')}` : title,
     walletLine: wallet?.account.type === 'wallet' ? walletName(wallet.account.id) : '—',
     amountText: sign(amount, currency),
     direction: amount > 0 ? 'in' : amount < 0 ? 'out' : 'neutral',

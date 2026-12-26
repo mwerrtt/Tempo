@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Marka SVG'lerinden (design/brand) mobil uygulamanın PNG varlıklarını üretir:
- *   icon.png                  1024, derin deniz kare (app-icon-1024.svg). Köşeleri işletim sistemi yuvarlar.
+ *   icon.png                  1024, gök kare (app-icon-1024.svg). Köşeleri işletim sistemi yuvarlar.
  *   splash-icon.png           1024, saydam, açık zemin işareti (tempo-mark-light.svg)
  *   splash-icon-dark.png      1024, saydam, koyu zemin işareti (tempo-mark-dark.svg)
- *   android-icon-foreground   1024, saydam, koyu zemin işareti; uyarlanabilir simgenin güvenli alanında (%60)
+ *   android-icon-foreground   1024, saydam, açık zemin işareti; uyarlanabilir simgenin güvenli alanında (%60)
  *   android-icon-monochrome   1024, saydam, tek renk işaret (Android 13+ temalı simge)
  * Expo diğer boyutları derlemede bu dosyalardan üretir. Renkler SVG'lerden gelir; burada renk seçilmez.
  *
@@ -35,11 +35,11 @@ const jobs = [
   { file: 'splash-icon-dark.png', body: `<svg viewBox="0 0 64 64" width="100%" height="100%">${inner(svg('tempo-mark-dark.svg'))}</svg>` },
   {
     file: 'android-icon-foreground.png',
-    body: `<svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="translate(12.8 12.8) scale(0.6)">${inner(svg('tempo-mark-dark.svg'))}</g></svg>`,
+    body: `<svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="translate(12.8 12.8) scale(0.6)">${inner(svg('tempo-mark-light.svg'))}</g></svg>`,
   },
   {
     file: 'android-icon-monochrome.png',
-    body: `<svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="translate(12.8 12.8) scale(0.6)">${monochrome(svg('tempo-mark-dark.svg'))}</g></svg>`,
+    body: `<svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="translate(12.8 12.8) scale(0.6)">${monochrome(svg('tempo-mark-light.svg'))}</g></svg>`,
   },
 ];
 

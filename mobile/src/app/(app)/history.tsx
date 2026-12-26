@@ -200,6 +200,7 @@ export default function History() {
                         wallets={wallets.data ?? []}
                         categories={categories.data ?? []}
                         divider={i > 0}
+                        showDate={false}
                         onPress={() => router.push(`/transaction/${r.id}`)}
                       />
                     ))}

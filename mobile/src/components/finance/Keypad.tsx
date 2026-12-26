@@ -42,7 +42,7 @@ export function keypadText(amount: number, currency: CurrencyCode): string {
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'] as const;
 
 /**
- * Hızlı ekleme tuş takımı (önizleme `.keypad`). Her tuş ekran okuyucuda ayrı
+ * Hızlı ekleme tuş takımı. Her tuş ekran okuyucuda ayrı
  * düğmedir; virgül ondalığı olmayan para biriminde devre dışıdır.
  */
 export function Keypad({ value, onChange, currency, testID = 'keypad' }: { value: string; onChange: (next: string) => void; currency: CurrencyCode; testID?: string }) {
@@ -66,15 +66,15 @@ export function Keypad({ value, onChange, currency, testID = 'keypad' }: { value
             style={({ pressed }) => [
               styles.key,
               {
-                minHeight: minTarget.ios + space[1],
-                borderRadius: radius.control,
+                minHeight: minTarget.android + space[1],
+                borderRadius: radius.key,
                 backgroundColor: pressed ? color.bg.surfaceMuted : color.bg.surface,
                 opacity: disabled ? 0.4 : 1,
               },
             ]}
           >
             {key === 'back' ? (
-              <Icon name="backspace" color={color.text.primary} size={22} />
+              <Icon name="backspace" color={color.text.primary} size={24} />
             ) : (
               <ThemedText variant="title" style={{ color: color.text.primary }}>
                 {key}

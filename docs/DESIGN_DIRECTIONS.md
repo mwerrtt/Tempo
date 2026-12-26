@@ -1,6 +1,8 @@
 # Tasarım Yönleri
 
-> **Durum: Gelgit (C) seçildi** — 2026-12-04, kullanıcı kararı (ADR-019 kapandı, ADR-025). Bu belge artık karşılaştırma arşividir. Geçerli tasarım sözleşmesi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), marka kuralları [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), açık/koyu temalı çalışan önizleme [`design/preview/`](../design/preview/) klasöründedir. Aşağıdaki renkler seçim anındaki ilk paletdir; güncel değerler token dosyasındadır.
+> **Güncel durum (2026-12-25): Ritim.** Ürün sahibinin isteğiyle arayüz baştan yapıldı (ADR-055); günlük çubuk fikri aşağıdaki Metronom yönünden gelir, palet ve yazı yenidir. Bu belge üç eski yönün arşividir.
+
+> **O tarihte: Gelgit (C) seçildi** — 2026-12-04, kullanıcı kararı (ADR-019 kapandı, ADR-025). Bu belge artık karşılaştırma arşividir. Geçerli tasarım sözleşmesi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), marka kuralları [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md), açık/koyu temalı çalışan önizleme [`design/preview/`](../design/preview/) klasöründedir. Aşağıdaki renkler seçim anındaki ilk paletdir; güncel değerler token dosyasındadır.
 > **Tuval:** [Tempo — Tasarım Yönleri](https://claude.ai/artifact/PrfVrv8hkXPtbhrvthDf4n) — özel, yalnızca sahibine açık.
 > **Kaynak kopya:** [`design/prototypes/`](../design/prototypes/) (tuval biçimi; aşağıdaki nota bakın).
 

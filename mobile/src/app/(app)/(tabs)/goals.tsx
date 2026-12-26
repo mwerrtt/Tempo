@@ -2,14 +2,16 @@ import { sumMinor } from '@tempo/financial-engine';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { GOAL_TONE, GoalVessel } from '../../../components/finance/GoalVessel';
+import { GoalSteps } from '../../../components/charts/GoalSteps';
+import { GOAL_TONE } from '../../../components/finance/goalTone';
 import { Loadable } from '../../../components/finance/Loadable';
 import { ThemedText } from '../../../components/ThemedText';
 import { Badge } from '../../../components/ui/Badge';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
 import { IconButton, ProgressBar } from '../../../components/ui/Controls';
-import { Row, RowList } from '../../../components/ui/RowList';
+import { Row, RowList, useRowStyle } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
 import { EmptyState } from '../../../components/ui/States';
@@ -22,7 +24,8 @@ import { useStackedLayout } from '../../../theme/textScale';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 function GoalsBody({ view }: { view: CycleView }) {
-  const { color, space, radius, borderWidth } = useTheme();
+  const { space } = useTheme();
+  const rowStyle = useRowStyle();
   const router = useRouter();
   const stacked = useStackedLayout();
   const active = view.goals.filter((g) => g.completedAt === null);
@@ -44,12 +47,9 @@ function GoalsBody({ view }: { view: CycleView }) {
   return (
     <>
       {planned > 0 || contributed > 0 ? (
-        <View
-          style={{ backgroundColor: color.bg.surface, borderRadius: radius.card, borderWidth: borderWidth.hairline, borderColor: color.border.divider, padding: space[5], gap: space[3] }}
-          testID="goals-cycle"
-        >
+        <Card testID="goals-cycle" gap={space[3]}>
           <View style={[styles.head, stacked && styles.column, { gap: space[2] }]}>
-            <ThemedText variant="label" tone="secondary" style={!stacked && styles.fill}>
+            <ThemedText variant="heading" style={!stacked && styles.fill}>
               {t('goals.thisCycle')}
             </ThemedText>
             <ThemedText variant="amount" testID="goals-cycle-amount">
@@ -60,12 +60,12 @@ function GoalsBody({ view }: { view: CycleView }) {
           <ThemedText variant="caption" tone="secondary">
             {t('goals.thisCycleNote')}
           </ThemedText>
-        </View>
+        </Card>
       ) : null}
 
       {active.length > 0 ? (
-        <View style={[styles.grid, { gap: space[3] }]} testID="goals-grid">
-          {evaluated.map(({ g, e }) => {
+        <RowList testID="goals-grid">
+          {evaluated.map(({ g, e }, i) => {
             const pct = goalPercent(g);
             const status = t(`goal.status.${e.status}`);
             return (
@@ -75,31 +75,27 @@ function GoalsBody({ view }: { view: CycleView }) {
                 accessibilityLabel={t('goal.a11y', { name: g.name, p: pct, saved: money(g.saved, g.currency), target: money(g.target, g.currency), status })}
                 onPress={() => router.push(`/goals/${g.id}`)}
                 testID={`goal-card-${g.id}`}
-                style={({ pressed }) => [
-                  stacked ? styles.cardFull : styles.card,
-                  {
-                    backgroundColor: pressed ? color.bg.surfaceMuted : color.bg.surface,
-                    borderRadius: radius.card,
-                    borderWidth: borderWidth.hairline,
-                    borderColor: color.border.divider,
-                    padding: space[4],
-                    gap: space[1],
-                  },
-                ]}
+                style={({ pressed }) => [stacked ? styles.column : styles.head, rowStyle(pressed, i > 0), { gap: space[4], paddingVertical: space[5] }]}
               >
-                <GoalVessel percent={pct} />
-                <ThemedText variant="bodyStrong" numberOfLines={2}>
-                  {g.name}
-                </ThemedText>
-                <ThemedText variant="label">{`%${pct}`}</ThemedText>
-                <ThemedText variant="caption" tone="secondary">
-                  {t('goals.ofPlan', { done: money(g.saved, g.currency), planned: money(g.target, g.currency) })}
-                </ThemedText>
-                <Badge label={status} tone={GOAL_TONE[e.status]} />
+                <View style={[!stacked && styles.fill, { gap: space[1] }]}>
+                  <ThemedText variant="bodyStrong" numberOfLines={stacked ? 3 : 2}>
+                    {g.name}
+                  </ThemedText>
+                  <ThemedText variant="caption" tone="secondary">
+                    {t('goals.ofPlan', { done: money(g.saved, g.currency), planned: money(g.target, g.currency) })}
+                  </ThemedText>
+                  <View style={{ marginTop: space[1] }}>
+                    <Badge label={status} tone={GOAL_TONE[e.status]} />
+                  </View>
+                </View>
+                <View style={[!stacked && styles.steps, { gap: space[1] }]}>
+                  <ThemedText variant="heading">{`%${pct}`}</ThemedText>
+                  <GoalSteps percent={pct} height={48} />
+                </View>
               </Pressable>
             );
           })}
-        </View>
+        </RowList>
       ) : null}
 
       {risky?.e.suggestion && risky.g.deadline ? (
@@ -125,7 +121,7 @@ function GoalsBody({ view }: { view: CycleView }) {
   );
 }
 
-/** Birikim hedefleri: bu dönemin planı, kaplar ve gecikme önerisi. Rakamlar motordan gelir. */
+/** Birikim hedefleri: bu dönemin planı, basamaklar ve gecikme önerisi. Rakamlar motordan gelir. */
 export default function Goals() {
   const { space } = useTheme();
   const router = useRouter();
@@ -133,7 +129,7 @@ export default function Goals() {
   return (
     <Screen aboveTabBar testID="goals-screen">
       <View style={[styles.head, { gap: space[3] }]}>
-        <ThemedText variant="heading" accessibilityRole="header" style={styles.fill}>
+        <ThemedText variant="title" accessibilityRole="header" style={styles.fill}>
           {t('tabs.goals')}
         </ThemedText>
         <IconButton icon="plus" label={t('goals.add')} onPress={() => router.push('/goals/edit')} testID="goals-new" />
@@ -149,7 +145,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center' },
   column: { flexDirection: 'column', alignItems: 'flex-start' },
   fill: { flex: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  card: { flexBasis: '46%', flexGrow: 1 },
-  cardFull: { flexBasis: '100%' },
+  steps: { alignItems: 'flex-end' },
 });

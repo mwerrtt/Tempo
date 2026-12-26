@@ -1,13 +1,13 @@
-# Tempo Marka Rehberi · Gelgit
+# Tempo Marka Rehberi · Ritim
 
-Durum: **Faz 1 kararı** (ADR-025). Görsel değerlerin tek kaynağı [`design/tokens/gelgit.tokens.json`](../design/tokens/gelgit.tokens.json) dosyasıdır; uygulama kuralları [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) belgesindedir. Bu belge markanın ne söylediğini ve nasıl göründüğünü anlatır.
+Durum: **geçerli marka** (2026-12-25, [ADR-055](../DECISIONS.md)). Görsel değerlerin tek kaynağı [`design/tokens/ritim.tokens.json`](../design/tokens/ritim.tokens.json) dosyasıdır; uygulama kuralları [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) belgesindedir.
 
 ## 1. Öz
 
 - **Ad:** Tempo. Değişmez; çevrilmez, büyük harfle yazılmaz ("TEMPO" değil).
-- **Slogan:** *Ay boyu akışını gör.* "Ay" hem gök cismi hem takvim ayıdır. Gelgiti ay yönetir, bütçeyi de maaştan maaşa geçen ay. Slogan çevrilirken bu çift anlam korunamazsa düz anlam tercih edilir ("See your flow, month by month."). Çeviri V2'de anadili konuşan bir çevirmenle yapılır, makine çevirisiyle yayınlanmaz.
-- **Fikir:** Para bir su seviyesidir. Maaşla yükselir, harcamayla çekilir. Tempo kullanıcıya suyun nerede olduğunu ve bu hızla nereye ineceğini sakin bir dille gösterir.
-- **Kişilik:** sakin, açık sözlü, yargılamayan. Bir finans koçu değil, iyi bir gelgit çizelgesi.
+- **Slogan:** *Harcamanın temposunu tut.* "Tempo tutmak" hem ritme eşlik etmek hem hızını kontrol etmektir. Çeviride bu çift anlam korunamazsa düz anlam tercih edilir ("Keep your spending in time."). Çeviri V2'de anadili konuşan bir çevirmenle yapılır.
+- **Fikir:** Her gün bir vuruştur. Harcama günlük payın içinde kaldıkça ritim düzgündür; hızlanınca çubuklar yükselir ve ekranın rengi değişir.
+- **Kişilik:** net, sakin, yargılamayan. Bir finans koçu değil, iyi bir metronom.
 
 ## 2. Ses ve üslup
 
@@ -30,55 +30,45 @@ Tüm kullanıcı metinleri anahtarla saklanır (`today.allowance.title` gibi); k
 
 ## 3. Logo
 
-Ay (kayısı daire) ve iki dalgadan oluşan işaret. Kaynak dosyalar:
+Sarkaç gibi sallanan bir **T**: üst çizgi askı, gövde sarkacın kolu, ucundaki daire paradır. Slogan burada görünür: sarkacı tutan kişi tempoyu tutar. Kaynak dosyalar:
 
 | Dosya | Kullanım |
 |---|---|
-| [`design/brand/tempo-mark-light.svg`](../design/brand/tempo-mark-light.svg) | Açık zemin (kum, köpük) |
-| [`design/brand/tempo-mark-dark.svg`](../design/brand/tempo-mark-dark.svg) | Koyu zemin (gece denizi, derin deniz) |
-| [`design/brand/app-icon-1024.svg`](../design/brand/app-icon-1024.svg) | Uygulama simgesi kaynağı (derin deniz kare). Köşe yuvarlatma işletim sistemine bırakılır. |
+| [`design/brand/tempo-mark-light.svg`](../design/brand/tempo-mark-light.svg) | Açık zemin: T mürekkep, para safran |
+| [`design/brand/tempo-mark-dark.svg`](../design/brand/tempo-mark-dark.svg) | Koyu zemin: T gök, para safran |
+| [`design/brand/app-icon-1024.svg`](../design/brand/app-icon-1024.svg) | Uygulama simgesi: gök kare, mürekkep T, safran para. Köşe yuvarlatma işletim sistemine bırakılır. |
 
 Kurallar:
 
-- Ay her zaman sağ üstte, dalgaların üstünde durur. Dalga sayısı iki.
-- En küçük boyut 20pt. Daha küçükte yalnızca ay ve bir dalga kullanılır (Faz 7'de çizilecek).
-- Çevresinde işaret yüksekliğinin dörtte biri kadar boşluk bırakılır.
-- Yasak: döndürmek, gölge ya da degrade eklemek, renkleri değiştirmek, dalgaları kesikli çizmek (kesikli çizgi "bu hızla" anlamına ayrılmıştır).
-- Yazı işareti Nunito ExtraBold (800) ile "Tempo" biçiminde dizilir. Ayrı bir logotip çizimi yoktur.
+- Kol 22° sağa eğiktir; açı ve oranlar değişmez, işaret aynalanmaz.
+- İşaret yalnızca karşılama ekranında hareket eder (`SwingingMark`). Orada kol daha uzundur ve dikey durur; para, zemin safran ya da nar olunca beyazlaşır.
+- En küçük boyut 20pt. Çevresinde işaret yüksekliğinin dörtte biri kadar boşluk bırakılır.
+- Yasak: döndürmek, gölge ya da degrade eklemek, renkleri değiştirmek.
+- Yazı işareti Barlow Condensed Bold ile "Tempo" biçiminde dizilir; ayrı bir logotip çizimi yoktur.
 
-Simgenin PNG dışa aktarımı Faz 2 başında yapıldı. `design/tools/render-app-icons.mjs`, bu SVG'lerden şu dosyaları üretir: 1024 px simge, açık ve koyu açılış işaretleri, Android uyarlanabilir simgenin ön katmanı (güvenli alan içinde %60) ve tek renk katmanı. Hepsi `mobile/assets/` altındadır; diğer boyutları Expo derlemede üretir. Mağaza incelemesi ve son boyut kontrolü Faz 7'nin işidir.
+`node design/tools/render-app-icons.mjs` bu SVG'lerden `mobile/assets/` altındaki 1024 px simgeyi, açılış işaretlerini ve Android uyarlanabilir simge katmanlarını üretir.
 
 ## 4. Renk kullanımı
 
-- **Derin deniz** (`#0E4F4C`) markanın ana rengidir: hero kart, sekme çubuğu, uygulama simgesi.
-- **Kayısı** (`#F29B6B`) yalnızca dolgu olarak kullanılır: birincil eylem ve + düğmesi. Üzerindeki metin `#0B3D3B`'dir. Kayısı açık zeminde metin rengi olarak kullanılmaz (kumda 1,79:1, köpükte 2,03:1).
-- **Kil** (`#A44A24`) uyarı ve eksi tutar içindir, süs için kullanılmaz.
-- **Lagün ve su tonları** yalnızca nakit miktarını gösterir.
-- Bir ekranda kayısı en fazla iki yerde görünür; yoksa "birincil" anlamını yitirir.
-
-Koyu tema bir renk tersine çevirme değildir. Gece denizi zemin ve ay ışığı metinle aynı sakinlik korunur, kayısı ise gün batımına (`#F5A97F`) döner.
+- **Patlıcan** (`#2A1733`) markanın mürekkebidir: metin, birincil düğme, logo, uygulama simgesi.
+- **Gök** (`#A9DAF3`), **safran** (`#FFCF5C`) ve **nar** (`#FF9484`) yalnızca tempo anlamı taşır: planda, hızlı, bütçe yetmiyor. Süs için kullanılmaz; istisna logo ve karşılama ekranıdır.
+- Bu üç renk açık zeminde metin rengi olmaz. Uyarı ve eksi tutar metni için `text.warning` ve `text.danger` kullanılır.
+- Koyu tema renklerin tersi değildir: zemin koyu patlıcan olur, tempo alanı aynı kalır.
 
 ## 5. Yazı
 
-- **Nunito**: başlık ve rakamlar. Yuvarlak uçlar suyun yumuşaklığını taşır.
-- **Onest**: gövde metni. Sade, Türkçe karakterleri tam.
-- İki font da SIL Open Font License altındadır. Uygulamaya `@expo-google-fonts/nunito` ve `@expo-google-fonts/onest` paketleriyle girer; OFL metni bu paketlerde `LICENSE_FONT` dosyası olarak gelir. Yayından önce (Faz 7) uygulama içi açık kaynak lisansları ekranında gösterilmesi gerekir; bu adım yapılmadan lisans uyumu iddia edilmez.
-- Tutar biçimi yerel ayardan gelir. Türkçe varsayılan: `₺1.234,56`; eksi tutar `−₺1.234,56`. Para birimi işareti ya da kodu her zaman yazılır; çıplak sayı tutar yerine kullanılmaz.
+- **Barlow Condensed**: rakam, başlık ve durum cümlesi. **Barlow**: gövde metni.
+- İkisi de SIL Open Font License altındadır ve `@expo-google-fonts` paketleriyle gelir. Uygulama içi açık kaynak lisansları ekranı yazılmadan lisans uyumu iddia edilmez.
+- Tutar biçimi yerel ayardan gelir. Türkçe varsayılan: `₺1.234,56`; eksi tutar `−₺1.234,56`. Para birimi her zaman yazılır.
 
 ## 6. Görsel dil
 
-- Çizimler düz renkli, kalın çizgili ve yuvarlak uçludur. İnsan figürü, fotoğraf ve stok görsel kullanılmaz.
-- Su yalnızca bir anlam taşıdığında çizilir (bkz. DESIGN_SYSTEM §1).
-- Kaçınılacaklar (proje kuralı):
-  - jenerik yapay zekâ panoları;
-  - mor/mavi degrade ve cam efekti (glassmorphism);
-  - üst üste kart yığınları;
-  - emoji bolluğu;
-  - her yerde aynı köşe yarıçapı;
-  - gereğinden büyük başlıklar.
+- Ana motif çubuktur ve veri taşır. Çubuk yalnızca karşılama ekranında süs olarak kullanılır: sarkaç geçtikçe altındaki gün çubukları uzar.
+- Simgeler çizgisel, yuvarlak uçlu ve tek renktir. İnsan figürü, fotoğraf ve stok görsel yok.
+- Kaçınılacaklar (proje kuralı): jenerik yapay zekâ panoları; mor/mavi degrade ve cam efekti; üst üste kart yığınları; emoji bolluğu; her yerde aynı köşe yarıçapı; gereğinden büyük başlıklar.
 
 ## 7. Uluslararası kullanım (V2 hazırlığı)
 
-- Ad ve logo her dilde aynıdır. Arapça arayüzde logo aynalanmaz; ay sağ üstte kalır.
+- Ad ve logo her dilde aynıdır. Arapça arayüzde logo aynalanmaz.
 - Slogan ve tüm metinler anadili konuşan çevirmenle uyarlanır. Kullanıcı verisi çeviri ya da yapay zekâ hizmetine gönderilmez (ADR-022).
 - Hedef diller: `tr` (varsayılan), `en`, `zh-Hans`, `hi`, `es`, `ar`. Ayrıntı ADR-028'dedir.

@@ -77,14 +77,14 @@ function Detail({ row, wallets, categories, plans }: { row: LedgerRow } & Pick<C
         <Row label={t('tx.date')} value={formatWeekdayDate(row.occurredOn)} />
         <Row label={row.kind === 'transfer' ? `${t('tx.fromWallet')} → ${t('tx.toWallet')}` : t('tx.wallet')} value={d.walletLine} divider />
         {category ? <Row label={t('tx.category')} value={categoryLabel(category)} divider /> : null}
-        {planName && row.plannedOn ? <Row label={t('tx.plan')} value={`${planName} · ${formatDayMonth(row.plannedOn)}`} divider testID="tx-plan" /> : null}
+        {planName && row.plannedOn ? <Row label={t('tx.plan')} value={`${planName}, ${formatDayMonth(row.plannedOn)}`} divider testID="tx-plan" /> : null}
         {row.installmentCount && row.installmentFirstDue ? <Row label={t('add.installments')} value={t('installments.count', { n: row.installmentCount })} detail={t('tx.installmentFirst', { date: formatDayMonth(row.installmentFirstDue) })} divider testID="tx-installments" /> : null}
         {row.unplannedEssential ? <Row label={t('add.unplannedEssential')} value={t('common.yes')} divider /> : null}
         {row.fx ? (
           <Row
             label={t('tx.fx')}
             value={t('tx.fxValue', { base: row.fx.base, rate: rateInputText(row.fx.rate), quote: row.fx.quote })}
-            detail={`${t('tx.fxSource', { when: formatDayMonth(row.fx.observedAt.slice(0, 10)) })}${row.fx.label ? ` · ${row.fx.label}` : ''}`}
+            detail={`${t('tx.fxSource', { when: formatDayMonth(row.fx.observedAt.slice(0, 10)) })}${row.fx.label ? `, ${row.fx.label}` : ''}`}
             divider
             testID="tx-fx"
           />
@@ -103,7 +103,7 @@ function Detail({ row, wallets, categories, plans }: { row: LedgerRow } & Pick<C
       {effective && !EDITABLE_KINDS.has(row.kind) && DELETABLE.has(row.kind) ? <Banner tone="info" message={t('tx.notEditable')} /> : null}
       {effective && !DELETABLE.has(row.kind) ? <Banner tone="info" message={t(row.kind.startsWith('group_') ? 'tx.managedInGroup' : 'tx.managedInDebts')} testID="tx-managed" /> : null}
       {effective && DELETABLE.has(row.kind) ? (
-        <Button variant="text" label={t('tx.delete')} onPress={confirmDelete} loading={action.busy === 'delete'} disabled={action.busy !== null} testID="tx-delete" />
+        <Button variant="text" danger label={t('tx.delete')} onPress={confirmDelete} loading={action.busy === 'delete'} disabled={action.busy !== null} testID="tx-delete" />
       ) : null}
     </>
   );

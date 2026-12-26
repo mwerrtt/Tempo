@@ -13,6 +13,7 @@ import { ThemedText } from '../../../components/ThemedText';
 import { Badge } from '../../../components/ui/Badge';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
 import { ProgressBar } from '../../../components/ui/Controls';
 import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
@@ -104,7 +105,7 @@ function EventForm({ debt, wallets, today }: { debt: DebtRecord; wallets: Wallet
 }
 
 function Detail({ debt, wallets, onDeleted }: { debt: DebtRecord; wallets: Wallet[]; onDeleted: () => void }) {
-  const { space, color, radius } = useTheme();
+  const { space } = useTheme();
   const { client } = useFinance();
   const { profile } = useAccount();
   const action = useAction();
@@ -120,12 +121,12 @@ function Detail({ debt, wallets, onDeleted }: { debt: DebtRecord; wallets: Walle
   return (
     <>
       <Stack.Screen options={{ title: debt.person }} />
-      <View style={{ backgroundColor: color.bg.surface, borderRadius: radius.card, padding: space[5], gap: space[2] }} testID="debt-summary">
+      <Card gap={space[3]} testID="debt-summary">
         <Badge label={t(`debt.status.${s.status}`)} tone={DEBT_TONE[s.status]} testID="debt-status" />
         <ThemedText variant="label" tone="secondary">
           {debt.direction === 'lent' ? t('debt.owesYou', { name: debt.person }) : t('debt.youOwe', { name: debt.person })}
         </ThemedText>
-        <ThemedText variant="heading" testID="debt-outstanding">
+        <ThemedText variant="display" adjustsFontSizeToFit numberOfLines={1} testID="debt-outstanding">
           {m(s.outstanding)}
         </ThemedText>
         <ProgressBar value={s.paid + s.forgiven} max={debt.principal} label={t('debt.progress')} />
@@ -133,7 +134,7 @@ function Detail({ debt, wallets, onDeleted }: { debt: DebtRecord; wallets: Walle
           {t('goals.ofPlan', { done: m(s.paid + s.forgiven), planned: m(debt.principal) })}
         </ThemedText>
         {s.overdueDays > 0 ? <ThemedText tone="danger">{t('debt.overdueDays', { n: s.overdueDays })}</ThemedText> : null}
-      </View>
+      </Card>
 
       <RowList>
         <Row label={t('debt.form.createdOn')} value={formatDate(debt.createdOn, today)} />
@@ -148,7 +149,7 @@ function Detail({ debt, wallets, onDeleted }: { debt: DebtRecord; wallets: Walle
               <Row
                 key={i.dueOn}
                 label={t('installments.nth', { i: n + 1, n: s.installments!.length })}
-                detail={`${formatDate(i.dueOn, today)} · ${t(`debt.status.${i.remaining === 0 ? 'settled' : i.overdue ? 'overdue' : 'open'}`)}`}
+                detail={`${formatDate(i.dueOn, today)}, ${t(`debt.status.${i.remaining === 0 ? 'settled' : i.overdue ? 'overdue' : 'open'}`)}`}
                 value={m(i.amount)}
                 divider={n > 0}
               />

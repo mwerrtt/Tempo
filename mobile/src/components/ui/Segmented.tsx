@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useStackedLayout } from '../../theme/textScale';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ThemedText } from '../ThemedText';
 
@@ -9,7 +10,11 @@ export interface Segment<T extends string> {
   disabled?: boolean;
 }
 
-/** Bölümlü seçim (önizleme hızlı ekleme: Gider · Gelir · Transfer). Ekran okuyucuda sekme grubu. */
+/**
+ * Bölümlü seçim (hızlı eklemede Gider, Gelir, Transfer). Ekran okuyucuda sekme grubu.
+ * Büyük yazıda tek sıraya sıkışan etiketler farklı boylara küçülüyordu: iki seçenek alt
+ * alta, daha fazlası ikişerli dizilir.
+ */
 export function Segmented<T extends string>({
   segments,
   value,
@@ -24,12 +29,14 @@ export function Segmented<T extends string>({
   testID?: string;
 }) {
   const { color, space, radius, minTarget } = useTheme();
+  const stacked = useStackedLayout();
+  const cell = stacked ? { flexGrow: 1, flexBasis: segments.length > 2 ? ('45%' as const) : ('100%' as const) } : styles.equal;
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
       testID={testID}
-      style={[styles.row, { backgroundColor: color.bg.surfaceMuted, borderRadius: radius.control, padding: space[1], gap: space[1] }]}
+      style={[styles.row, stacked && styles.wrap, { backgroundColor: color.bg.surfaceMuted, borderRadius: radius.control, padding: space[1], gap: space[1] }]}
     >
       {segments.map((s) => {
         const selected = s.value === value;
@@ -44,15 +51,16 @@ export function Segmented<T extends string>({
             testID={testID ? `${testID}-${s.value}` : undefined}
             style={[
               styles.segment,
+              cell,
               {
                 minHeight: minTarget.ios,
-                borderRadius: radius.control - 2,
+                borderRadius: radius.chip,
                 paddingHorizontal: space[3],
                 backgroundColor: selected ? color.bg.selected : 'transparent',
               },
             ]}
           >
-            {/* Büyük yazı boyutunda "Transfer" "Tra…" diye kesiliyordu: etiket tek satırda küçülerek sığar. */}
+            {/* Yine de sığmayan etiket "Tra…" diye kesilmez, tek satırda küçülür. */}
             <ThemedText
               variant="label"
               numberOfLines={1}
@@ -71,5 +79,7 @@ export function Segmented<T extends string>({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  wrap: { flexWrap: 'wrap' },
+  equal: { flex: 1 },
+  segment: { alignItems: 'center', justifyContent: 'center' },
 });

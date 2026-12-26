@@ -1,4 +1,4 @@
-import { evaluateCycle, type LedgerTransaction } from '@tempo/financial-engine';
+import { dailyRhythm, evaluateCycle, type LedgerTransaction } from '@tempo/financial-engine';
 
 import { buildFinancialCalendar } from '../data/calendarView';
 import { buildCycleContext } from '../data/cycleInput';
@@ -28,13 +28,15 @@ const debt = (id: string, direction: 'lent' | 'borrowed', dueOn: string): DebtRe
 
 function calendarOf(ledger: LedgerRow[], wallets: Wallet[], debts: DebtRecord[] = [], purchases: LedgerTransaction[] = []) {
   const ctx = buildCycleContext({ settings, today, currency: 'TRY', wallets, categories, plans: basePlans, ledger, debts, installmentPurchases: purchases });
+  const evaluation = evaluateCycle(ctx.input);
   const view: CycleView = {
     today,
     isCurrent: true,
     currency: 'TRY',
     ctx,
-    evaluation: evaluateCycle(ctx.input),
+    evaluation,
     series: null,
+    rhythm: dailyRhythm(ctx.input, evaluation),
     wallets,
     categories,
     plans: basePlans,

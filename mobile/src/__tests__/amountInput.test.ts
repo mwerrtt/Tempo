@@ -1,4 +1,4 @@
-import { parseAmount, parseRate, rateInputText } from '../lib/amount';
+import { amountInputText, money, parseAmount, parseRate, rateInputText } from '../lib/amount';
 import { applyKey, keypadText } from '../components/finance/Keypad';
 
 const typeKeys = (keys: string[], currency: 'TRY' | 'JPY' | 'KWD' = 'TRY') => keys.reduce((text, k) => applyKey(text, k, currency), '');
@@ -35,6 +35,14 @@ describe('hızlı ekleme tuş takımı', () => {
       const back = parseAmount(keypadText(minor, 'TRY'), 'TRY');
       expect(back).toEqual({ ok: true, value: minor });
     }
+  });
+});
+
+describe('ekrandaki tutar', () => {
+  it('eksi tutar eksi işaretiyle yazılır; giriş alanı metni klavyedeki çizgiyi korur', () => {
+    expect(money(-50_000, 'TRY')).toBe('−₺500,00');
+    expect(money(50_000, 'TRY', { signDisplay: 'always' })).toBe('+₺500,00');
+    expect(amountInputText(-50_000, 'TRY')).toBe('-500,00');
   });
 });
 

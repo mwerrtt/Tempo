@@ -3,9 +3,9 @@
 > İlke: uygulamanın açılması başarı ölçütü değildir. Her tamamlanan özellik gerçek testlerle doğrulanır; testler çalıştırılmadan başarı iddia edilmez.
 > Komutlar: `npm test` (tasarım + motor + mobil + DB/PGlite) · `npm run test:db:pg` (DB testleri gerçek Postgres 16'da, Docker gerekir) · `npm run test:db:http` (DB ve HTTP testleri yerel Supabase yığınında, Docker gerekir) · `npm run typecheck` · `npm run lint` · `npm run preview:screens` (ekran görüntüleri).
 
-## 0. Güncel sonuçlar (2026-12-24)
+## 0. Güncel sonuçlar (2026-12-27)
 
-Tasarım 100 çift + 10 · motor 164 · mobil 180 (27 dosya) · DB: PGlite 111 (28 atlandı), Postgres 16 114 (25 atlandı), yerel Supabase 139. Hepsi geçti. Faz 3 sonrası özellikleri koruyan testler:
+Tasarım 112 çift + 10 · motor 173 · mobil 191 (29 dosya) · DB: PGlite 111 (28 atlandı), Postgres 16 114 (25 atlandı), yerel Supabase 139. Hepsi geçti. Faz 3 sonrası özellikleri koruyan testler:
 
 | Konu | Mobil | Veritabanı |
 |---|---|---|
@@ -22,9 +22,9 @@ Yok: Android, gerçek cihaz, Maestro, barındırılan sunucu, performans ölçü
 
 | Paket | Araç | Test | Sonuç |
 |---|---|---|---|
-| `design/tools/check-tokens.mjs` | Node | 100 kontrast çifti (iki tema × 50) + anahtar eşleşmesi | ✅ geçti |
+| `design/tools/check-tokens.mjs` | Node | 112 kontrast çifti (iki tema × 56) + anahtar eşleşmesi | ✅ geçti |
 | `design/tools/*.test.ts` | Vitest 5 | 10 (önizleme verisi, token CSS'i, mobil tema modülü güncelliği; belge tutarlılığı 7: Node sürüm aralığı) | ✅ geçti |
-| `packages/financial-engine` | Vitest 5 | 164 (13 dosya) | ✅ geçti |
+| `packages/financial-engine` | Vitest 5 | 173 (14 dosya) | ✅ geçti |
 | `supabase/tests` (varsayılan) | Vitest 5 + PGlite 0.6 (Postgres 17 WASM) | 90 geçti, 23 atlandı (10 dosya) | ✅ geçti; atlananlar gerçek sunucu ister (3 eşzamanlılık, 20 HTTP) |
 | `supabase/tests` (`npm run test:db:pg`) | Vitest 5 + `pg` + Docker `postgres:16-alpine` (16.14) | 93 geçti, 20 atlandı (HTTP) | ✅ geçti |
 | `supabase/tests` (`npm run test:db:http`) | Yerel Supabase yığını: Postgres 17.12, GoTrue 2.199, PostgREST 16.6, Kong 2.8.1, Mailpit 1.31 | 113 (HTTP 20 dahil: OTP ile parola sıfırlama ve kurtarma e-postası, onboarding RPC, zayıf parola, mobil veri katmanıyla Faz 3 akışı) | ✅ geçti |
@@ -34,6 +34,7 @@ Yok: Android, gerçek cihaz, Maestro, barındırılan sunucu, performans ölçü
 | Expo Doctor | `npx expo-doctor` (`mobile/`) | 20 denetim | ✅ 20/20 |
 | iOS Simulator, yerel uygulama | Expo Release derlemesi, iPhone 17 (iOS 26.1), yerel Supabase yığını | Faz 3: kurulum ve uzlaştırma → Bugün → hızlı ekleme ve etki önizlemesi → düzenleme → silme (veritabanında aynı tarihli ters kayıt) → Geçmiş → transfer → Analiz → CSV paylaşımı; açık ve koyu; klavye; büyük yazı boyutu; 82,8 sn demo kaydı | ✅ `mobile/screenshots/ios/phase3-*` (25 kare); 5 sorun bulundu ve regresyon testiyle kapatıldı (ADR-047) |
 | iOS Simulator, küçük ekran | Expo Release derlemesi, iPhone SE 3. nesil (375×667 pt, iOS 26.1, tr-TR), yerel Supabase yığını | Kalite turu: tüm uygulanmış ekranlar açık ve koyu temada; kayıt, giriş, onboarding, kurulum, cüzdan, gelir/gider/transfer/iade, düzenleme, silme, kategori, klavye, alt sayfa, uzun adlar, büyük tutarlar; %200 yazı (`accessibility-extra-extra-extra-large`, uygulama sınırı 2,0); dokunma hedefleri; parola sıfırlama elle (kod yerel Mailpit'ten; eski parola 400, yeni 200); oturum kalıcılığı ve çıkış; A → B → C hesap geçişinde ve HTTP'de yalıtım; 46,8 sn demo kaydı. VoiceOver simülatörde yok | ✅ `mobile/screenshots/ios/phase3-se-*` (34 kare, düzeltme öncesi 6 dahil); 17 arayüz sorunu (normal boyutta 10, %200'de 6, düzenleme sonrası uyarı) ve 1 betik yarışı bulundu ve regresyon testiyle kapatıldı (ADR-048) |
+| iOS Simulator, yeni arayüz (Ritim) | Expo Release derlemesi, iPhone 17 Pro Max ve iPhone SE 3. nesil (iOS 26.1), yerel Supabase yığını | Karşılama, giriş, Bugün, Analiz (iki sekme), Gruplar ve grup ayrıntısı, Hedefler ve hedef ayrıntısı, takvim, bütçeler, borçlar, cüzdanlar, planlar, kategoriler, geçmiş ve süzgeçleri, kayıt ayrıntısı, taksitli hızlı ekleme, formlar, ayarlar; Pro Max'te açık ve koyu tema ile büyük yazı (`accessibility-extra-large`), SE'de açık tema | ✅ `mobile/screenshots/ios/ritim-*` |
 
 Kalite turunda eklenen: mobil 14 (2 yeni dosya). Faz 3'te eklenen: DB/HTTP 31 (`phase3-ledger.test.ts` 26, `phase3-http.test.ts` 3, kurtarma e-postası 2; Faz 1 ters kayıt testleri aynı tarih kuralına güncellendi), mobil 68 (8 yeni dosya; `secureStorage` yeniden yazıldı). Faz 2.1'de eklenen: motor 13 (kur zaman damgası 9, ters kayıt kuralları 4), DB 11 (`onboarding.test.ts`, `engine-sql-parity.test.ts`), HTTP 3, mobil 35, belge tutarlılığı 7. Faz 2 başında eklenen: mobil 14 test, tema modülü güncellik testi (1). Faz 1 tabanı: motor 113, DB 27.
 

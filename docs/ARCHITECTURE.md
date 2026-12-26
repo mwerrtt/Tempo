@@ -7,7 +7,7 @@
 ```text
 ┌──────────────────────── Mobil uygulama (Expo SDK 58, RN 0.88, yeni mimari) ─────────────────────────┐
 │  Expo Router (ekranlar, sekmeler, alt sayfalar, derin bağlantılar)                                    │
-│  UI: Gelgit tasarım sistemi (token'lar, açık/koyu) · Reanimated · Gesture Handler · Haptics          │
+│  UI: Ritim tasarım sistemi (token'lar, açık/koyu)  · Reanimated · Gesture Handler · Haptics          │
 │  Durum: TanStack Query (sunucu verisi) · Zustand (UI durumu) · React Hook Form + Zod (formlar)       │
 │  Alan katmanı: @tempo/financial-engine (saf TS)  ←  yerel veriden hesaplar, çevrimdışı çalışır       │
 │  Veri katmanı: expo-sqlite (yerel kopya) + outbox (bekleyen yazmalar) → senkron servisi              │
@@ -42,8 +42,8 @@ Tempo/
 │   ├── assets/                  # simge ve açılış PNG'leri (design/tools/render-app-icons.mjs)
 │   └── screenshots/ios/         # yerel uygulamanın iOS Simulator kareleri
 ├── design/
-│   ├── tokens/                  # gelgit.tokens.json — renk, yazı, ölçü için tek kaynak
-│   ├── preview/                 # bağımsız HTML önizleme (açık/koyu), ekran görüntüleri
+│   ├── tokens/                  # ritim.tokens.json — renk, yazı, ölçü için tek kaynak
+│   ├── preview/                 # eski Gelgit yönünün HTML önizlemesi (arşiv)
 │   ├── brand/                   # logo ve uygulama ikonu SVG'leri
 │   ├── prototypes/              # üç yönün tuval kaynakları (arşiv)
 │   └── tools/                   # token, font ve önizleme denetimleri
@@ -101,7 +101,7 @@ Tempo/
 |---|---|---|
 | Motor birim + değişmez | Vitest 5 | ✅ 150 test (13 dosya) |
 | Veritabanı / RLS | Vitest + PGlite (Postgres 17, WASM) varsayılan; `npm run test:db:pg` ile Docker'da Postgres 16; `npm run test:db:http` ile yerel Supabase yığını | ✅ PGlite 53 geçti, 15 atlandı · Postgres 16: 56 geçti, 12 atlandı (HTTP) · Supabase yığını: 68 geçti (HTTP 12 dahil, AUDIT A7) |
-| Tasarım | Token kontrast denetimi; önizleme verisi, token CSS'i ve mobil tema modülü güncelliği (Vitest) | ✅ 100 çift + 3 test |
+| Tasarım | Token kontrast denetimi; önizleme verisi, token CSS'i ve mobil tema modülü güncelliği (Vitest) | ✅ 112 çift + 3 test |
 | Bileşen | jest-expo 58 + React Native Testing Library 14 | ✅ 14 test (5 dosya): tema, katalog, görünüm tercihi, ana ekran, gezinme |
 | Lint | ESLint 9 + eslint-config-expo; ham renk ve yön bağımlı stil yasağı | ✅ 0 sorun |
 | Yerel uygulama (görsel) | iOS Simulator (iPhone 17, iOS 26.1), Release derlemesi; ekran kaydıyla soğuk açılış | ✅ `mobile/screenshots/ios/` |
@@ -162,9 +162,9 @@ Mobil bağımlılıklar (`mobile/package.json`; sürümler `npx expo install` il
 |---|---|---|
 | `expo`, `expo-router`, `react`, `react-native`, `react-native-screens`, `react-native-safe-area-context` | uygulama | Expo SDK 58 çatısı ve gezinme |
 | `expo-sqlite` | uygulama | görünüm tercihinin eşzamanlı saklanması (`kv-store`); ileride yerel veri katmanı |
-| `expo-font`, `@expo-google-fonts/nunito`, `@expo-google-fonts/onest` | uygulama | Gelgit yazı yüzleri (OFL) |
+| `expo-font`, `@expo-google-fonts/barlow`, `@expo-google-fonts/barlow-condensed` | uygulama | Ritim yazı yüzleri (OFL) |
 | `expo-splash-screen`, `expo-system-ui`, `expo-constants`, `expo-linking`, `expo-status-bar` | uygulama | açılış ekranı ve kök zemin rengi; Expo Router'ın istediği modüller |
-| `react-native-svg` | uygulama | marka işareti ve tema önizlemesi |
+| `react-native-svg` | uygulama | marka işareti, simgeler, tema önizlemesi ve bakiye grafiği |
 | `jest`, `jest-expo`, `@testing-library/react-native`, `@types/jest`, `@types/react` | geliştirme | bileşen testleri |
 | `eslint`, `eslint-config-expo` | geliştirme | lint ve tasarım kuralları |
 

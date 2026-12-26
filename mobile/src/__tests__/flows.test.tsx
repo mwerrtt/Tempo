@@ -50,6 +50,16 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(screen.queryByTestId('today-screen')).toBeNull();
   });
 
+  it('karşılama: logo yeri ölçülünce çizilir, marka adı ve slogan yazılır', async () => {
+    await start(createFakeSupabase());
+    await fireEvent(await screen.findByTestId('welcome-mark'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 402, height: 470 } } });
+    expect(screen.getByTestId('swinging-mark', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Tempo' })).toBeTruthy();
+    expect(screen.getByText('Harcamanın temposunu tut.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kayıt ol' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Giriş yap' })).toBeTruthy();
+  });
+
   it('kayıt → onboarding (iki adım) → Bugün: sahte tutar yok, dönem motordan', async () => {
     const fake = createFakeSupabase({ profile: undefined });
     await start(fake);
@@ -144,7 +154,7 @@ describe('korumalı rotalar ve kimlik akışları', () => {
     expect(screen.getByText('me@example.test')).toBeTruthy();
     expect(screen.getByText('Her ayın 1. günü')).toBeTruthy();
     // Özet satırı saat dilimini Türkçe adıyla gösterir ("Europe/Istanbul" değil).
-    expect(screen.getByText('İstanbul · TRY')).toBeTruthy();
+    expect(screen.getByText('İstanbul, TRY')).toBeTruthy();
 
     // Ağ yokken çıkış: oturum korunur ve kullanıcıya söylenir.
     const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {

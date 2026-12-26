@@ -20,7 +20,8 @@ export default function AuthLayout() {
   return (
     <Stack screenOptions={options}>
       <Stack.Protected guard={!recovering}>
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        {/* Karşılama alanı iki temada da açık renkli: durum çubuğu yazısı koyu. */}
+        <Stack.Screen name="welcome" options={{ headerShown: false, statusBarStyle: 'dark' }} />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
       </Stack.Protected>

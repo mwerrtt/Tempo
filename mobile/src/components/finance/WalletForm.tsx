@@ -213,7 +213,7 @@ export function WalletForm({ onCreated, testID = 'wallet-form' }: { onCreated: (
           />
         ) : null}
       </RowList>
-      <ThemedText variant="caption" tone="secondary" style={{ marginTop: -space[4], paddingHorizontal: space[2] }}>
+      <ThemedText variant="caption" tone="secondary" style={{ marginTop: -space[4] }}>
         {t(`wallet.class.${cls}.detail`)}
       </ThemedText>
       {currency !== profile.currency ? (
@@ -263,7 +263,7 @@ export function WalletForm({ onCreated, testID = 'wallet-form' }: { onCreated: (
 
       {candidates.length > 0 ? (
         <Section title={t('wallet.form.reconcile.title')} testID={`${testID}-reconcile`}>
-          <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+          <ThemedText variant="caption" tone="secondary">
             {t('wallet.form.reconcile.body')}
           </ThemedText>
           <RowList>
@@ -271,7 +271,7 @@ export function WalletForm({ onCreated, testID = 'wallet-form' }: { onCreated: (
               <SwitchRow
                 key={o.key}
                 label={o.name}
-                detail={`${formatDayMonth(o.dueOn)} · ${o.kind === 'income' ? '+' : '−'}${money(o.amount, o.currency)}`}
+                detail={`${formatDayMonth(o.dueOn)}, ${o.kind === 'income' ? '+' : '−'}${money(o.amount, o.currency)}`}
                 value={!excluded.has(o.key)}
                 onChange={(on) =>
                   setExcluded((prev) => {
@@ -288,7 +288,7 @@ export function WalletForm({ onCreated, testID = 'wallet-form' }: { onCreated: (
             ))}
           </RowList>
           {opening !== null && checked.length > 0 ? (
-            <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }} testID={`${testID}-opening`}>
+            <ThemedText variant="caption" tone="secondary" testID={`${testID}-opening`}>
               {t('wallet.form.reconcile.opening', { amount: money(opening, currency) })}
             </ThemedText>
           ) : null}

@@ -1,5 +1,5 @@
-import { Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
-import { Onest_400Regular, Onest_500Medium, Onest_600SemiBold } from '@expo-google-fonts/onest';
+import { Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold } from '@expo-google-fonts/barlow';
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts, type FontSource } from 'expo-font';
 import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -26,11 +26,11 @@ applyNativeAppearance(initialPreference);
 
 /** Token'ların kullandığı her yazı yüzü burada olmalı; eksik ya da fazla anahtar derlemeyi kırar. */
 const FONT_SOURCES: Record<(typeof fontFaces)[number], FontSource> = {
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  Onest_400Regular,
-  Onest_500Medium,
-  Onest_600SemiBold,
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+  Barlow_400Regular,
+  Barlow_500Medium,
+  Barlow_600SemiBold,
 };
 
 const hideSplash = () => SplashScreen.hideAsync().catch(() => {});

@@ -2,6 +2,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { useTheme } from '../../theme/ThemeProvider';
 import { ThemedText } from '../ThemedText';
+import { useRowStyle } from './RowList';
 
 /** Açma/kapama satırı: etiket, açıklama ve yerel anahtar; tüm satır tek erişilebilir öğe. */
 export function SwitchRow({
@@ -21,14 +22,11 @@ export function SwitchRow({
   divider?: boolean;
   testID?: string;
 }) {
-  const { color, space, borderWidth } = useTheme();
+  const { color, space } = useTheme();
+  const rowStyle = useRowStyle();
   return (
     <View
-      style={[
-        styles.row,
-        { minHeight: 56, paddingVertical: space[3], paddingHorizontal: space[5], gap: space[4] },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
+      style={[styles.row, rowStyle(false, divider), { gap: space[4] }]}
     >
       <View style={styles.grow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <ThemedText variant="body" tone={disabled ? 'disabled' : 'primary'}>

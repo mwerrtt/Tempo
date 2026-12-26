@@ -30,7 +30,7 @@ export default function Groups() {
         <Row
           key={g.id}
           label={g.name}
-          detail={`${t(`group.kind.${g.kind}`)} · ${t('group.memberCount', { n: activeMembers(g).length })}`}
+          detail={`${t(`group.kind.${g.kind}`)}, ${t('group.memberCount', { n: activeMembers(g).length })}`}
           value={balance(g)}
           divider={i > 0}
           onPress={() => router.push(`/groups/${g.id}`)}
@@ -43,7 +43,7 @@ export default function Groups() {
   return (
     <Screen aboveTabBar testID="groups-screen">
       <View style={[styles.head, { gap: space[3] }]}>
-        <ThemedText variant="heading" accessibilityRole="header" style={styles.fill}>
+        <ThemedText variant="title" accessibilityRole="header" style={styles.fill}>
           {t('tabs.groups')}
         </ThemedText>
         <IconButton icon="plus" label={t('groups.new')} onPress={() => router.push('/groups/new')} testID="groups-new" />

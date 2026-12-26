@@ -98,7 +98,7 @@
 - **Güncelleme yolu:** Liste değişince yeni motor sürümü + ileriye dönük migration. Eski migration düzenlenmez; geri çekilen kod `historical` olur, eski kayıtlar korunur.
 - **Alternatifler:** `Intl.supportedValuesOf('currency')` (cihazın ICU sürümüne bağlı, fon kodlarını da içerir, üs bilgisi vermez); popüler para birimlerinin elle seçilmiş listesi (MKD gibi gereken kodları kaçırır).
 
-## ADR-025 — Tasarım kimliği Gelgit; token dosyası tek kaynak · Kabul
+## ADR-025 — Tasarım kimliği Gelgit; token dosyası tek kaynak · Yerini ADR-055 aldı
 - **Bağlam:** Üç yön (Pusula, Metronom, Gelgit) hazırlandı; ürün sahibi 2026-12-04'te Gelgit'i seçti. Gelgit bir tasarım kimliğidir, ürün adı Tempo olarak kalır.
 - **Karar:** Renk, yazı, ölçü ve hareket değerlerinin tek kaynağı `design/tokens/gelgit.tokens.json`. Açık ve koyu tema aynı rol adlarını taşır; ekranlar ham hex kullanmaz. `design/tools/check-tokens.mjs` 100 ön plan/arka plan çiftini (iki tema × 50) WCAG eşiklerine göre `npm test` içinde denetler. Önizlemenin `tokens.css` dosyası bu JSON'dan üretilir.
 - **Gerekçe:** Tek kaynak, Faz 2'de tema ve yerel bileşenlerin tasarımdan sapmasını önler; kontrast regresyonu test olarak yakalanır.
@@ -363,3 +363,29 @@
 
 - **Karar:** Çevrimdışı kayıt, realtime, push, Apple/Google ile giriş, fiş eki, otomatik kur ve gelişmiş raporlar ilk sürümde yok.
 - **Neden:** Her biri ücretli hesap, dış hizmet ya da ayrı bir eşitleme tasarımı ister; yarım sunmak yerine arayüzde hiç gösterilmez. Grup ekranı açılınca ve elle yenilenince güncellenir.
+
+## ADR-055 — Arayüz baştan: yeni tasarım yönü Ritim (2026-12-25)
+
+- **Bağlam:** Ürün sahibi arayüzün, grafiklerin ve logonun baştan yapılmasını istedi. ADR-025'teki Gelgit kimliğinin yerini alır; tek token kaynağı, iki tema ve kontrast denetimi kuralları aynen sürer.
+- **Karar:**
+  - Fikir: her gün bir vuruş. Bugün ekranının üstü tempoya göre renk alan bir alandır (gök: planda, safran: hızlı, nar: bütçe yetmiyor) ve dönemin her günü bir çubuktur. Çubuk fikri arşivdeki Metronom yönünden gelir; palet, yazı ve yerleşim yenidir.
+  - Token kaynağı `design/tokens/ritim.tokens.json` (60 rol, 112 kontrast çifti). Yazı: Barlow ve Barlow Condensed.
+  - Logo: üç çubuktan oluşan T (2026-12-26'da değişti, ADR-056). Slogan: "Harcamanın temposunu tut."
+  - Listeler kartsız; kart yalnızca grafik ve özet için. Sekme çubuğu yüzmez, alta oturur.
+  - Grafikler `components/charts/` altında yeniden yazıldı; `TideChart` ve `GoalVessel` kaldırıldı. Takvimde su dolgusu yerine ince nakit çubuğu var.
+  - Motora iki okuma işlevi eklendi: `dailyRhythm` ve `weekdayAverages`. İkisi de `evaluateCycle` toplamlarını günlere böler, yeni kural getirmez.
+- **Neden:** Su eğrisi "param nereye iner" sorusunu gösteriyordu; ürünün asıl sorusu "hangi tempoda harcıyorum". Günlük çubuk bunu doğrudan çizer.
+- **Alternatifler:** Gelgit'i yalnızca yeni renklerle tazelemek (istek baştan yapılmasıydı); Metronom'u olduğu gibi almak (fontu ₺ denetiminden geçmiyordu).
+- **Test:** `rhythm.test.ts` (9), güncellenen mobil akış ve düzen testleri, `check-tokens.mjs`.
+
+## ADR-056 — Logo, karşılama ekranı ve düğmeler (2026-12-26)
+
+- **Bağlam:** Ürün sahibi karşılama ekranını, logoyu ve "Kayıt ol / Giriş yap" düğmelerini beğenmedi; güzel bir logonun sloganla birlikte öne çıktığı, yenilikçi bir ekran istedi.
+- **Karar:**
+  - Logo sarkaç gibi sallanan bir T'dir: üst çizgi askı, gövde kol, uçtaki daire para. Uygulama simgesi gök zeminlidir.
+  - Karşılama ekranında logo dev boydadır ve hareketlidir (`SwingingMark`). Açılışta bir kez salınıp sakinleşir. Parmakla tutulur, çekilir ve bırakılır; salınımın genişliği zemini gökten safrana, sonra nar rengine çevirir. Renk geçişleri dardır; geniş geçişte gök ile safran arası hakiye dönüyordu. Slogandaki "tempoyu tut" böylece ekranda yapılabilir. Hareket azaltma açıksa kendiliğinden sallanmaz.
+  - Düğmeler hap biçiminde ve 56 pt'dir. Karşılamada yan yanadır, ikisi de doludur (mürekkep ve beyaz). Giriş ve kayıt ekranlarında diğerine geçiş çerçeveli düğmedir. Eylemin adı her yerde "Kayıt ol"dur ("Hesap oluştur" kalktı).
+  - Karşılamadaki "Geliştirme sürümü" notu kaldırıldı; sunucu bilgisi Ayarlar'da duruyor.
+- **Neden:** Önceki işaret T'den çok "iTi" gibi okunuyordu ve çubukları bir şey anlatmıyordu. Sarkaç; ad, slogan ve üründeki tempo renklerini tek çizimde birleştirir.
+- **Alternatifler:** Örnek bütçeyle çalışan bir karşılama (yazıldı ve denendi; markayı geri plana attığı için bırakıldı); marka adındaki T'yi sallamak (kol harflerin üstünden geçiyordu).
+- **Test:** `swingingMark.test.tsx` (ölçü, tutma, hareket azaltma), `flows.test.tsx` karşılama testi.

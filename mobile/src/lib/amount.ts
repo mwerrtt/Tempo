@@ -36,9 +36,12 @@ export function amountInputText(amount: Minor, currency: CurrencyCode): string {
   return formatMinor(amount, currency, { symbol: false });
 }
 
-/** Ekranda gösterilen tutar (₺1.234,56). */
+/**
+ * Ekranda gösterilen tutar (₺1.234,56). Eksi tutar kısa çizgiyle değil eksi işaretiyle
+ * (U+2212) yazılır; giriş alanı ve dışa aktarma `-` kullanmaya devam eder.
+ */
 export function money(amount: Minor, currency: CurrencyCode, options: Parameters<typeof formatMinor>[2] = {}): string {
-  return formatMinor(amount, currency, options);
+  return formatMinor(amount, currency, options).replace(/^-/, '−');
 }
 
 /** Para biriminin ondalık basamağı yoksa (JPY) klavye ondalık tuşu göstermez. */

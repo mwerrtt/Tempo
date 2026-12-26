@@ -1,135 +1,159 @@
 // ÜRETİLMİŞ DOSYA — elle düzenlemeyin.
-// Kaynak: design/tokens/gelgit.tokens.json (Gelgit 1.0.0, 2026-12-04)
+// Kaynak: design/tokens/ritim.tokens.json (Ritim 1.0.0, 2026-12-25)
 // Yeniden üretmek için: npm run theme -w @tempo/mobile
 
 /** Anlamsal renk rolleri; tema başına aynı anahtarlar. */
 export const colors = {
   "light": {
     "bg": {
-      "canvas": "#F2E8D8",
-      "surface": "#FBF7F0",
-      "surfaceMuted": "#E9DFCF",
-      "hero": "#0E4F4C",
-      "accent": "#F29B6B",
-      "selected": "#24705F",
-      "highlight": "#F9D9C6",
-      "dangerSoft": "#F6D5CF",
-      "warningSoft": "#F6E7BF",
-      "successSoft": "#D3EAE3",
-      "disabled": "#E9DFCF",
-      "nav": "#0E4F4C",
-      "navActive": "#2F6663"
+      "canvas": "#F4F2F6",
+      "surface": "#FFFFFF",
+      "surfaceMuted": "#E9E4EC",
+      "hero": "#2A1733",
+      "accent": "#2A1733",
+      "selected": "#2A1733",
+      "highlight": "#DCEFF9",
+      "dangerSoft": "#FFE2DC",
+      "warningSoft": "#FFEFC6",
+      "successSoft": "#D9F0E3",
+      "disabled": "#E9E4EC",
+      "nav": "#FFFFFF",
+      "navActive": "#E9E4EC"
+    },
+    "pace": {
+      "calm": "#A9DAF3",
+      "fast": "#FFCF5C",
+      "over": "#FF9484",
+      "ink": "#2A1733",
+      "inkMuted": "#4A3355",
+      "fill": "#FFFFFF"
     },
     "text": {
-      "primary": "#143533",
-      "secondary": "#56645F",
-      "onHero": "#FBF7F0",
-      "onHeroMuted": "#CFE3DE",
-      "onAccent": "#0B3D3B",
-      "onSelected": "#FBF7F0",
-      "onHighlight": "#5E2A12",
-      "link": "#0E4F4C",
-      "danger": "#A44A24",
-      "warning": "#7D5D00",
-      "success": "#1F6B5E",
-      "onDangerSoft": "#7A2416",
-      "onWarningSoft": "#5E4600",
-      "onSuccessSoft": "#174F45",
-      "disabled": "#6B7570",
-      "onNav": "#FBF7F0",
-      "onNavMuted": "#CFE3DE"
+      "primary": "#2A1733",
+      "secondary": "#665870",
+      "onHero": "#FBF8FC",
+      "onHeroMuted": "#CDBBD6",
+      "onAccent": "#FFFFFF",
+      "onSelected": "#FFFFFF",
+      "onHighlight": "#173B4E",
+      "link": "#6B2C86",
+      "danger": "#B3301F",
+      "warning": "#7A5600",
+      "success": "#14684A",
+      "onDangerSoft": "#7C1F12",
+      "onWarningSoft": "#5C4200",
+      "onSuccessSoft": "#0F4A34",
+      "disabled": "#74687C",
+      "onNav": "#2A1733",
+      "onNavMuted": "#665870"
     },
     "border": {
-      "divider": "#E2D6C3",
-      "control": "#7C8A84",
-      "focus": "#0E4F4C",
-      "focusOnHero": "#F5A97F"
+      "divider": "#E3DDE7",
+      "control": "#857790",
+      "focus": "#6B2C86",
+      "focusOnHero": "#FFCF5C"
     },
     "chart": {
-      "flow": "#6CC3B5",
-      "plan": "#FBF7F0",
-      "pace": "#F5A97F",
-      "negative": "#FFC7A6",
-      "barFill": "#C2602F",
-      "barTrack": "#E9DFCF",
-      "goalWater": "#2E8577",
-      "goalVessel": "#0E4F4C"
+      "actual": "#2A1733",
+      "plan": "#1F8FC2",
+      "pace": "#7A3E93",
+      "grid": "#E3DDE7",
+      "barFill": "#7A3E93",
+      "barTrack": "#E9E4EC",
+      "fixed": "#7A3E93",
+      "variable": "#C98500",
+      "discretionary": "#1F8FC2",
+      "goal": "#1F8FC2",
+      "owed": "#1F8FC2",
+      "owes": "#D9503F"
     },
     "calendar": {
-      "waterCycle": "#A9D8CE",
-      "waterNext": "#CFE6E0",
-      "selected": "#24705F",
-      "today": "#0E4F4C"
+      "cash": "#A9DAF3",
+      "cashNext": "#D5CCDB",
+      "selected": "#2A1733",
+      "today": "#6B2C86"
     },
     "marker": {
-      "bill": "#8E3B1A",
-      "savings": "#0E4F4C",
-      "payday": "#1F6B5E",
-      "receivable": "#56645F"
+      "bill": "#B3301F",
+      "savings": "#1B6E96",
+      "payday": "#14684A",
+      "receivable": "#665870"
     }
   },
   "dark": {
     "bg": {
-      "canvas": "#0B2624",
-      "surface": "#12332F",
-      "surfaceMuted": "#1C403B",
-      "hero": "#174B45",
-      "accent": "#F5A97F",
-      "selected": "#6CC3B5",
-      "highlight": "#4A2A1C",
-      "dangerSoft": "#4A2419",
-      "warningSoft": "#3D2E12",
-      "successSoft": "#163F38",
-      "disabled": "#1C403B",
-      "nav": "#174B45",
-      "navActive": "#36625B"
+      "canvas": "#1A0F20",
+      "surface": "#271930",
+      "surfaceMuted": "#38274A",
+      "hero": "#3B2449",
+      "accent": "#F5F0F7",
+      "selected": "#F5F0F7",
+      "highlight": "#21384A",
+      "dangerSoft": "#4F211F",
+      "warningSoft": "#45350F",
+      "successSoft": "#17402F",
+      "disabled": "#38274A",
+      "nav": "#271930",
+      "navActive": "#38274A"
+    },
+    "pace": {
+      "calm": "#A9DAF3",
+      "fast": "#FFCF5C",
+      "over": "#FF9484",
+      "ink": "#2A1733",
+      "inkMuted": "#4A3355",
+      "fill": "#FFFFFF"
     },
     "text": {
-      "primary": "#F3EEE4",
-      "secondary": "#A9B8B3",
-      "onHero": "#F3EEE4",
-      "onHeroMuted": "#C9DAD5",
-      "onAccent": "#0B2624",
-      "onSelected": "#0B2624",
-      "onHighlight": "#F7D3C4",
-      "link": "#6CC3B5",
-      "danger": "#FF9B85",
-      "warning": "#E8C27A",
-      "success": "#86D6C7",
-      "onDangerSoft": "#F7D3C4",
-      "onWarningSoft": "#F3DDB4",
-      "onSuccessSoft": "#CDEDE6",
-      "disabled": "#8FA39E",
-      "onNav": "#F3EEE4",
-      "onNavMuted": "#C9DAD5"
+      "primary": "#F5F0F7",
+      "secondary": "#B9ABC1",
+      "onHero": "#F5F0F7",
+      "onHeroMuted": "#CDBBD6",
+      "onAccent": "#2A1733",
+      "onSelected": "#2A1733",
+      "onHighlight": "#CFE9F7",
+      "link": "#D5A9EA",
+      "danger": "#FF9C8D",
+      "warning": "#FFCF5C",
+      "success": "#7FD6AC",
+      "onDangerSoft": "#FFD5CD",
+      "onWarningSoft": "#FFE4A6",
+      "onSuccessSoft": "#C3ECD6",
+      "disabled": "#A090AA",
+      "onNav": "#F5F0F7",
+      "onNavMuted": "#B9ABC1"
     },
     "border": {
-      "divider": "#24453F",
-      "control": "#6E8A84",
-      "focus": "#F5A97F",
-      "focusOnHero": "#F5A97F"
+      "divider": "#3A2945",
+      "control": "#8C7A98",
+      "focus": "#FFCF5C",
+      "focusOnHero": "#FFCF5C"
     },
     "chart": {
-      "flow": "#6CC3B5",
-      "plan": "#F3EEE4",
-      "pace": "#F5A97F",
-      "negative": "#FFB896",
-      "barFill": "#E08A5A",
-      "barTrack": "#24453F",
-      "goalWater": "#6CC3B5",
-      "goalVessel": "#A9B8B3"
+      "actual": "#F5F0F7",
+      "plan": "#5FB4E0",
+      "pace": "#A86FC4",
+      "grid": "#3A2945",
+      "barFill": "#A86FC4",
+      "barTrack": "#3E2D4A",
+      "fixed": "#A86FC4",
+      "variable": "#C48A1C",
+      "discretionary": "#3E9BCB",
+      "goal": "#5FB4E0",
+      "owed": "#5FB4E0",
+      "owes": "#F0806F"
     },
     "calendar": {
-      "waterCycle": "#1F5F56",
-      "waterNext": "#183F3A",
-      "selected": "#6CC3B5",
-      "today": "#F5A97F"
+      "cash": "#2F5268",
+      "cashNext": "#4A3857",
+      "selected": "#F5F0F7",
+      "today": "#FFCF5C"
     },
     "marker": {
-      "bill": "#F5A97F",
-      "savings": "#F3EEE4",
-      "payday": "#86D6C7",
-      "receivable": "#A9B8B3"
+      "bill": "#FF9C8D",
+      "savings": "#5FB4E0",
+      "payday": "#7FD6AC",
+      "receivable": "#B9ABC1"
     }
   }
 } as const;
@@ -137,72 +161,90 @@ export const colors = {
 /** Alt sayfa ve diyalog arkası. */
 export const overlays = {
   "light": {
-    "scrim": "rgba(20, 53, 51, 0.40)"
+    "scrim": "rgba(42, 23, 51, 0.44)"
   },
   "dark": {
-    "scrim": "rgba(0, 0, 0, 0.55)"
+    "scrim": "rgba(0, 0, 0, 0.60)"
   }
 } as const;
 
 /** Yazı rolleri. fontFamily, yüklenen yazı yüzünün adıdır. */
 export const typography = {
+  "wordmark": {
+    "fontFamily": "BarlowCondensed_700Bold",
+    "fontSize": 116,
+    "lineHeight": 120,
+    "letterSpacing": -2
+  },
+  "hero": {
+    "fontFamily": "BarlowCondensed_700Bold",
+    "fontSize": 88,
+    "lineHeight": 88,
+    "letterSpacing": -1
+  },
   "display": {
-    "fontFamily": "Nunito_800ExtraBold",
-    "fontSize": 40,
-    "lineHeight": 44,
+    "fontFamily": "BarlowCondensed_700Bold",
+    "fontSize": 52,
+    "lineHeight": 56,
     "letterSpacing": -0.5
   },
   "title": {
-    "fontFamily": "Nunito_800ExtraBold",
-    "fontSize": 24,
-    "lineHeight": 30,
+    "fontFamily": "BarlowCondensed_700Bold",
+    "fontSize": 30,
+    "lineHeight": 34,
     "letterSpacing": -0.2
   },
+  "state": {
+    "fontFamily": "BarlowCondensed_600SemiBold",
+    "fontSize": 24,
+    "lineHeight": 28,
+    "letterSpacing": 0
+  },
   "heading": {
-    "fontFamily": "Nunito_700Bold",
-    "fontSize": 18,
-    "lineHeight": 24,
+    "fontFamily": "BarlowCondensed_600SemiBold",
+    "fontSize": 22,
+    "lineHeight": 26,
     "letterSpacing": 0
   },
   "amount": {
-    "fontFamily": "Nunito_700Bold",
-    "fontSize": 16,
-    "lineHeight": 22,
+    "fontFamily": "BarlowCondensed_600SemiBold",
+    "fontSize": 20,
+    "lineHeight": 24,
     "letterSpacing": 0
   },
   "body": {
-    "fontFamily": "Onest_400Regular",
+    "fontFamily": "Barlow_400Regular",
     "fontSize": 16,
     "lineHeight": 22,
     "letterSpacing": 0
   },
   "bodyStrong": {
-    "fontFamily": "Onest_600SemiBold",
+    "fontFamily": "Barlow_600SemiBold",
     "fontSize": 16,
     "lineHeight": 22,
     "letterSpacing": 0
   },
   "label": {
-    "fontFamily": "Onest_500Medium",
-    "fontSize": 14,
-    "lineHeight": 18,
+    "fontFamily": "Barlow_500Medium",
+    "fontSize": 15,
+    "lineHeight": 20,
     "letterSpacing": 0
   },
   "caption": {
-    "fontFamily": "Onest_500Medium",
-    "fontSize": 12,
-    "lineHeight": 16,
-    "letterSpacing": 0.1
+    "fontFamily": "Barlow_500Medium",
+    "fontSize": 13,
+    "lineHeight": 17,
+    "letterSpacing": 0
   }
 } as const;
 
 /** Açılış ekranı kapanmadan yüklenmesi gereken yazı yüzleri. */
 export const fontFaces = [
-  "Nunito_700Bold",
-  "Nunito_800ExtraBold",
-  "Onest_400Regular",
-  "Onest_500Medium",
-  "Onest_600SemiBold"
+  "BarlowCondensed_600SemiBold",
+  "BarlowCondensed_700Bold",
+  "Barlow_400Regular",
+  "Barlow_500Medium",
+  "Barlow_600SemiBold"
 ] as const;
 
 /** Sistem yazı ölçeği sınırları. */
@@ -232,8 +274,9 @@ export const radius = {
   "marker": 3,
   "chip": 8,
   "control": 12,
-  "card": 18,
-  "hero": 24,
+  "key": 14,
+  "card": 20,
+  "hero": 28,
   "sheet": 28,
   "pill": 999
 } as const;
@@ -251,7 +294,7 @@ export const duration = {
   "instant": 0,
   "quick": 120,
   "standard": 220,
-  "tide": 480
+  "beat": 420
 } as const;
 
 /** cubic-bezier katsayıları. */
@@ -260,12 +303,6 @@ export const easing = {
     0.2,
     0,
     0,
-    1
-  ],
-  "tide": [
-    0.45,
-    0,
-    0.55,
     1
   ]
 } as const;
@@ -277,14 +314,11 @@ export const layout = {
     "height": 844
   },
   "tabBar": {
-    "height": 64,
-    "insetX": 16,
-    "insetBottom": 20,
-    "radius": "pill",
-    "fabSize": 52,
-    "fabHitSize": 56
+    "height": 60,
+    "plusWidth": 60,
+    "plusHeight": 48
   },
-  "scrollBottomInset": "tabBar.height + tabBar.insetBottom + 16 + safeArea.bottom"
+  "scrollBottomInset": 24
 } as const;
 
 /** En küçük dokunma hedefi (pt / dp). */

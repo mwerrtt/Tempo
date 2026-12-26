@@ -1,24 +1,23 @@
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '../theme/ThemeProvider';
 
 /** Marka adı çevrilmez ve büyük harfe çevrilmez (BRAND_GUIDELINES §1). */
 export const BRAND_NAME = 'Tempo';
 
-const WAVE_TOP = 'M6 40 q7 -6 14 0 t14 0 t14 0 t14 0';
-const WAVE_BOTTOM = 'M6 52 q7 -6 14 0 t14 0 t14 0 t14 0';
-
 /**
- * Ay ve iki dalga (design/brand/tempo-mark-*.svg). Renkler temadan gelir;
- * yanında yazı işareti durduğu için ekran okuyucuya ayrıca okunmaz.
+ * T harfi bir sarkaçtır (design/brand/tempo-mark-*.svg): üst çizgi askı, gövde
+ * kol, ucundaki daire para. Karşılama ekranında aynı şekil sallanır. Yanında yazı
+ * işareti durduğu için ayrıca okunmaz.
  */
 export function TempoMark({ size = 48 }: { size?: number }) {
   const { scheme, color } = useTheme();
+  const letter = scheme === 'light' ? color.pace.ink : color.pace.calm;
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" accessible={false} importantForAccessibility="no-hide-descendants">
-      <Circle cx={42} cy={20} r={10} fill={color.bg.accent} />
-      <Path d={WAVE_TOP} fill="none" stroke={scheme === 'light' ? color.bg.hero : color.text.primary} strokeWidth={4.5} strokeLinecap="round" />
-      <Path d={WAVE_BOTTOM} fill="none" stroke={color.chart.goalWater} strokeWidth={4.5} strokeLinecap="round" />
+      <Rect x={4} y={3.5} width={54} height={13} rx={6.5} fill={letter} />
+      <Path d="M24.97 12.43 40.33 50.44 52.39 45.58 37.03 7.57z" fill={letter} />
+      <Circle cx={46.36} cy={48.01} r={12.5} fill={color.pace.fast} />
     </Svg>
   );
 }

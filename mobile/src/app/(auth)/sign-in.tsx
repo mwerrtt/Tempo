@@ -78,8 +78,8 @@ export default function SignIn() {
       <View style={{ gap: space[2] }}>
         <Button label={t('signIn.submit')} onPress={submit} loading={submitting} testID="sign-in-submit" />
         <Button label={t('signIn.forgot')} variant="text" onPress={() => router.push('/forgot-password')} testID="sign-in-forgot" />
-        <Button label={t('signIn.toSignUp')} variant="text" onPress={() => router.replace('/sign-up')} testID="sign-in-to-sign-up" />
       </View>
+      <Button label={t('signIn.toSignUp')} variant="secondary" onPress={() => router.replace('/sign-up')} testID="sign-in-to-sign-up" />
     </Screen>
   );
 }

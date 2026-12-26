@@ -30,7 +30,7 @@ interface Props {
 
 /** Tam sayfa seçim listesi: bölge, saat dilimi ve para birimi seçicileri. */
 export function PickerSheet({ visible, title, options, selected, onSelect, onClose, searchable = false, testID }: Props) {
-  const { color, space, radius } = useTheme();
+  const { color, space } = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => (query.trim() ? options.filter((o) => matchesQuery(o, query)) : options), [options, query]);
@@ -67,32 +67,22 @@ export function PickerSheet({ visible, title, options, selected, onSelect, onClo
           accessibilityLabel={title}
           contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: insets.bottom + space[8] }}
           ListEmptyComponent={
-            <ThemedText tone="secondary" style={{ padding: space[5] }}>
+            <ThemedText tone="secondary" style={{ paddingVertical: space[5] }}>
               {t('common.noResults')}
             </ThemedText>
           }
           renderItem={({ item, index }) => (
-            <View
-              style={{
-                backgroundColor: color.bg.surface,
-                borderTopStartRadius: index === 0 ? radius.card : 0,
-                borderTopEndRadius: index === 0 ? radius.card : 0,
-                borderBottomStartRadius: index === filtered.length - 1 ? radius.card : 0,
-                borderBottomEndRadius: index === filtered.length - 1 ? radius.card : 0,
+            <RadioRow
+              label={item.label}
+              detail={item.detail}
+              selected={item.value === selected}
+              divider={index > 0}
+              onSelect={() => {
+                onSelect(item.value);
+                onClose();
               }}
-            >
-              <RadioRow
-                label={item.label}
-                detail={item.detail}
-                selected={item.value === selected}
-                divider={index > 0}
-                onSelect={() => {
-                  onSelect(item.value);
-                  onClose();
-                }}
-                testID={testID ? `${testID}-option-${item.value}` : undefined}
-              />
-            </View>
+              testID={testID ? `${testID}-option-${item.value}` : undefined}
+            />
           )}
         />
       </View>

@@ -7,10 +7,10 @@ import { releaseProblems } from './release/requirements';
 
 /**
  * Uygulama yapılandırması. Açılış ekranı ve kök zemin renkleri token dosyasından
- * okunur (ADR-025): burada ham renk yazılmaz.
+ * okunur (ADR-055): burada ham renk yazılmaz.
  */
-type Tokens = { color: Record<'light' | 'dark', { bg: Record<string, { $value: string }> }> };
-const tokens = JSON.parse(readFileSync(join(__dirname, '..', 'design', 'tokens', 'gelgit.tokens.json'), 'utf8')) as Tokens;
+type Tokens = { color: Record<'light' | 'dark', Record<'bg' | 'pace', Record<string, { $value: string }>>> };
+const tokens = JSON.parse(readFileSync(join(__dirname, '..', 'design', 'tokens', 'ritim.tokens.json'), 'utf8')) as Tokens;
 const bg = (scheme: 'light' | 'dark', role: string) => tokens.color[scheme].bg[role]!.$value;
 
 /** Mağaza derlemesi (`TEMPO_RELEASE=1`): eksik ayar varsa derleme başlamaz. */
@@ -73,7 +73,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     allowBackup: false,
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE'],
     adaptiveIcon: {
-      backgroundColor: bg('light', 'hero'),
+      backgroundColor: tokens.color.light.pace.calm!.$value,
       foregroundImage: './assets/android-icon-foreground.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },

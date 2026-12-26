@@ -1,322 +1,278 @@
-# Tempo Tasarım Sistemi · Gelgit
+# Tempo Tasarım Sistemi · Ritim
 
-Durum: **Faz 1 kararı.** 2026-12-04'te Gelgit (C) yönü seçildi (ADR-019 kapandı, bkz. ADR-025). Bu belge Faz 2'de yazılacak React Native bileşenlerinin sözleşmesidir. Rengin, yazının ve ölçülerin tek kaynağı [`design/tokens/gelgit.tokens.json`](../design/tokens/gelgit.tokens.json) dosyasıdır. Bu belgedeki hex değerleri o dosyadan kopyalanmıştır. Çelişki olursa token dosyası geçerlidir.
-
-Denetim komutu (`npm test` içinde de çalışır):
+Durum: **geçerli tasarım** (2026-12-25, [ADR-055](../DECISIONS.md)). Önceki yön Gelgit arşivdedir: token'ları `design/tokens/gelgit.tokens.json`, tarayıcı önizlemesi `design/preview/`. Rengin, yazının ve ölçülerin tek kaynağı [`design/tokens/ritim.tokens.json`](../design/tokens/ritim.tokens.json) dosyasıdır; uygulamadaki `mobile/src/theme/tokens.generated.ts` bundan üretilir (`npm run theme -w @tempo/mobile`). Bu belgedeki değerler o dosyadan kopyalanmıştır; çelişki olursa token dosyası geçerlidir.
 
 ```bash
 node design/tools/check-tokens.mjs --table
 ```
 
-İlgili belgeler: [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) (ses, slogan, logo kullanımı) · [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md) (üç yönün karşılaştırması, arşiv) · [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md) (ekran tamlığı).
+İlgili belgeler: [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) · [DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md) (arşiv) · [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md).
 
-## 1. İlkeler
+## 1. Fikir ve ilkeler
 
-1. **Bir ekran, bir soru.** Bugün ekranı "bugün ne kadar harcayabilirim" sorusunu yanıtlar. Bakiye ve aylık döküm bir dokunuşla açılır ama ana rakamla yarışmaz.
-2. **Su, paranın kendisidir.** Su seviyesi yalnızca nakit miktarını gösterir: dönem eğrisi, takvim hücresi, hedef kabı. Süs için su çizilmez.
-3. **Düz renk alanları.** Gölge, degrade ve cam efekti yok. Katmanlar renk farkı ve 1px kenarla ayrılır.
-4. **Rakam motordan gelir.** Ekrandaki her tutar `@tempo/financial-engine` çıktısıdır. Grafikler motorun günlük serisini çizer; ara değer uydurulmaz (interpolasyon yok).
-5. **Renk tek başına anlam taşımaz.** Eksi tutarda `−` işareti ve "açık" sözcüğü, aşımda simge ve etiket, takvim işaretlerinde şekil farkı bulunur.
-6. **Gerçek ve tahmin ayrı yazılır.** Geçmiş günler "gerçek", gelecek günler "tahmin" olarak etiketlenir; çizgi stili de farklıdır (düz/kesikli).
+**Her gün bir vuruş.** Dönem, yan yana duran günlük çubuklardan oluşan bir ritimdir. Çubuğun boyu o gün harcanan tutar, üstündeki işaret o günün payıdır. Kullanıcı hızlandığını ya da yavaşladığını okumadan görür.
+
+1. **Tek cesur öğe.** Renk yalnızca Bugün ekranının üst alanında yüksektir. Alan, tempoya göre gök, safran ya da nar olur; geri kalan ekranlar beyaz yüzey ve patlıcan mürekkeple sakin kalır.
+2. **Renk yalnız konuşmaz.** Tempo alanı her zaman bir durum cümlesi taşır ("Planından hızlısın" gibi). Eksi tutarda `−` ve sözcük, takvim işaretlerinde şekil farkı bulunur.
+3. **Rakam motordan gelir.** Ekrandaki her tutar ve her çubuk `@tempo/financial-engine` çıktısıdır; ara değer uydurulmaz.
+4. **Gerçek ve tahmin ayrıdır.** Geçmiş dolu, gelecek içi boş ya da kesikli çizilir ve yazıyla etiketlenir.
+5. **Kart, gruplamak içindir.** Listeler kartsızdır ve ince çizgiyle ayrılır. Kart yalnızca bir grafiği ya da özeti çevreler; kart içinde kart olmaz.
+6. **Düz yüzey.** Gölge, degrade ve cam efekti yok.
 
 ## 2. Temalar ve görünüm tercihi
 
-| Değer | Davranış |
-|---|---|
-| `system` (varsayılan) | Cihazın açık/koyu ayarını izler; uygulama açıkken değişirse anında uyar. |
-| `light` | Her zaman açık tema. Cihaz değişikliği yok sayılır. |
-| `dark` | Her zaman koyu tema. Cihaz değişikliği yok sayılır. |
+`system` (varsayılan), `light` ve `dark` (ADR-026). Yalnızca `system` cihaz değişikliğini izler. Tercih cihazda saklanır ve ilk çizimden önce okunur; yanlış temayla kare çizilmez. Durum çubuğu, klavye, alt sayfa, uyarı, gezinme ve grafikler temaya uyar.
 
-Faz 2 kabul ölçütleri:
+Tempo alanı (`pace.*`) iki temada da **aynı açık renklerdir**. Bu yüzden Bugün ve karşılama ekranları koyu temada da koyu durum çubuğu yazısı kullanır (`mobile/src/theme/statusBar.ts`).
 
-- Tercih cihazda kalıcı saklanır. Oturum açmadan önce de geçerlidir; hesapla eşitlenmesi V2'ye bırakıldı.
-- **Yanıp sönme yok.** Tercih ilk çizimden önce okunur. Açılış ekranı (splash) ve kök arka plan temaya göre ayarlanır; ilk kare yanlış temayla çizilmez.
-- Tüm yerel yüzeyler temaya uyar: durum çubuğu metni, klavye görünümü, alt sayfa ve diyaloglar, tarih/saat seçici, uyarı pencereleri, gezinme çubuğu, yenileme göstergesi, kaydırma çubuğu ve grafikler.
-- Ekranlar ham hex değeri kullanmaz; `useTheme()` ile rol adına (`bg.surface`, `text.danger` gibi) erişir. Bir lint kuralı `#RRGGBB` sabitlerini yakalar. Uygulandı: `mobile/eslint.config.js` hex, `rgb()` ve `hsl()` dizgilerini ve `left`/`right`/`marginLeft` gibi yön bağımlı stilleri yasaklar; renkler `mobile/src/theme/tokens.generated.ts` dosyasından gelir.
-- Ayarlar › Görünüm ekranında üç seçenek radyo grubu olarak sunulur ve her biri önizleme taşır.
-
-Durum (2026-12-04, yerel uygulama, iOS Simulator): kalıcılık, üç seçenek, cihaz temasını izleme ve sabit kalma doğrulandı. Durum çubuğu ve gezinme başlığı da doğrulandı. Soğuk açılış ekran kaydına göre uygulama içeriğinin ilk karesi kayıtlı tercihle çizilir. iOS'un yerel açılış görseli uygulama kodundan önce çizildiği için cihaz temasını izler; bu bir platform sınırıdır (ADR-032). Klavye, alt sayfa, tarih seçici ve grafikler henüz yok; geldiklerinde aynı ölçütle denetlenir.
+Ekranlar ham renk yazmaz; `useTheme()` ile role erişir. `mobile/eslint.config.js` hex, `rgb()`, `hsl()` dizgilerini ve `left`/`right` gibi yöne bağlı stilleri yasaklar.
 
 ## 3. Renk rolleri
 
-Roller iki temada aynı adı taşır. Bu eşleşmeyi denetim aracı zorlar: bir temada olup diğerinde olmayan anahtar hata verir.
-
-### 3.1 Zemin ve yüzey
+### 3.1 Tempo alanı
 
 | Rol | Açık | Koyu | Kullanım |
 |---|---|---|---|
-| `bg.canvas` | `#F2E8D8` kum | `#0B2624` gece denizi | Uygulama zemini |
-| `bg.surface` | `#FBF7F0` köpük | `#12332F` derin lagün | Liste, form, kart yüzeyi |
-| `bg.surfaceMuted` | `#E9DFCF` | `#1C403B` | Gömük alan, segment izi |
-| `bg.hero` | `#0E4F4C` derin deniz | `#174B45` | Gelgit kartı, önemli blok |
-| `bg.accent` | `#F29B6B` kayısı | `#F5A97F` gün batımı | Birincil eylem, + düğmesi |
-| `bg.selected` | `#24705F` | `#6CC3B5` | Seçili segment ve gün |
-| `bg.highlight` | `#F9D9C6` | `#4A2A1C` | Öneri kutusu |
-| `bg.dangerSoft` / `warningSoft` / `successSoft` | `#F6D5CF` / `#F6E7BF` / `#D3EAE3` | `#4A2419` / `#3D2E12` / `#163F38` | Durum bantları |
-| `bg.disabled` | `#E9DFCF` | `#1C403B` | Devre dışı denetim |
-| `bg.nav` / `bg.navActive` | `#0E4F4C` / `#2F6663` | `#174B45` / `#36625B` | Yüzen sekme çubuğu ve etkin hap |
+| `pace.calm` | `#A9DAF3` | `#A9DAF3` | Gök. Planda ya da planın altında. |
+| `pace.fast` | `#FFCF5C` | `#FFCF5C` | Safran. Plandan hızlı. |
+| `pace.over` | `#FF9484` | `#FF9484` | Nar. Bütçe yetmiyor ya da aşıldı. |
+| `pace.ink` | `#2A1733` | `#2A1733` | Üç alanın üstündeki metin ve çubuklar; iki temada da aynı. |
+| `pace.inkMuted` | `#4A3355` | `#4A3355` | Alan üstündeki ikincil metin. |
+| `pace.fill` | `#FFFFFF` | `#FFFFFF` | Bugün çubuğunun boş kısmı. |
 
-Koyu temada hero için `#174B45` değerlendirildi ve **seçildi**. `#12332F` yüzeyle neredeyse aynıydı ve kart zeminden ayrılmıyordu (1,17:1). `#174B45` zeminle 1,62:1 fark verir; metin oranları da korunur (§4).
+Eşleşme: `below` ve `on_pace` → `calm`; `above` → `fast`; `at_risk` ve `exceeded` → `over`.
 
-Koyu temada `bg.surface` ile `bg.canvas` arasındaki fark küçüktür (1,17:1). Bu yüzden koyu temada her yüzey 1px `border.divider` kenar alır. Açık temada kenar isteğe bağlıdır.
-
-### 3.2 Metin
-
-| Rol | Açık | Koyu | Not |
-|---|---|---|---|
-| `text.primary` | `#143533` | `#F3EEE4` ay ışığı | |
-| `text.secondary` | `#56645F` | `#A9B8B3` sis | |
-| `text.onHero` / `onHeroMuted` | `#FBF7F0` / `#CFE3DE` | `#F3EEE4` / `#C9DAD5` | |
-| `text.onAccent` | `#0B3D3B` | `#0B2624` | Kayısı üstünde **her zaman** bu renk. Beyaz yasak. |
-| `text.onSelected` | `#FBF7F0` | `#0B2624` | Koyu temada seçili alan açık, metin koyu. |
-| `text.link` | `#0E4F4C` | `#6CC3B5` | Altı çizili ya da simgeli. |
-| `text.danger` | `#A44A24` kil | `#FF9B85` | Yalnızca canvas ve surface üstünde. **dangerSoft üstünde kullanılmaz** (açıkta 4,28:1). |
-| `text.warning` / `success` | `#7D5D00` / `#1F6B5E` | `#E8C27A` / `#86D6C7` | |
-| `text.onDangerSoft` / `onWarningSoft` / `onSuccessSoft` | `#7A2416` / `#5E4600` / `#174F45` | `#F7D3C4` / `#F3DDB4` / `#CDEDE6` | Bant içindeki metin |
-| `text.disabled` | `#6B7570` | `#8FA39E` | WCAG muaf, yine de 3:1 tutulur. |
-
-### 3.3 Kenar ve odak
+### 3.2 Zemin ve yüzey
 
 | Rol | Açık | Koyu | Kullanım |
 |---|---|---|---|
-| `border.divider` | `#E2D6C3` | `#24453F` | Süs ayırıcı. Tek başına sınır göstermez. |
-| `border.control` | `#7C8A84` | `#6E8A84` | Giriş alanı kenarı (3:1) |
-| `border.focus` | `#0E4F4C` | `#F5A97F` | Klavye ve odak halkası |
-| `border.focusOnHero` | `#F5A97F` | `#F5A97F` | Hero kart içindeki odak |
+| `bg.canvas` | `#F4F2F6` | `#1A0F20` | Uygulama zemini. |
+| `bg.surface` | `#FFFFFF` | `#271930` | Liste, kart ve form yüzeyi. |
+| `bg.surfaceMuted` | `#E9E4EC` | `#38274A` | Gömük alan, simge karosu, ilerleme izi. |
+| `bg.hero` | `#2A1733` | `#3B2449` | Patlıcan. Temposu olmayan özet bloğu (grup, dönem, hedef). |
+| `bg.accent` | `#2A1733` | `#F5F0F7` | Birincil eylem ve + tuşu. |
+| `bg.selected` | `#2A1733` | `#F5F0F7` | Seçili gün, seçili segment, seçili çip. |
+| `bg.highlight` | `#DCEFF9` | `#21384A` | Bilgi ve öneri kutusu. |
+| `bg.dangerSoft` | `#FFE2DC` | `#4F211F` |  |
+| `bg.warningSoft` | `#FFEFC6` | `#45350F` |  |
+| `bg.successSoft` | `#D9F0E3` | `#17402F` |  |
+| `bg.disabled` | `#E9E4EC` | `#38274A` |  |
+| `bg.nav` | `#FFFFFF` | `#271930` | Alta oturan sekme çubuğu. |
+| `bg.navActive` | `#E9E4EC` | `#38274A` | Basılı sekme. |
 
-### 3.4 Grafik, takvim ve işaretler
+### 3.3 Metin
 
-| Rol | Açık | Koyu | Biçim |
+| Rol | Açık | Koyu | Kullanım |
 |---|---|---|---|
-| `chart.flow` | `#6CC3B5` | `#6CC3B5` | Gerçekleşen nakit alanı (hero üstünde) |
-| `chart.plan` | `#FBF7F0` | `#F3EEE4` | Plan çizgisi, düz 2px |
-| `chart.pace` | `#F5A97F` | `#F5A97F` | "Bu hızla" çizgisi, kesikli 2px (6/4) |
-| `chart.negative` | `#FFC7A6` | `#FFB896` | Sıfır altı etiketi |
-| `chart.barFill` / `barTrack` | `#C2602F` / `#E9DFCF` | `#E08A5A` / `#24453F` | Kategori çubuğu |
-| `chart.goalWater` / `goalVessel` | `#2E8577` / `#0E4F4C` | `#6CC3B5` / `#A9B8B3` | Hedef kabı |
-| `calendar.waterCycle` / `waterNext` | `#A9D8CE` / `#CFE6E0` | `#1F5F56` / `#183F3A` | Gün hücresi suyu |
-| `calendar.selected` / `today` | `#24705F` / `#0E4F4C` | `#6CC3B5` / `#F5A97F` | Seçili gün dolgusu / bugün halkası |
-| `marker.bill` | `#8E3B1A` | `#F5A97F` | **Kare** (6×6, köşe 3) |
-| `marker.savings` | `#0E4F4C` | `#F3EEE4` | **Dolu nokta** (6) |
-| `marker.payday` | `#1F6B5E` | `#86D6C7` | **Hap** (10×4) |
-| `marker.receivable` | `#56645F` | `#A9B8B3` | **İçi boş halka** (6, 1,5px) |
+| `text.primary` | `#2A1733` | `#F5F0F7` |  |
+| `text.secondary` | `#665870` | `#B9ABC1` |  |
+| `text.onHero` | `#FBF8FC` | `#F5F0F7` |  |
+| `text.onHeroMuted` | `#CDBBD6` | `#CDBBD6` |  |
+| `text.onAccent` | `#FFFFFF` | `#2A1733` |  |
+| `text.onSelected` | `#FFFFFF` | `#2A1733` |  |
+| `text.onHighlight` | `#173B4E` | `#CFE9F7` |  |
+| `text.link` | `#6B2C86` | `#D5A9EA` |  |
+| `text.danger` | `#B3301F` | `#FF9C8D` | Aşım, eksi bakiye. Her zaman simge veya sözcükle birlikte. |
+| `text.warning` | `#7A5600` | `#FFCF5C` |  |
+| `text.success` | `#14684A` | `#7FD6AC` |  |
+| `text.onDangerSoft` | `#7C1F12` | `#FFD5CD` |  |
+| `text.onWarningSoft` | `#5C4200` | `#FFE4A6` |  |
+| `text.onSuccessSoft` | `#0F4A34` | `#C3ECD6` |  |
+| `text.disabled` | `#74687C` | `#A090AA` |  |
+| `text.onNav` | `#2A1733` | `#F5F0F7` |  |
+| `text.onNavMuted` | `#665870` | `#B9ABC1` |  |
 
-Eski Gelgit prototipindeki iki takvim işareti su hücresinde 3:1'i sağlamıyordu: fatura `#C2602F` 2,68:1, maaş `#2E8577` 2,83:1. Yeni değerler fatura `#8E3B1A` (4,80) ve maaş `#1F6B5E` (4,03) oldu. İşaretler artık şekille de ayrılıyor.
+### 3.4 Kenar ve odak
 
-Su dolgusu ile hücrenin boş kısmı arasındaki fark düşüktür (açık 1,47:1). Bu yüzden su seviyesi **yardımcı kodlamadır**. Her hücrenin erişilebilirlik etiketi tahmini nakit tutarını söyler ve gün ayrıntısı tutarı yazıyla gösterir. Nakdin sıfırın altına indiği günler ayrıca `−` işareti ve kil renkli alt çizgi taşır.
+| Rol | Açık | Koyu | Kullanım |
+|---|---|---|---|
+| `border.divider` | `#E3DDE7` | `#3A2945` | Süs çizgisi; tek başına sınır göstermez. |
+| `border.control` | `#857790` | `#8C7A98` | Giriş alanı kenarı (3:1). |
+| `border.focus` | `#6B2C86` | `#FFCF5C` |  |
+| `border.focusOnHero` | `#FFCF5C` | `#FFCF5C` |  |
 
-### 3.5 Kaplama
+### 3.5 Grafik, takvim ve işaretler
 
-`overlay.scrim`: açıkta `rgba(20, 53, 51, 0.40)`, koyuda `rgba(0, 0, 0, 0.55)`. Yalnızca alt sayfa ve diyalog arkasında kullanılır. Saydam renkler rol tablosuna girmez; kontrast denetimi kompozit renkler üzerinden yapılır.
+| Rol | Açık | Koyu | Kullanım |
+|---|---|---|---|
+| `chart.actual` | `#2A1733` | `#F5F0F7` | Gerçekleşen değer: çizgi ve yıkama. |
+| `chart.plan` | `#1F8FC2` | `#5FB4E0` | Plan çizgisi, düz. |
+| `chart.pace` | `#7A3E93` | `#A86FC4` | Bu hızla çizgisi, kesikli. Uyarı rengi değildir: plandan yavaş gidişi de çizer. |
+| `chart.grid` | `#E3DDE7` | `#3A2945` | Taban ve kılavuz çizgileri. |
+| `chart.barFill` | `#7A3E93` | `#A86FC4` | Tek seri sıralı çubuk (kategori, bütçe). |
+| `chart.barTrack` | `#E9E4EC` | `#3E2D4A` | Çubuğun boş kısmı. |
+| `chart.fixed` | `#7A3E93` | `#A86FC4` | Sabit giderler. |
+| `chart.variable` | `#C98500` | `#C48A1C` | Değişken giderler. |
+| `chart.discretionary` | `#1F8FC2` | `#3E9BCB` | İsteğe bağlı giderler. |
+| `chart.goal` | `#1F8FC2` | `#5FB4E0` | Birikim basamakları. |
+| `chart.owed` | `#1F8FC2` | `#5FB4E0` | Grupta alacaklı üye. |
+| `chart.owes` | `#D9503F` | `#F0806F` | Grupta borçlu üye. |
+
+| Rol | Açık | Koyu | Kullanım |
+|---|---|---|---|
+| `calendar.cash` | `#A9DAF3` | `#2F5268` | Bu dönemdeki günün tahmini nakdi (gün hücresinin altındaki çubuk). |
+| `calendar.cashNext` | `#D5CCDB` | `#4A3857` | Sonraki dönem. |
+| `calendar.selected` | `#2A1733` | `#F5F0F7` |  |
+| `calendar.today` | `#6B2C86` | `#FFCF5C` | Bugün halkası. |
+
+| Rol | Açık | Koyu | Kullanım |
+|---|---|---|---|
+| `marker.bill` | `#B3301F` | `#FF9C8D` | Fatura · kare. |
+| `marker.savings` | `#1B6E96` | `#5FB4E0` | Birikim · yatay çizgi. |
+| `marker.payday` | `#14684A` | `#7FD6AC` | Maaş günü · dolu nokta. |
+| `marker.receivable` | `#665870` | `#B9ABC1` | Alacak · içi boş halka. |
+
+Üç gider sınıfının renkleri (sabit, değişken, isteğe bağlı) renk körlüğü ayrımı için doğrulandı; ayrıca yanlarında ad ve tutar yazar. Takvimdeki nakit çubuğu **yardımcı kodlamadır**: hücrenin erişilebilirlik etiketi ve gün ayrıntısı tutarı yazıyla verir.
 
 ## 4. Kontrast denetimi
 
-Eşikler WCAG 2.2 AA: metin 4,5:1; büyük metin (≥24px, ya da ≥18,66px kalın) ve metin dışı öğeler 3:1. Aşağıdaki tablo `check-tokens.mjs --table` çıktısıdır ve iki temada **100 gerçek çiftin hepsi** geçer. En dar paylar şunlardır:
-
-- açık kategori çubuğu / iz: 3,18 (eşik 3);
-- açık `text.danger` / zemin: 4,83;
-- "bu hızla" etiketi / hero: açıkta 4,85, koyuda 5,10.
-
-Bu çiftlerde renk değiştirilirken tablo yeniden üretilmelidir.
+Eşikler WCAG 2.2 AA: metin 4,5:1; büyük metin ve metin dışı öğeler 3:1. İki temadaki 112 çiftin hepsi geçer; denetim `npm test` içinde çalışır.
 
 | Kullanım | Ön plan / arka plan | light | dark | Eşik |
 |---|---|---|---|---|
-| Gövde metni / zemin | `text.primary` / `bg.canvas` | #143533 / #F2E8D8 **10.91** | #F3EEE4 / #0B2624 **13.79** | 4.5 |
-| Gövde metni / yüzey | `text.primary` / `bg.surface` | #143533 / #FBF7F0 **12.39** | #F3EEE4 / #12332F **11.79** | 4.5 |
-| İkincil metin / zemin | `text.secondary` / `bg.canvas` | #56645F / #F2E8D8 **5.12** | #A9B8B3 / #0B2624 **7.74** | 4.5 |
-| İkincil metin / yüzey | `text.secondary` / `bg.surface` | #56645F / #FBF7F0 **5.81** | #A9B8B3 / #12332F **6.62** | 4.5 |
-| Gelgit kartı metni | `text.onHero` / `bg.hero` | #FBF7F0 / #0E4F4C **8.77** | #F3EEE4 / #174B45 **8.53** | 4.5 |
-| Gelgit kartı ikincil metni | `text.onHeroMuted` / `bg.hero` | #CFE3DE / #0E4F4C **7.00** | #C9DAD5 / #174B45 **6.80** | 4.5 |
-| Birincil düğme etiketi | `text.onAccent` / `bg.accent` | #0B3D3B / #F29B6B **5.55** | #0B2624 / #F5A97F **8.25** | 4.5 |
-| Seçili segment | `text.onSelected` / `bg.selected` | #FBF7F0 / #24705F **5.53** | #0B2624 / #6CC3B5 **7.68** | 4.5 |
-| Öneri kutusu | `text.onHighlight` / `bg.highlight` | #5E2A12 / #F9D9C6 **8.68** | #F7D3C4 / #4A2A1C **9.19** | 4.5 |
-| Bağlantı / zemin | `text.link` / `bg.canvas` | #0E4F4C / #F2E8D8 **7.72** | #6CC3B5 / #0B2624 **7.68** | 4.5 |
-| Bağlantı / yüzey | `text.link` / `bg.surface` | #0E4F4C / #FBF7F0 **8.77** | #6CC3B5 / #12332F **6.56** | 4.5 |
-| Aşım, eksi / zemin | `text.danger` / `bg.canvas` | #A44A24 / #F2E8D8 **4.83** | #FF9B85 / #0B2624 **7.81** | 4.5 |
-| Aşım, eksi / yüzey | `text.danger` / `bg.surface` | #A44A24 / #FBF7F0 **5.49** | #FF9B85 / #12332F **6.67** | 4.5 |
-| Uyarı metni | `text.warning` / `bg.surface` | #7D5D00 / #FBF7F0 **5.72** | #E8C27A / #12332F **8.07** | 4.5 |
-| Olumlu metin | `text.success` / `bg.surface` | #1F6B5E / #FBF7F0 **5.92** | #86D6C7 / #12332F **8.09** | 4.5 |
-| Hata bandı | `text.onDangerSoft` / `bg.dangerSoft` | #7A2416 / #F6D5CF **7.33** | #F7D3C4 / #4A2419 **9.68** | 4.5 |
-| Uyarı bandı | `text.onWarningSoft` / `bg.warningSoft` | #5E4600 / #F6E7BF **7.27** | #F3DDB4 / #3D2E12 **9.90** | 4.5 |
-| Başarı bandı | `text.onSuccessSoft` / `bg.successSoft` | #174F45 / #D3EAE3 **7.43** | #CDEDE6 / #163F38 **9.35** | 4.5 |
-| Devre dışı (WCAG muaf; okunur kalsın) | `text.disabled` / `bg.disabled` | #6B7570 / #E9DFCF **3.62** | #8FA39E / #1C403B **4.28** | 3 |
-| Sekme etiketi | `text.onNav` / `bg.nav` | #FBF7F0 / #0E4F4C **8.77** | #F3EEE4 / #174B45 **8.53** | 4.5 |
-| Pasif sekme etiketi | `text.onNavMuted` / `bg.nav` | #CFE3DE / #0E4F4C **7.00** | #C9DAD5 / #174B45 **6.80** | 4.5 |
-| Etkin sekme etiketi | `text.onNav` / `bg.navActive` | #FBF7F0 / #2F6663 **6.14** | #F3EEE4 / #36625B **5.94** | 4.5 |
-| Gün numarası / bu dönem suyu | `text.primary` / `calendar.waterCycle` | #143533 / #A9D8CE **8.45** | #F3EEE4 / #1F5F56 **6.42** | 4.5 |
-| Gün numarası / sonraki dönem | `text.primary` / `calendar.waterNext` | #143533 / #CFE6E0 **10.11** | #F3EEE4 / #183F3A **10.03** | 4.5 |
-| Seçili gün numarası | `text.onSelected` / `calendar.selected` | #FBF7F0 / #24705F **5.53** | #0B2624 / #6CC3B5 **7.68** | 4.5 |
-| Bu hızla çizgisi ve etiketi | `chart.pace` / `bg.hero` | #F5A97F / #0E4F4C **4.85** | #F5A97F / #174B45 **5.10** | 4.5 |
-| Eksi değer etiketi | `chart.negative` / `bg.hero` | #FFC7A6 / #0E4F4C **6.23** | #FFB896 / #174B45 **5.89** | 4.5 |
-| Plan çizgisi | `chart.plan` / `bg.hero` | #FBF7F0 / #0E4F4C **8.77** | #F3EEE4 / #174B45 **8.53** | 3 |
-| Gerçekleşen su alanı | `chart.flow` / `bg.hero` | #6CC3B5 / #0E4F4C **4.51** | #6CC3B5 / #174B45 **4.75** | 3 |
-| Kategori çubuğu / iz | `chart.barFill` / `chart.barTrack` | #C2602F / #E9DFCF **3.18** | #E08A5A / #24453F **3.98** | 3 |
-| Kategori çubuğu / yüzey | `chart.barFill` / `bg.surface` | #C2602F / #FBF7F0 **3.93** | #E08A5A / #12332F **5.16** | 3 |
-| Hedef kabı suyu | `chart.goalWater` / `bg.surface` | #2E8577 / #FBF7F0 **4.15** | #6CC3B5 / #12332F **6.56** | 3 |
-| Hedef kabı çizgisi | `chart.goalVessel` / `bg.surface` | #0E4F4C / #FBF7F0 **8.77** | #A9B8B3 / #12332F **6.62** | 3 |
-| Giriş alanı kenarı | `border.control` / `bg.surface` | #7C8A84 / #FBF7F0 **3.38** | #6E8A84 / #12332F **3.66** | 3 |
-| Odak halkası / zemin | `border.focus` / `bg.canvas` | #0E4F4C / #F2E8D8 **7.72** | #F5A97F / #0B2624 **8.25** | 3 |
-| Odak halkası / yüzey | `border.focus` / `bg.surface` | #0E4F4C / #FBF7F0 **8.77** | #F5A97F / #12332F **7.05** | 3 |
-| Odak halkası / kart | `border.focusOnHero` / `bg.hero` | #F5A97F / #0E4F4C **4.85** | #F5A97F / #174B45 **5.10** | 3 |
-| + düğmesi / sekme çubuğu | `bg.accent` / `bg.nav` | #F29B6B / #0E4F4C **4.32** | #F5A97F / #174B45 **5.10** | 3 |
-| Seçili gün / su | `calendar.selected` / `calendar.waterCycle` | #24705F / #A9D8CE **3.77** | #6CC3B5 / #1F5F56 **3.57** | 3 |
-| Bugün halkası / su | `calendar.today` / `calendar.waterCycle` | #0E4F4C / #A9D8CE **5.98** | #F5A97F / #1F5F56 **3.84** | 3 |
-| Fatura işareti / su | `marker.bill` / `calendar.waterCycle` | #8E3B1A / #A9D8CE **4.80** | #F5A97F / #1F5F56 **3.84** | 3 |
-| Birikim işareti / su | `marker.savings` / `calendar.waterCycle` | #0E4F4C / #A9D8CE **5.98** | #F3EEE4 / #1F5F56 **6.42** | 3 |
-| Maaş işareti / su | `marker.payday` / `calendar.waterCycle` | #1F6B5E / #A9D8CE **4.03** | #86D6C7 / #1F5F56 **4.40** | 3 |
-| Alacak işareti / su | `marker.receivable` / `calendar.waterCycle` | #56645F / #A9D8CE **3.96** | #A9B8B3 / #1F5F56 **3.60** | 3 |
-| Fatura işareti / sonraki dönem | `marker.bill` / `calendar.waterNext` | #8E3B1A / #CFE6E0 **5.75** | #F5A97F / #183F3A **6.00** | 3 |
-| Birikim işareti / sonraki dönem | `marker.savings` / `calendar.waterNext` | #0E4F4C / #CFE6E0 **7.16** | #F3EEE4 / #183F3A **10.03** | 3 |
-| Maaş işareti / sonraki dönem | `marker.payday` / `calendar.waterNext` | #1F6B5E / #CFE6E0 **4.83** | #86D6C7 / #183F3A **6.88** | 3 |
-| Alacak işareti / sonraki dönem | `marker.receivable` / `calendar.waterNext` | #56645F / #CFE6E0 **4.74** | #A9B8B3 / #183F3A **5.63** | 3 |
-| Fatura işareti / yüzey | `marker.bill` / `bg.surface` | #8E3B1A / #FBF7F0 **7.05** | #F5A97F / #12332F **7.05** | 3 |
-| Maaş işareti / yüzey | `marker.payday` / `bg.surface` | #1F6B5E / #FBF7F0 **5.92** | #86D6C7 / #12332F **8.09** | 3 |
+| Gövde metni / zemin | `text.primary` / `bg.canvas` | #2A1733 / #F4F2F6 **14.88** | #F5F0F7 / #1A0F20 **16.49** | 4.5 |
+| Gövde metni / yüzey | `text.primary` / `bg.surface` | #2A1733 / #FFFFFF **16.55** | #F5F0F7 / #271930 **14.74** | 4.5 |
+| Metin / gömük alan | `text.primary` / `bg.surfaceMuted` | #2A1733 / #E9E4EC **13.22** | #F5F0F7 / #38274A **12.00** | 4.5 |
+| İkincil metin / zemin | `text.secondary` / `bg.canvas` | #665870 / #F4F2F6 **5.91** | #B9ABC1 / #1A0F20 **8.52** | 4.5 |
+| İkincil metin / yüzey | `text.secondary` / `bg.surface` | #665870 / #FFFFFF **6.57** | #B9ABC1 / #271930 **7.62** | 4.5 |
+| İkincil metin / gömük alan | `text.secondary` / `bg.surfaceMuted` | #665870 / #E9E4EC **5.25** | #B9ABC1 / #38274A **6.20** | 4.5 |
+| Özet bloğu metni | `text.onHero` / `bg.hero` | #FBF8FC / #2A1733 **15.71** | #F5F0F7 / #3B2449 **12.18** | 4.5 |
+| Özet bloğu ikincil metni | `text.onHeroMuted` / `bg.hero` | #CDBBD6 / #2A1733 **9.20** | #CDBBD6 / #3B2449 **7.61** | 4.5 |
+| Birincil düğme etiketi | `text.onAccent` / `bg.accent` | #FFFFFF / #2A1733 **16.55** | #2A1733 / #F5F0F7 **14.73** | 4.5 |
+| Seçili segment | `text.onSelected` / `bg.selected` | #FFFFFF / #2A1733 **16.55** | #2A1733 / #F5F0F7 **14.73** | 4.5 |
+| Öneri kutusu | `text.onHighlight` / `bg.highlight` | #173B4E / #DCEFF9 **10.02** | #CFE9F7 / #21384A **9.63** | 4.5 |
+| Bağlantı / zemin | `text.link` / `bg.canvas` | #6B2C86 / #F4F2F6 **8.10** | #D5A9EA / #1A0F20 **9.44** | 4.5 |
+| Bağlantı / yüzey | `text.link` / `bg.surface` | #6B2C86 / #FFFFFF **9.01** | #D5A9EA / #271930 **8.43** | 4.5 |
+| Aşım, eksi / zemin | `text.danger` / `bg.canvas` | #B3301F / #F4F2F6 **5.62** | #FF9C8D / #1A0F20 **9.17** | 4.5 |
+| Aşım, eksi / yüzey | `text.danger` / `bg.surface` | #B3301F / #FFFFFF **6.25** | #FF9C8D / #271930 **8.20** | 4.5 |
+| Uyarı metni | `text.warning` / `bg.surface` | #7A5600 / #FFFFFF **6.65** | #FFCF5C / #271930 **11.30** | 4.5 |
+| Olumlu metin | `text.success` / `bg.surface` | #14684A / #FFFFFF **6.76** | #7FD6AC / #271930 **9.56** | 4.5 |
+| Olumlu metin / zemin | `text.success` / `bg.canvas` | #14684A / #F4F2F6 **6.07** | #7FD6AC / #1A0F20 **10.69** | 4.5 |
+| Hata bandı | `text.onDangerSoft` / `bg.dangerSoft` | #7C1F12 / #FFE2DC **8.32** | #FFD5CD / #4F211F **9.97** | 4.5 |
+| Uyarı bandı | `text.onWarningSoft` / `bg.warningSoft` | #5C4200 / #FFEFC6 **8.24** | #FFE4A6 / #45350F **9.55** | 4.5 |
+| Başarı bandı | `text.onSuccessSoft` / `bg.successSoft` | #0F4A34 / #D9F0E3 **8.55** | #C3ECD6 / #17402F **9.00** | 4.5 |
+| Devre dışı (WCAG muaf; okunur kalsın) | `text.disabled` / `bg.disabled` | #74687C / #E9E4EC **4.18** | #A090AA / #38274A **4.54** | 3 |
+| Etkin sekme etiketi | `text.onNav` / `bg.nav` | #2A1733 / #FFFFFF **16.55** | #F5F0F7 / #271930 **14.74** | 4.5 |
+| Pasif sekme etiketi | `text.onNavMuted` / `bg.nav` | #665870 / #FFFFFF **6.57** | #B9ABC1 / #271930 **7.62** | 4.5 |
+| Basılı sekme etiketi | `text.onNav` / `bg.navActive` | #2A1733 / #E9E4EC **13.22** | #F5F0F7 / #38274A **12.00** | 4.5 |
+| Tempo alanı metni / gök | `pace.ink` / `pace.calm` | #2A1733 / #A9DAF3 **11.04** | #2A1733 / #A9DAF3 **11.04** | 4.5 |
+| Tempo alanı metni / safran | `pace.ink` / `pace.fast` | #2A1733 / #FFCF5C **11.30** | #2A1733 / #FFCF5C **11.30** | 4.5 |
+| Tempo alanı metni / nar | `pace.ink` / `pace.over` | #2A1733 / #FF9484 **7.74** | #2A1733 / #FF9484 **7.74** | 4.5 |
+| Tempo alanı ikincil metni / gök | `pace.inkMuted` / `pace.calm` | #4A3355 / #A9DAF3 **7.39** | #4A3355 / #A9DAF3 **7.39** | 4.5 |
+| Tempo alanı ikincil metni / safran | `pace.inkMuted` / `pace.fast` | #4A3355 / #FFCF5C **7.56** | #4A3355 / #FFCF5C **7.56** | 4.5 |
+| Tempo alanı ikincil metni / nar | `pace.inkMuted` / `pace.over` | #4A3355 / #FF9484 **5.18** | #4A3355 / #FF9484 **5.18** | 4.5 |
+| Bugün çubuğu: dolu / boş | `pace.ink` / `pace.fill` | #2A1733 / #FFFFFF **16.55** | #2A1733 / #FFFFFF **16.55** | 3 |
+| Gerçekleşen çizgi | `chart.actual` / `bg.surface` | #2A1733 / #FFFFFF **16.55** | #F5F0F7 / #271930 **14.74** | 3 |
+| Plan çizgisi | `chart.plan` / `bg.surface` | #1F8FC2 / #FFFFFF **3.64** | #5FB4E0 / #271930 **7.17** | 3 |
+| Bu hızla çizgisi | `chart.pace` / `bg.surface` | #7A3E93 / #FFFFFF **7.15** | #A86FC4 / #271930 **4.52** | 3 |
+| Sıralı çubuk / iz | `chart.barFill` / `chart.barTrack` | #7A3E93 / #E9E4EC **5.71** | #A86FC4 / #3E2D4A **3.42** | 3 |
+| Sıralı çubuk / yüzey | `chart.barFill` / `bg.surface` | #7A3E93 / #FFFFFF **7.15** | #A86FC4 / #271930 **4.52** | 3 |
+| Sabit gider dilimi | `chart.fixed` / `bg.surface` | #7A3E93 / #FFFFFF **7.15** | #A86FC4 / #271930 **4.52** | 3 |
+| Değişken gider dilimi | `chart.variable` / `bg.surface` | #C98500 / #FFFFFF **3.07** | #C48A1C / #271930 **5.52** | 3 |
+| İsteğe bağlı gider dilimi | `chart.discretionary` / `bg.surface` | #1F8FC2 / #FFFFFF **3.64** | #3E9BCB / #271930 **5.33** | 3 |
+| Birikim basamağı | `chart.goal` / `bg.surface` | #1F8FC2 / #FFFFFF **3.64** | #5FB4E0 / #271930 **7.17** | 3 |
+| Alacaklı çubuğu | `chart.owed` / `bg.surface` | #1F8FC2 / #FFFFFF **3.64** | #5FB4E0 / #271930 **7.17** | 3 |
+| Borçlu çubuğu | `chart.owes` / `bg.surface` | #D9503F / #FFFFFF **4.06** | #F0806F / #271930 **6.33** | 3 |
+| Giriş alanı kenarı | `border.control` / `bg.surface` | #857790 / #FFFFFF **4.17** | #8C7A98 / #271930 **4.22** | 3 |
+| Odak halkası / zemin | `border.focus` / `bg.canvas` | #6B2C86 / #F4F2F6 **8.10** | #FFCF5C / #1A0F20 **12.65** | 3 |
+| Odak halkası / yüzey | `border.focus` / `bg.surface` | #6B2C86 / #FFFFFF **9.01** | #FFCF5C / #271930 **11.30** | 3 |
+| Odak halkası / özet bloğu | `border.focusOnHero` / `bg.hero` | #FFCF5C / #2A1733 **11.30** | #FFCF5C / #3B2449 **9.34** | 3 |
+| + tuşu / sekme çubuğu | `bg.accent` / `bg.nav` | #2A1733 / #FFFFFF **16.55** | #F5F0F7 / #271930 **14.74** | 3 |
+| Gün numarası / nakit çubuğu | `text.primary` / `calendar.cash` | #2A1733 / #A9DAF3 **11.04** | #F5F0F7 / #2F5268 **7.39** | 4.5 |
+| Gün numarası / sonraki dönem çubuğu | `text.primary` / `calendar.cashNext` | #2A1733 / #D5CCDB **10.63** | #F5F0F7 / #4A3857 **9.37** | 4.5 |
+| Bugün halkası / zemin | `calendar.today` / `bg.canvas` | #6B2C86 / #F4F2F6 **8.10** | #FFCF5C / #1A0F20 **12.65** | 3 |
+| Seçili gün / zemin | `calendar.selected` / `bg.canvas` | #2A1733 / #F4F2F6 **14.88** | #F5F0F7 / #1A0F20 **16.49** | 3 |
+| Fatura işareti | `marker.bill` / `bg.canvas` | #B3301F / #F4F2F6 **5.62** | #FF9C8D / #1A0F20 **9.17** | 3 |
+| Birikim işareti | `marker.savings` / `bg.canvas` | #1B6E96 / #F4F2F6 **5.08** | #5FB4E0 / #1A0F20 **8.02** | 3 |
+| Maaş işareti | `marker.payday` / `bg.canvas` | #14684A / #F4F2F6 **6.07** | #7FD6AC / #1A0F20 **10.69** | 3 |
+| Alacak işareti | `marker.receivable` / `bg.canvas` | #665870 / #F4F2F6 **5.91** | #B9ABC1 / #1A0F20 **8.52** | 3 |
 
-Tabloda olmayan bir ön plan/arka plan çifti ekranda kullanılacaksa önce `a11y.pairs` listesine eklenir ve denetimden geçirilir.
+Tabloda olmayan bir çift kullanılacaksa önce token dosyasındaki `a11y.pairs` listesine eklenir.
 
 ## 5. Yazı
 
 | Rol | Aile | Ağırlık | Boyut / satır | Kullanım |
 |---|---|---|---|---|
-| `display` | Nunito | 800 | 40 / 44 | Yalnızca tek ana rakam (günlük harcama alanı) |
-| `title` | Nunito | 800 | 24 / 30 | Ekran başlığı |
-| `heading` | Nunito | 700 | 18 / 24 | Bölüm başlığı |
-| `amount` | Nunito | 700 | 16 / 22 | Liste tutarları |
-| `body` / `bodyStrong` | Onest | 400 / 600 | 16 / 22 | Gövde |
-| `label` | Onest | 500 | 14 / 18 | Etiket, düğme |
-| `caption` | Onest | 500 | 12 / 16 | Açıklama, eksen |
+| `wordmark` | Barlow Condensed | 700 | 116 / 120 | Yalnızca karşılama ekranındaki marka adı. Yazı boyutu ayarıyla büyümez. |
+| `hero` | Barlow Condensed | 700 | 88 / 88 | Bugün ekranının ana rakamı. Sistem yazı boyutuyla en fazla 1,3 kat büyür. |
+| `display` | Barlow Condensed | 700 | 52 / 56 | Diğer ekranların özet tutarı |
+| `title` | Barlow Condensed | 700 | 30 / 34 | Ekran başlığı |
+| `state` | Barlow Condensed | 600 | 24 / 28 | Durum cümlesi |
+| `heading` | Barlow Condensed | 600 | 22 / 26 | Bölüm başlığı |
+| `amount` | Barlow Condensed | 600 | 20 / 24 | Liste tutarları |
+| `body` | Barlow | 400 | 16 / 22 | Gövde |
+| `bodyStrong` | Barlow | 600 | 16 / 22 | Vurgulu gövde |
+| `label` | Barlow | 500 | 15 / 20 | Etiket, düğme |
+| `caption` | Barlow | 500 | 13 / 17 | Açıklama, eksen |
 
-- Tutarlar sabit genişlikli rakamla yazılır (`tabular-nums`). Eksi işareti U+2212 (`−`) karakteridir, kısa çizgi değildir.
-- Yazı boyutu %200'e kadar büyür. Ana rakam satırı kırılabilir ama kesilmez (`…` yok). Uzun tutarlar (₺1.234.567,89) 320pt genişlikte iki satıra iner.
-- Büyük harfli başlık kullanılmaz (Türkçe İ/ı dönüşümü ve okunabilirlik için).
-- Nunito ve Onest ₺ işaretini ve Türkçe karakterleri içerir (denetim 2026-12-03). Arapça, Devanagari ve Basitleştirilmiş Çince yedek fontları V2 adayıdır (Noto Sans Arabic / Devanagari / SC). Glif ve satır yüksekliği denetimi **yapılmadı** (bkz. ADR-028).
+- **Barlow Condensed** dar olduğu için büyük rakam küçük ekrana sığar; sayaç ve tabela yazısını andırır. **Barlow** gövde metnidir. İkisi de SIL Open Font License altındadır ve ₺ ile Türkçe glif denetiminden geçti.
+- Tek duran rakam orantılı, alt alta okunan tablo sütunları `tabular-nums` yazılır. Eksi işareti U+2212'dir.
+- Yazı %200'e kadar büyür. Ana rakam sığmazsa küçülür, kesilmez. Büyük harfli başlık ve orta noktayla birleştirilmiş açıklama kullanılmaz.
 
 ## 6. Ölçüler
 
-- **Boşluk ölçeği:** 0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48. Ekran yan boşluğu 20.
-- **Köşe yarıçapları:** her şey aynı yarıçapı almaz; öğe türüne göre değişir.
+- **Boşluk:** 0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48. Ekran yan boşluğu 20.
+- **Kenar:** ince çizgi 1, denetim 1,5, odak ve seçili 2.
+- **Yükselti:** yok.
 
 | Rol | Değer | Nerede |
 |---|---|---|
-| `marker` | 3 | Fatura işareti |
-| `chip` | 8 | Etiket, kategori çipi |
-| `control` | 12 | Giriş alanı, segment |
-| `card` | 18 | Liste kartı |
-| `hero` | 24 | Gelgit kartı |
-| `sheet` | 28 | Alt sayfa üst köşeleri |
-| `pill` | 999 | Sekme çubuğu, birincil düğme, maaş işareti |
-
-- **Kenar kalınlıkları:** ince çizgi 1, denetim 1,5, odak 2 (+2 boşluk), seçili 2.
-- **Yükselti:** yok. Gölge kullanılmaz.
+| `marker` | 3 | Grafik çubuğunun veri ucu; taban düz kalır. |
+| `chip` | 8 | Çip ve rozet. |
+| `control` | 12 | Giriş alanı, segment, simge karosu. |
+| `key` | 14 | Tuş takımı ve + tuşu. |
+| `card` | 20 | Kart |
+| `hero` | 28 | Tempo alanının alt köşeleri. |
+| `sheet` | 28 | Alt sayfanın üst köşeleri. |
+| `pill` | 999 | Yalnızca anahtar ve seçim noktası. |
 
 ## 7. Hareket
 
-| Süre | Değer | Kullanım |
-|---|---|---|
-| `quick` | 120 ms | Basma, seçim |
-| `standard` | 220 ms | Sayfa geçişi, alt sayfa |
-| `tide` | 480 ms | Su seviyesi değişimi, ekran başına en fazla bir kez |
-
-- **Azaltılmış hareket** açıksa konum ve ölçek animasyonları kapanır; yerlerine en fazla 120 ms opaklık geçişi gelir.
-- Su ve dalga animasyonu bu durumda oynatılmaz; son hâl doğrudan çizilir.
-- Otomatik yinelenen animasyon yoktur.
+Basma ve seçim 120 ms, geçişler 220 ms. Bugün'ün çubukları ekran açılırken bir kez yükselir (420 ms). Azaltılmış hareket açıksa grafik son hâliyle çizilir. Kendiliğinden yinelenen animasyon yoktur.
 
 ## 8. Yerleşim
 
-- Referans tuval 390×844'tür. Gerçek cihazda güvenli alanlar sistemden okunur ve kodda sabit yazılmaz.
-- **Yüzen sekme çubuğu:** yükseklik 64, yanlardan 16, alttan 20 + güvenli alan.
-  - Ortadaki + düğmesi görselde 52, dokunma alanı 56.
-  - Sekmeler: Bugün · Analiz · + · Gruplar · Hedefler (ADR-012). Takvim, ana ekrandaki "Yaklaşan" bölümünden açılır.
-- **Kaydırma alt boşluğu:** `64 + 20 + 16 + safeArea.bottom`. Son liste satırı sekme çubuğunun altında kalmaz. Faz 2'de her kaydırılabilir ekran bu değeri ortak bir `ScreenScroll` bileşeninden alır.
-- **Dar ekran:** 320pt genişlikte yan boşluk 16'ya iner; hero rakamı `title` boyutuna düşer.
-  - Bilinen sınır: 320pt'de 7 sütunlu takvimin hücresi 38pt'ye iner. WCAG 2.5.8 (en az 24px) karşılanır, HIG'in 44pt önerisi karşılanmaz. Faz 2'de 360pt altındaki genişlikte takvim hafta/liste görünümüne geçer.
+- Sekme çubuğu alta oturur, tam genişliktedir ve içeriğin üstünü örtmez: Bugün, Analiz, +, Gruplar, Hedefler (ADR-012). Yükseklik 60 + alt güvenli alan; + tuşu 60×48.
+- Bugün alanı ekranın üst kenarına ve durum çubuğunun altına uzanır; alt köşeleri 28 yuvarlaktır.
+- 320pt genişlikte takvim hücresi 38pt'ye iner: WCAG 2.5.8 karşılanır, 44pt önerisi karşılanmaz.
 
-## 9. Bileşen sözleşmeleri (Faz 2)
+## 9. Grafikler (`mobile/src/components/charts/`)
+
+| Bileşen | Soru | Kural |
+|---|---|---|
+| `BeatStrip` | Hangi gün hızlandım? | Gün başına bir çubuk; veri `dailyRhythm`. Geçmiş dolu, bugün iki parçalı (harcanan ve kalan), gelecek günlerde yalnızca pay çizgisi. Dokunarak ya da sürükleyerek gün okunur. |
+| `BalanceChart` | Param dönem sonunda nereye iner? | Gerçek dolgu + çizgi, plan düz, "bu hızla" kesikli. Dönem sonu değerleri çizginin ucunda yazar; sıfırın altı ayrı çizgiyle gösterilir. Tablo görünümü vardır. |
+| `SplitBar` | Gelirim nereye gitti? | Tek yatay çubuk: sabit, değişken, isteğe bağlı, kalan. Her parçanın adı ve tutarı altında yazar. |
+| `RankBar` / `CategoryRow` | En çok neye harcadım? | Tek renk, büyükten küçüğe. |
+| `ProgressBar` | Plana göre neredeyim? | İşaret çizgisi dönemin bugünüdür. |
+| `WeekdayBars` | Hangi gün daha çok harcıyorum? | En az 14 kayıtlı gün varsa görünür. |
+| `GoalSteps` | Hedefe ne kadar kaldı? | On basamak; her biri %10. Yüzde yanında yazar. |
+| `BalanceBar` | Grupta kim alacaklı? | Ortadan iki yana: alacak sona, borç başa doğru. |
+
+Ortak kurallar: tek eksen; veri ucu 3pt yuvarlak, taban düz; metin grafik rengini giymez; her grafiğin tek cümlelik erişilebilirlik özeti vardır; `BeatStrip` ve `BalanceChart` ekran okuyucuda artır/azalt ile gün gün gezilir.
+
+## 10. Diğer bileşenler
 
 | Bileşen | Kural |
 |---|---|
-| `TideCard` (Bugün) | Günlük harcama alanı `display`. Altında motorun günlük serisi çizilir: plan düz, bu hızla kesikli, geçmiş su alanı. Bugün çizgisi ve "gerçek / tahmin" etiketi bulunur. Sıfır altı değer `chart.negative` ile `−₺…` yazılır. Erişilebilirlik etiketi tek cümledir: "Bugün ₺…; plan dönem sonunu ₺… ile kapatıyor, bu hızla ₺…". |
-| `BalanceSheet` | Bugün ekranından bir dokunuşla açılan alt sayfa. Cüzdan bakiyeleri ve bu ayın gelir/gider dökümünü gösterir. Karışık para birimleri toplanmaz; raporlama para birimine çevrilmiş tutarlar "gösterge" etiketi taşır. |
-| `WaterCalendar` | Hücre 44×52 (360pt altı: hafta/liste görünümü, §8). Su yüksekliği o günün tahmini nakdine göre çizilir. İşaretler şekil ve renkle ayrılır. Seçili gün dolgu, bugün halka ile gösterilir. Her hücre `button` rolündedir ve tutarı okutur. |
-| `GoalVessel` | Kap çizgisi `goalVessel`, su `goalWater`. Yüzde ve kalan tutar yazılıdır. Hedef aşılırsa su taşmaz; "tamamlandı" etiketi çıkar. |
-| `AmountField` | Klavye ondalık; ayrıştırma float kullanmaz (motorun `parseMinor` fonksiyonu). Para birimi seçici yalnızca etkin ISO 4217 kodlarını sunar. |
-| `PrimaryButton` | Kayısı dolgu, `text.onAccent`, en az 48 yükseklik, `pill`. |
-| `SegmentedControl` | İz `surfaceMuted`; seçili segment `bg.selected` + `text.onSelected`. |
-| `StatusBanner` | `*Soft` zemin + `onXSoft` metin + simge. Renk yalnız bırakılmaz. |
-| `TabBar` | `tablist` rolü. Etkin sekme `navActive` hap + kalın etiket. Etiketler her zaman görünür (yalnız simge yok). |
+| `Screen` | Güvenli alan ve kaydırma. `field` verilirse üstte tempo alanı çizer. |
+| `Section` | `heading` başlık + içerik. Etiket ya da numara eklemez. |
+| `Card` | Beyaz yüzey, 20 köşe. Yalnızca grafik ve özet. |
+| `RowList` / `Row` | Kartsız liste; üstte, altta ve satır arasında ince çizgi. En az 60 yükseklik. Özel satırlar `useRowStyle()` kullanır. |
+| `Button` | Hap biçimi, en az 56 yükseklik (metin düğmesi 44). Birincil mürekkep dolgu, ikincil çerçeveli. Renkli alanda `onField`: ikincil beyaz dolgu olur. Silmede `danger` (metin düğmesi). |
+| `Chip` | 8 köşe; seçilince dolu. Kategori çiplerinde simge bulunur. |
+| `IconTile` | 40pt gömük kare içinde simge. Büyük yazıda gizlenir. |
+| `Banner` / `Badge` | `*Soft` zemin + `on*Soft` metin + sözcük. |
 
-## 10. Erişilebilirlik kontrol listesi
+## 11. Erişilebilirlik
 
-- [x] Kontrast: 100 çift iki temada denetlendi (§4); `npm test` içinde çalışır.
-- [x] Renk tek başına anlam taşımıyor (işaret şekilleri, eksi işareti, durum simgeleri).
-- [x] Dokunma hedefleri: iOS 44pt, Android 48dp. Küçük işaretler hücreyle birlikte dokunulur.
-- [x] Azaltılmış hareket davranışı tanımlı (§7).
-- [x] Grafik metin alternatifi tanımlı (§9 `TideCard`).
-- [x] Önizlemede otomatik denetim (§12): 24 kare, yaklaşık 1100 metin öğesi; kontrast hatası 0, adsız denetim 0, taşma 0. Tek istisna 320pt takvim hücresi (§8).
-- [ ] Ekran okuyucu (VoiceOver/TalkBack) sırası: önizlemede yalnızca rol ve etiketler denetlendi; gerçek okuyucuyla Faz 2'de doğrulanacak.
-- [ ] Yazı boyutu %200: tarayıcı önizlemesinde denendi (taşma yok); yerel uygulamada Faz 2'de doğrulanacak.
-- [ ] Sağdan sola (RTL) yerleşim: V2. Faz 2'de yalnızca yön bağımsız stil (`start`/`end`) zorunlu; lint kuralı 2026-12-04'te uygulandı.
+- [x] Kontrast 112 çift (§4).
+- [x] Renk tek başına anlam taşımaz.
+- [x] Dokunma hedefi iOS 44pt, Android 48dp.
+- [x] Grafiklerin metin özeti ve gün gün okuması var.
+- [ ] VoiceOver ve TalkBack sırası gerçek cihazda doğrulanmadı (Simulator'da VoiceOver yok).
+- [ ] Sağdan sola yerleşim: yalnızca yönden bağımsız stil zorunlu (lint); ekranlar RTL'de denenmedi.
 
-## 11. Sağdan sola ve çok yazılı hazırlık
+## 12. Arşiv önizlemesi
 
-- Kenar boşlukları `marginStart`/`marginEnd` ile yazılır; `left`/`right` yasak (lint).
-- Zaman ekseni RTL'de sağdan sola akar. Tutarlar ve para birimi işaretinin yeri `Intl.NumberFormat` çıktısına bırakılır.
-- Yön bildiren simgeler (geri oku, ilerleme oku) aynalanır; saat ve grafik gibi yönsüz simgeler aynalanmaz.
-- Rakam sistemi yerel ayara göre `Intl` ile seçilir (Arapça-Hint rakamları, Hint gruplaması 12,34,567). Ayrıntı: [ARCHITECTURE.md](ARCHITECTURE.md) §Uluslararasılaştırma.
-
-## 12. Bağımsız önizleme
-
-[`design/preview/`](../design/preview/) klasörü, Gelgit'in açık ve koyu temasını gerçek motor çıktısıyla gösteren bağımsız bir HTML önizlemesidir. Eski tuval dosyalarındaki `support.js` çalışma zamanına bağlı değildir. Eski prototipler (`design/prototypes/*.dc.html`) arşiv olarak yerinde durur.
-
-| Dosya | İçerik |
-|---|---|
-| `index.html` | Giriş. İlk çizimden önce görünüm tercihini uygulayan satır içi betik (yanıp sönme yok). |
-| `tokens.css` | Token JSON'undan **üretilir**; elle düzenlenmez. |
-| `preview-data.js` | Motorun sentetik senaryo çıktısı; **üretilir**, elle düzenlenmez. |
-| `app.css`, `app.js` | Bileşenler ve 12 ekran. Rakam hesaplamaz; yalnızca `preview-data.js` değerlerini yazar. |
-| `screenshots/` | Headless Chrome ile alınmış 27 kare + `simulator/` altında iOS Simulator (Safari) kareleri. |
-
-Komutlar:
-
-```bash
-npm run preview:serve
-```
-
-Ardından `http://127.0.0.1:4173/` açılır. Diğer komutlar:
-
-```bash
-npm run preview:build
-```
-
-```bash
-npm run preview:screens
-```
-
-- `preview:build`, motor ya da token değişince `tokens.css` ve `preview-data.js` dosyalarını yeniden üretir. `npm test` bu dosyaların güncel olduğunu denetler; eskiyse test kırılır.
-- `preview:screens`, kendi yerel sunucusunu açar ve `CHROME` ortam değişkenindeki ya da macOS'taki varsayılan Chrome ile kareleri `design/preview/screenshots/` klasörüne yazar. Ağ isteği yalnızca Google Fonts içindir; çevrimdışıyken sistem yazı tipi kullanılır.
-
-URL parametreleri (araç çubuğundan da değiştirilir):
-
-| Parametre | Değerler | Etki |
-|---|---|---|
-| `screen` | `today`, `balance`, `calendar`, `quickadd`, `month`, `categories`, `group`, `goals`, `wallets`, `debts`, `onboarding`, `settings` | Açılan ekran |
-| `theme` | `system`, `light`, `dark` | Görünüm. Verilmezse kayıtlı tercih (`localStorage` anahtarı `tempo.appearance`) ya da sistem kullanılır. |
-| `view` | `single`, `gallery`, `wire` | Tek ekran · tüm ekranlar iki temada · 38 ekranlık envanter |
-| `lang` | `tr`, `pseudo` | `pseudo`: metinler %40 uzatılır ve aksanlanır (sözde yerelleştirme) |
-| `dir` | `ltr`, `rtl` | Sağdan sola yerleşim denemesi |
-| `ts` | `1`, `1.3`, `2` | Yazı ölçeği (%100, %130, %200) |
-| `w` | `320` | Dar ekran çerçevesi |
-| `stress` | `1` | Tutarlar ×100.000 (uzun tutar dayanıklılığı) |
-| `bare` | `1` | Telefon çerçevesi olmadan, `env(safe-area-inset-*)` ile (Simulator ve gerçek tarayıcı için) |
-| `motion` | `reduce` | Azaltılmış hareket |
-| `shot` | `1` | Yalnızca telefon çerçevesi (ekran görüntüsü için araç çubuğu gizlenir) |
-
-Önizlemede **çalışan** etkileşimler: tema seçimi (kalıcı), alt sayfaların açılıp kapanması (Escape ile de), takvimde gün seçimi, borç sekmeleri, onboarding'de hafta sonu kaydırma seçeneği, grafiğin tablo görünümü. Kaydetme, ödeme kaydı ve davet gibi veri değiştiren kontroller **devre dışıdır** ve "Faz N" ya da "V2" etiketi taşır.
-
-`window.tempoAudit()` (araç çubuğunda "Denetle") görünen ekranı tarar: yarı saydam katmanları birleştirerek metin kontrastını hesaplar, 44pt altındaki dokunma hedeflerini ve adsız denetimleri listeler.
-
-Doğrulama ortamları ayrı raporlanır:
-
-- **Tarayıcı (Chrome, masaüstü):** 12 ekran × 2 tema + varsayılan, 320pt, %200 yazı, sözde yerelleştirme, RTL ve hepsinin birleşimi. Sonuç §10'da.
-- **iOS Simulator (iPhone 17, iOS 26.1, Safari):** `bare=1` ile Bugün, Takvim, Hedefler, Grup ve Ayarlar. Sistem görünümü açık↔koyu değiştirilince sayfa yeniden yüklenmeden uydu. Ayarlar'da "Açık" seçilip sayfa yeniden açıldığında cihaz koyu olduğu hâlde açık tema korundu. Bu bir **tarayıcı** denemesidir.
-- **iOS Simulator, yerel uygulama (2026-12-04):** Expo Release derlemesi; ana ekran ve Ayarlar › Görünüm. Kareler ve soğuk açılış dizileri `mobile/screenshots/ios/` altında. Yalnızca bu iki ekran yerel olarak var; diğer ekranlar henüz önizlemede.
+[`design/preview/`](../design/preview/) klasörü eski Gelgit yönünün tarayıcı önizlemesidir ve **uygulamanın bugünkü görünümünü göstermez**. Verisi motordan üretildiği için testleri çalışmaya devam eder (`npm run preview:serve`, `preview:build`, `preview:screens`). Uygulamanın güncel kareleri `mobile/screenshots/ios/` altındadır.

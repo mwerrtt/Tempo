@@ -5,7 +5,7 @@ import { ThemedText } from '../ThemedText';
 
 export type BadgeTone = 'ok' | 'warn' | 'bad' | 'neutral' | 'info';
 
-/** Küçük durum etiketi (önizleme `.badge`): renk tek başına anlam taşımaz, metin her zaman var. */
+/** Küçük durum etiketi: renk tek başına anlam taşımaz, metin her zaman var. */
 export function Badge({ label, tone = 'neutral', testID }: { label: string; tone?: BadgeTone; testID?: string }) {
   const { color, space, radius } = useTheme();
   const palette = {

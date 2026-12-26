@@ -13,6 +13,12 @@ export const STACK_FONT_SCALE = 1.3;
  */
 export const TAB_LABEL_MAX_SCALE = 1.2;
 
+/**
+ * Ekranın baş rakamı zaten çok büyüktür. Yazı boyutu ikiye katlanınca satıra sığmayıp
+ * küçülüyor, ayrılan satır yüksekliği boş kalıyordu; en fazla bu kadar büyür.
+ */
+export const HERO_MAX_SCALE = 1.3;
+
 export const stacksAt = (fontScale: number): boolean => fontScale >= STACK_FONT_SCALE;
 
 /** Sistem yazı boyutu, yan yana düzeni alt alta çevirecek kadar büyük mü? */

@@ -77,7 +77,7 @@ export default function MyData() {
             <Button label={t('data.delete')} onPress={remove} loading={action.busy === 'delete'} disabled={action.busy !== null} testID="data-delete" />
           </>
         ) : (
-          <Button variant="text" label={t('data.deleteStart')} onPress={() => setOpen(true)} disabled={action.busy !== null} testID="data-delete-open" />
+          <Button variant="text" danger label={t('data.deleteStart')} onPress={() => setOpen(true)} disabled={action.busy !== null} testID="data-delete-open" />
         )}
       </Section>
       {error || action.error ? <Banner tone="bad" message={t((error ?? action.error)!)} testID="data-error" /> : null}

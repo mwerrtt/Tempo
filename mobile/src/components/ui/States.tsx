@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Icon, type IconName } from '../Icon';
 import { ThemedText } from '../ThemedText';
+import { Card } from './Card';
 
 /** Yükleniyor durumu: gösterge ve ne beklendiğini söyleyen metin. */
 export function LoadingView({ label, testID }: { label: string; testID?: string }) {
@@ -38,26 +39,20 @@ interface EmptyProps {
  * Sahte rakam ya da çalışmayan düğme içermez.
  */
 export function EmptyState({ icon = 'info', title, body, children, testID }: EmptyProps) {
-  const { color, space, radius, borderWidth } = useTheme();
+  const { color, space, radius } = useTheme();
   return (
-    <View
-      testID={testID}
-      style={{
-        backgroundColor: color.bg.surface,
-        borderRadius: radius.card,
-        borderWidth: borderWidth.hairline,
-        borderColor: color.border.divider,
-        padding: space[6],
-        gap: space[3],
-      }}
-    >
-      <Icon name={icon} color={color.text.secondary} size={24} />
-      <ThemedText variant="heading" accessibilityRole="header">
-        {title}
-      </ThemedText>
-      <ThemedText tone="secondary">{body}</ThemedText>
+    <Card testID={testID}>
+      <View style={[styles.tile, { backgroundColor: color.bg.surfaceMuted, borderRadius: radius.control }]}>
+        <Icon name={icon} color={color.text.primary} size={24} />
+      </View>
+      <View style={{ gap: space[2] }}>
+        <ThemedText variant="heading" accessibilityRole="header">
+          {title}
+        </ThemedText>
+        <ThemedText tone="secondary">{body}</ThemedText>
+      </View>
       {children}
-    </View>
+    </Card>
   );
 }
 
@@ -82,6 +77,7 @@ export function ErrorView({ title, body, children, testID }: { title: string; bo
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   actions: { alignSelf: 'stretch' },
 });

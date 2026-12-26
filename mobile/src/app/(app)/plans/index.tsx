@@ -13,11 +13,9 @@ import { Section } from '../../../components/ui/Section';
 import { usePlans } from '../../../data/hooks';
 import { t } from '../../../i18n';
 import { money } from '../../../lib/amount';
-import { useTheme } from '../../../theme/ThemeProvider';
 
 /** Gelir planları ve sabit giderler. Plan para yatırmaz; gerçekleşen kayıtla eşleşir. */
 export default function Plans() {
-  const { space } = useTheme();
   const router = useRouter();
   const { profile } = useAccount();
   const plans = usePlans();
@@ -29,7 +27,7 @@ export default function Plans() {
           const foreign = [...incomes, ...commitments].filter((p) => p.currency !== profile.currency).length;
           return (
             <>
-              <ThemedText tone="secondary" style={{ paddingHorizontal: space[2] }}>
+              <ThemedText tone="secondary">
                 {t('plans.note')}
               </ThemedText>
               {foreign > 0 ? <Banner tone="info" message={t('plans.foreign', { n: foreign })} /> : null}
@@ -59,7 +57,7 @@ export default function Plans() {
                       key={p.id}
                       label={p.name}
                       value={money(p.amount, p.currency)}
-                      detail={`${t(`commitment.kind.${p.kind as 'rent'}`)} · ${ruleLabel(p.recurrence)}`}
+                      detail={t('plans.ruleKind', { rule: ruleLabel(p.recurrence), kind: t(`commitment.kind.${p.kind as 'rent'}`) })}
                       divider={i > 0}
                       onPress={() => router.push({ pathname: '/plans/commitment', params: { id: p.id } })}
                       testID={`plan-commitment-${p.name}`}

@@ -9,7 +9,7 @@ import { WalletBadge, WalletIcon } from '../../../components/finance/WalletVisua
 import { ThemedText } from '../../../components/ThemedText';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
-import { Row, RowList } from '../../../components/ui/RowList';
+import { Row, RowList, useRowStyle } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
 import { EmptyState } from '../../../components/ui/States';
@@ -21,7 +21,8 @@ import { useStackedLayout } from '../../../theme/textScale';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; reporting: string; divider: boolean; onPress: () => void }) {
-  const { color, space, borderWidth } = useTheme();
+  const { color, space } = useTheme();
+  const rowStyle = useRowStyle();
   // Büyük yazıda bakiye adın altına iner; yan yana kalınca ad ve rozet harf harf bölünüyordu ("Harc/anab/ilir").
   const stacked = useStackedLayout();
   const balance = money(wallet.balance, wallet.currency);
@@ -37,13 +38,9 @@ function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; re
       accessibilityLabel={[wallet.name, t(`wallet.class.${walletClass(wallet)}`), balance, limit].filter(Boolean).join(', ')}
       onPress={onPress}
       testID={`wallet-row-${wallet.name}`}
-      style={({ pressed }) => [
-        styles.row,
-        { gap: space[4], paddingVertical: space[4], paddingHorizontal: space[5], backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent' },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
+      style={({ pressed }) => [styles.row, rowStyle(pressed, divider), { gap: space[4] }]}
     >
-      <WalletIcon kind={wallet.kind} />
+      {stacked ? null : <WalletIcon kind={wallet.kind} />}
       <View style={[styles.grow, { gap: space[1] }]} testID={`wallet-main-${wallet.name}`}>
         <ThemedText variant="bodyStrong" numberOfLines={stacked ? 3 : 2}>
           {wallet.name}
@@ -61,7 +58,7 @@ function WalletRow({ wallet, reporting, divider, onPress }: { wallet: Wallet; re
   );
 }
 
-/** Cüzdanlar (önizleme Cüzdanlar): sınıf rozeti, bakiye; para birimine göre ayrı toplamlar, kurla toplanmaz. */
+/** Cüzdanlar: sınıf rozeti, bakiye; para birimine göre ayrı toplamlar, kurla toplanmaz. */
 export default function Wallets() {
   const { space } = useTheme();
   const router = useRouter();

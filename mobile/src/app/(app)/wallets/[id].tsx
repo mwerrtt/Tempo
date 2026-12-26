@@ -95,7 +95,7 @@ function WalletDetail({ wallet }: { wallet: Wallet }) {
         </ThemedText>
         <WalletBadge wallet={wallet} reporting={profile.currency} />
         <ThemedText variant="caption" tone="secondary">
-          {t(`wallet.class.${cls}.detail`)} · {t('wallet.detail.entries', { n: wallet.entryCount })}
+          {t(`wallet.class.${cls}.detail`)}, {t('wallet.detail.entries', { n: wallet.entryCount })}
         </ThemedText>
       </View>
 

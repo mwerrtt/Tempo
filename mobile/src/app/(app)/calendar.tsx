@@ -37,7 +37,7 @@ function Dot({ marker }: { marker: Marker }) {
 }
 
 function CalendarBody({ view }: { view: CycleView }) {
-  const { color, space, radius, borderWidth, minTarget } = useTheme();
+  const { color, space, radius, minTarget } = useTheme();
   const router = useRouter();
   const { cycle } = useAccount();
   const { currency, today, wallets, categories, ctx } = view;
@@ -50,7 +50,7 @@ function CalendarBody({ view }: { view: CycleView }) {
 
   return (
     <>
-      <View style={[styles.summary, { backgroundColor: color.bg.surface, borderRadius: radius.card, borderWidth: borderWidth.hairline, borderColor: color.border.divider, padding: space[5], gap: space[4] }]}>
+      <View style={[styles.summary, { gap: space[5] }]}>
         <View style={styles.fill}>
           <ThemedText variant="caption" tone="secondary">
             {t('calendar.cycleEnd', { date: formatShortDate(addDays(cal.cycleEnd, -1)) })}
@@ -96,14 +96,13 @@ function CalendarBody({ view }: { view: CycleView }) {
                 {
                   minHeight: minTarget.android,
                   margin: 1.5,
-                  borderRadius: 8,
+                  borderRadius: radius.chip,
                   backgroundColor: info ? color.bg.surface : 'transparent',
                   borderWidth: isSelected ? 2 : d === today ? 1.5 : 0,
                   borderColor: isSelected ? color.calendar.selected : color.calendar.today,
                 },
               ]}
             >
-              {level > 0 ? <View style={[styles.water, { height: `${level * 100}%`, backgroundColor: color.calendar.waterCycle }]} /> : null}
               <ThemedText variant="label" tone={info ? 'primary' : 'secondary'} maxFontSizeMultiplier={1.3} style={d === today && styles.bold}>
                 {n}
               </ThemedText>
@@ -111,6 +110,10 @@ function CalendarBody({ view }: { view: CycleView }) {
                 {markers.map((m) => (
                   <Dot key={m} marker={m} />
                 ))}
+              </View>
+              {/* Gün sonu nakit: dönemin en yüksek gününe göre genişlik. */}
+              <View style={styles.cashTrack}>
+                {level > 0 ? <View style={{ width: `${Math.max(4, level * 100)}%`, height: '100%', borderRadius: 1.5, backgroundColor: color.calendar.cash }} /> : null}
               </View>
             </Pressable>
           );
@@ -125,13 +128,16 @@ function CalendarBody({ view }: { view: CycleView }) {
             </ThemedText>
           </View>
         ))}
-        <ThemedText variant="caption" tone="secondary">
-          {t('calendar.legend.water')}
-        </ThemedText>
+        <View style={[styles.legendItem, { gap: space[1] }]}>
+          <View style={[styles.cashSwatch, { backgroundColor: color.calendar.cash }]} />
+          <ThemedText variant="caption" tone="secondary">
+            {t('calendar.legend.cash')}
+          </ThemedText>
+        </View>
       </View>
 
       <View style={{ gap: space[3] }} accessibilityLiveRegion="polite" testID="calendar-selected">
-        <ThemedText variant="title" accessibilityRole="header">
+        <ThemedText variant="heading" accessibilityRole="header">
           {formatLongDate(selected)}
         </ThemedText>
         {day?.projectedCashEnd != null ? (
@@ -152,7 +158,7 @@ function CalendarBody({ view }: { view: CycleView }) {
                 <Row
                   key={p.id}
                   label={p.label || t(`calendar.kind.${p.kind}`)}
-                  detail={`${t(`calendar.kind.${p.kind}` as MessageKey)}${p.certain ? '' : ` · ${t('calendar.uncertain')}`}`}
+                  detail={`${t(`calendar.kind.${p.kind}` as MessageKey)}${p.certain ? '' : `, ${t('calendar.uncertain')}`}`}
                   value={`${p.direction === 'in' ? '+' : '−'}${money(p.amount, currency)}`}
                   divider={i > 0 || rows.length > 0}
                   testID={`calendar-item-${p.id}`}
@@ -189,8 +195,9 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   summary: { flexDirection: 'row', flexWrap: 'wrap' },
   fill: { flex: 1, minWidth: 120 },
-  cell: { alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden', paddingVertical: 4 },
-  water: { position: 'absolute', bottom: 0, start: 0, end: 0 },
+  cell: { alignItems: 'center', justifyContent: 'space-between', paddingTop: 4, paddingBottom: 5 },
+  cashTrack: { alignSelf: 'stretch', height: 3, marginHorizontal: 6 },
+  cashSwatch: { width: 14, height: 3, borderRadius: 1.5 },
   bold: { textDecorationLine: 'underline' },
   dots: { flexDirection: 'row', gap: 2, height: 8, alignItems: 'center' },
   dot: { width: 7, height: 7 },

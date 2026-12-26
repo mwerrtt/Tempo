@@ -20,12 +20,12 @@ Ayrıntı: [docs/PRODUCT_VISION.md](docs/PRODUCT_VISION.md) · [docs/REQUIREMENT
 | `supabase/tests/` | Şema, RLS, yetki kataloğu ve motor ↔ SQL eşleşme testleri. Varsayılan PGlite (WASM Postgres); `TEMPO_DB_URL` ile gerçek Postgres (ADR-031). |
 | `supabase/tools/test-real-postgres.mjs` | `npm run test:db:pg`: geçici Docker Postgres 16 açar, DB testlerini çalıştırır, kapsayıcıyı kaldırır. |
 | `supabase/tools/test-supabase-http.mjs` | `npm run test:db:http`: yerel Supabase yığınını (Postgres, GoTrue, PostgREST, Kong) süre sınırıyla başlatır, `migration up` uygular, DB ve HTTP testlerini çalıştırır; yığını kendisi başlattıysa durdurur (ADR-033). |
-| `design/tokens/gelgit.tokens.json` | **Seçilen yön Gelgit.** Açık/koyu anlamsal token'ların tek kaynağı (ADR-025). |
-| `design/preview/` | Bağımsız Gelgit önizlemesi (12 ekran + 38 ekran envanteri); `screenshots/` ve `screenshots/simulator/` gerçek kareler. |
+| `design/tokens/ritim.tokens.json` | **Geçerli tasarım Ritim** (ADR-055). Açık/koyu anlamsal token'ların tek kaynağı. `gelgit.tokens.json` arşivdir; yalnızca eski önizleme kullanır. |
+| `design/preview/` | Arşiv: eski Gelgit önizlemesi (12 ekran + 38 ekran envanteri); `screenshots/` ve `screenshots/simulator/` gerçek kareler. |
 | `design/prototypes/` | Üç tasarım yönünün tuval kaynakları (`.dc.html`, `canvas.json`). Pusula ve Metronom arşiv. |
-| `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (100 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
+| `design/tools/` | `check-font-glyphs.mjs` (₺ ve Türkçe glif), `check-tokens.mjs` (112 kontrast çifti), `capture-screens.mjs` (headless Chrome kareleri), `preview-data.test.ts` (önizleme verisi motordan). |
 | `docs/` | Tüm proje belgeleri (Türkçe). |
-| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router; `(auth)`, `(onboarding)`, `(app)` grupları); kimlik `src/auth` (Supabase istemcisi `src/lib/supabase.ts`); finans veri katmanı `src/data` (önbellek `store.tsx`, metin ↔ `BigInt` `money.ts`, RPC'ler `finance.ts`, motor girdisi `cycleInput.ts`, analiz ve CSV `analysis.ts`; saf TypeScript, RN'e dokunmaz, ADR-042); Gelgit bileşenleri `src/components/ui`, finans bileşenleri `src/components/finance`; tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`; yasal metinler `src/legal` (tarih sürümlü); uygulama kilidi `src/security`; yerel hatırlatıcılar `src/reminders`. Mağaza ön koşulları `release/requirements.js`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
+| `mobile/` | Expo SDK 58 uygulaması (`@tempo/mobile`, ADR-032). Ekranlar `src/app` (Expo Router; `(auth)`, `(onboarding)`, `(app)` grupları); kimlik `src/auth` (Supabase istemcisi `src/lib/supabase.ts`); finans veri katmanı `src/data` (önbellek `store.tsx`, metin ↔ `BigInt` `money.ts`, RPC'ler `finance.ts`, motor girdisi `cycleInput.ts`, analiz ve CSV `analysis.ts`; saf TypeScript, RN'e dokunmaz, ADR-042); temel bileşenler `src/components/ui`, grafikler `src/components/charts`, finans bileşenleri `src/components/finance`; tema `src/theme` (`tokens.generated.ts` üretilmiştir, elle düzenlenmez: `npm run theme -w @tempo/mobile`); görünüm tercihi `src/appearance`; Türkçe katalog `src/i18n`; yasal metinler `src/legal` (tarih sürümlü); uygulama kilidi `src/security`; yerel hatırlatıcılar `src/reminders`. Mağaza ön koşulları `release/requirements.js`. `ios/`/`android/` `expo prebuild` ile üretilir, depoya girmez. Simülatör kareleri `screenshots/ios/`. |
 | `design/tools/render-app-icons.mjs` | Marka SVG'lerinden `mobile/assets/` simge ve açılış PNG'lerini üretir (Chrome ile). |
 
 ## Komutlar
@@ -42,7 +42,7 @@ npm test
 npm run typecheck
 ```
 
-- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-24): tasarım 100 çift + 10, motor 164, mobil 180, DB 111 geçti / 28 atlandı.
+- `npm test`: tasarım (kontrast + önizleme verisi + tema modülü güncelliği), motor, mobil (jest-expo) ve DB (PGlite). Son durum (2026-12-27): tasarım 112 çift + 10, motor 173, mobil 191, DB 111 geçti / 28 atlandı.
 - `npm run release:check -w @tempo/mobile`: mağaza derlemesinin eksiklerini listeler; `npm run legal:build -w @tempo/mobile`: herkese açık yasal sayfalar (`mobile/dist/legal/`).
 - `npm run lint`: mobil ESLint (ham renk ve yön bağımlı stil yasağı).
 - `npm run test:db:pg`: aynı DB testleri Docker'da Postgres 16'da (114 geçti, 25 HTTP testi atlandı).
@@ -85,8 +85,9 @@ npm run typecheck
 - **Yayımlanmadı.** Kalan işler ürün sahibinde: veri sorumlusu bilgileri, hukukçu incelemesi, KVKK m.9 standart sözleşmesi, barındırılan Supabase, SMTP, mağaza hesapları, alan adı ([docs/RELEASE_PLAN.md](docs/RELEASE_PLAN.md)).
 - **Doğrulanmadı:** Android, gerçek cihaz (VoiceOver, Face ID, bildirim), barındırılan Supabase, CI'ın GitHub'da çalışması.
 - İlk sürümde bilerek yok (ADR-054): çevrimdışı kayıt, realtime, push, Apple/Google girişi, fiş eki, otomatik kur.
-- Gelgit seçildi (ADR-025); yeniden yön seçimi sorulmaz. Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde.
+- Tasarım yönü Ritim'dir (ADR-055, 2026-12-25'te arayüz baştan yapıldı); logo ve karşılama ADR-056 (sarkaç T, `components/SwingingMark.tsx`). Gelgit arşivde, yeniden yön seçimi sorulmaz. Gelecek fikirler yalnızca [docs/PRODUCT_BACKLOG.md](docs/PRODUCT_BACKLOG.md) içinde.
 - Engeller: Java 11 (Maestro/Android 17+ ister) · Android Studio yok · Supabase projesi onay bekliyor (ADR-008) · Apple/Google hesapları ücretli. `supabase start` takılması yeniden görülmedi; betik süre sınırıyla başlatır.
+- Proje iCloud'a eşitlenen Masaüstü'nde: disk dolunca dosyalar yalnızca iCloud'da kalır (`find … -flags +dataless`), derleme `ECANCELED` ile durur ve DB testleri "relation … does not exist" verir. Hata aramadan önce dosyaları okuyup indir.
 - Simülatör dersleri:
   - `Link asChild` ile işlev biçimli `style` kullanma (Slot düşürür).
   - Durum çubuğu stilini native-stack `statusBarStyle` ile ver (iOS'ta görünüm denetleyicisi tabanlı durum çubuğu açık).
@@ -96,6 +97,7 @@ npm run typecheck
   - Kayıt formunda Otomatik Doldurma katmanı alanları örterse test hesabını yerel GoTrue `/auth/v1/signup` ile aç.
   - Donanım tuşundan sonra yazılım klavyesi kaybolursa `set_keyboard show`. Kayıttaki boş anları `freezedetect` ile bulup kırp.
   - Makinede iki "iPhone 17" var (iOS 26.1 `750380C9…`, 27.2).
+  - Durum çubuğu rengi hem odağa hem temaya bağlıdır (`theme/statusBar.ts`); tema başka sekmedeyken değişebilir.
   - Başlıksız ekranlarda üst güvenli alanı kaydırma alanının dışında tut (`Screen`); yoksa içerik durum çubuğunun altına kayar.
   - `TextField` gibi sarmalayıcılarda `{...props}` yayılımını hesaplanan prop'lardan önce yaz.
   - Simülatör `text` eylemi yapıştırmayı reddedebilir: klavye tuşlarına dokun; klavye gizliyse `set_keyboard show`. Otomatik Doldurma'nın güçlü parola katmanı test sırasında alanları örtebilir.

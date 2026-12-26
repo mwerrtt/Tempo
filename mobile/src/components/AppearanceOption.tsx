@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { AppearancePreference } from '../theme/theme';
 import { ThemedText } from './ThemedText';
 import { ThemePreview } from './ThemePreview';
+import { useRowStyle } from './ui/RowList';
 
 export const APPEARANCE_LABEL: Record<AppearancePreference, MessageKey> = {
   system: 'settings.appearance.system',
@@ -22,7 +23,8 @@ interface Props {
 /** Radyo grubundaki tek seçenek: önizleme, ad, açıklama ve seçim işareti. */
 export function AppearanceOption({ value, selected, onSelect, divider }: Props) {
   const theme = useTheme();
-  const { color, space, borderWidth, minTarget } = theme;
+  const { color, space, borderWidth } = theme;
+  const rowStyle = useRowStyle();
   const label = t(APPEARANCE_LABEL[value]);
   const hint = t(value === 'system' ? 'settings.appearance.systemHint' : 'settings.appearance.fixedHint');
   return (
@@ -33,17 +35,7 @@ export function AppearanceOption({ value, selected, onSelect, divider }: Props) 
       accessibilityLabel={label}
       accessibilityHint={hint}
       testID={`appearance-${value}`}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          minHeight: minTarget.android + space[5],
-          gap: space[4],
-          paddingVertical: space[4],
-          paddingHorizontal: space[5],
-          backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent',
-        },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
+      style={({ pressed }) => [styles.row, rowStyle(pressed, divider), { gap: space[4] }]}
     >
       <ThemePreview preference={value} />
       <View style={styles.text}>

@@ -20,7 +20,7 @@ Aşağıdaki tablo ilk tasarım envanteridir. Uygulamada farklı olanlar: onboar
 | # | Ekran | Tür | Amaç / içerik | Faz | Gelgit önizleme |
 |---|---|---|---|---|---|
 | 1 | Splash | E | Logo, oturum kontrolü | 2 | Tel çerçeve |
-| 2 | Karşılama | E | Değer önerisi, "Başla", "Hesabım var" | 2 | Tel çerçeve |
+| 2 | Karşılama | E | Sallanan logo, slogan, "Kayıt ol", "Giriş yap" (ADR-056) | 2 | Tel çerçeve |
 | 3 | Onboarding adımları | Y | Akış 1 (8 adım, her biri atlanabilir) | 2 | **Yüksek** · `onboarding` |
 | 4 | Giriş | E | E-posta/şifre; yapılandırılmışsa Apple/Google | 2 | Tel çerçeve |
 | 5 | Kayıt | E | E-posta, şifre, hitap | 2 | Tel çerçeve |
@@ -58,9 +58,11 @@ Aşağıdaki tablo ilk tasarım envanteridir. Uygulamada farklı olanlar: onboar
 | 37 | Veri dışa aktarma | S | CSV/JSON indirme | 7 | Tel çerçeve |
 | 38 | Hesap silme | M | Akış 11 | 7 | Tel çerçeve |
 
-## Gelgit önizleme kapsamı (Faz 1)
+## Gelgit önizleme kapsamı (Faz 1, arşiv)
 
-Bağımsız önizleme: [design/preview/index.html](../design/preview/index.html) (çalıştırma ve parametreler: [DESIGN_SYSTEM.md §12](DESIGN_SYSTEM.md#12-bağımsız-önizleme)). "Galeri"de tüm yüksek doğruluklu ekranlar açık ve koyu temada yan yana; "Envanter" görünümü bu tablonun 38 ekranını, yüksek doğruluklu olanları açılabilir, diğerlerini tel çerçeve olarak gösterir.
+> Önizleme eski tasarım yönünü gösterir. Uygulamanın güncel tasarımı Ritim'dir (ADR-055).
+
+Bağımsız önizleme: [design/preview/index.html](../design/preview/index.html) (çalıştırma ve parametreler: [DESIGN_SYSTEM.md §12](DESIGN_SYSTEM.md#12-arşiv-önizlemesi)). "Galeri"de tüm yüksek doğruluklu ekranlar açık ve koyu temada yan yana; "Envanter" görünümü bu tablonun 38 ekranını, yüksek doğruluklu olanları açılabilir, diğerlerini tel çerçeve olarak gösterir.
 
 - **Yüksek doğruluk:** 10 ekran tam, 1 ekran kısmi (#27) + Bugün'e bağlı bakiye/döküm alt sayfası. Hepsi açık ve koyu temada, aynı sentetik veriyle.
 - **Tel çerçeve:** kalan 27 ekran; Faz 2–7'de tasarlanacak. Önizlemede bunlara giden kontroller devre dışıdır ve "Faz N" etiketi taşır.

@@ -40,6 +40,7 @@ import { Section } from '../ui/Section';
 import { Segmented } from '../ui/Segmented';
 import { SwitchRow } from '../ui/SwitchRow';
 import { TextField } from '../ui/TextField';
+import { categoryIcon } from './categoryIcon';
 import { DateField } from './DateField';
 import { Keypad, keypadText } from './Keypad';
 import { defaultPlanCategory } from './WalletForm';
@@ -390,7 +391,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
         <View style={{ gap: space[2] }}>
           <ChipGroup label={t('add.category')}>
             {quick.map((c) => (
-              <Chip key={c.id} label={categoryLabel(c)} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} testID={`${testID}-category-${c.systemKey ?? c.id}`} />
+              <Chip key={c.id} icon={categoryIcon(c)} label={categoryLabel(c)} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} testID={`${testID}-category-${c.systemKey ?? c.id}`} />
             ))}
             {pool.length > quick.length ? <Chip label={t('add.category.more')} selected={false} onPress={() => setSheet('category')} testID={`${testID}-category-more`} /> : null}
           </ChipGroup>
@@ -403,7 +404,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
       {/* Etki kartı tuş takımının altında: içeriği tutar girildikçe büyüyüp küçülür; üstte olsaydı
           tuşlar parmağın altından kayardı (iPhone 17 Simulator'da 1000 yerine 1888 girildi). */}
       {impactEligible ? (
-        <View style={{ backgroundColor: color.bg.surfaceMuted, borderRadius: radius.card, padding: space[4], gap: space[2] }} testID={`${testID}-impact`}>
+        <View style={{ backgroundColor: color.bg.surfaceMuted, borderRadius: radius.control, padding: space[4], gap: space[2] }} testID={`${testID}-impact`}>
           <ThemedText variant="bodyStrong">{t('add.impact.title')}</ThemedText>
           {impact ? (
             <>
@@ -431,7 +432,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
           {wallets.map((w) => (
             <Chip
               key={w.id}
-              label={w.currency === view.currency ? w.name : `${w.name} · ${w.currency}`}
+              label={w.currency === view.currency ? w.name : `${w.name}, ${w.currency}`}
               selected={w.id === walletId}
               onPress={() => {
                 setWalletId(w.id);
@@ -456,7 +457,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
             <>
               <DateField label={t('debt.form.firstDue')} value={firstDueOn} onChange={setFirstDue} today={view.today} min={date} testID={`${testID}-first-due`} />
               {amount !== null && amount >= installments ? (
-                <ThemedText variant="caption" tone="secondary" style={styles.pad} testID={`${testID}-installment-plan`}>
+                <ThemedText variant="caption" tone="secondary" testID={`${testID}-installment-plan`}>
                   {t('add.installmentPlan', { n: installments, x: money(allocateEvenly(amount, installments)[0]!, currency) })}
                 </ThemedText>
               ) : null}
@@ -473,7 +474,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
               .map((w) => (
                 <Chip
                   key={w.id}
-                  label={w.currency === view.currency ? w.name : `${w.name} · ${w.currency}`}
+                  label={w.currency === view.currency ? w.name : `${w.name}, ${w.currency}`}
                   selected={w.id === toWalletId}
                   onPress={() => setToWalletId(w.id)}
                   testID={`${testID}-to-${w.id}`}
@@ -535,7 +536,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
               <Chip key={p.key} label={p.label} selected={plan?.key === p.key} onPress={() => pickPlan(p)} testID={`${testID}-plan-${p.key}`} />
             ))}
           </ChipGroup>
-          <ThemedText variant="caption" tone="secondary" style={styles.pad}>
+          <ThemedText variant="caption" tone="secondary">
             {t('add.plan.detail')}
           </ThemedText>
         </Section>
@@ -555,7 +556,7 @@ export function TransactionForm({ view, original, occurrence, preset = {}, onDon
 
       <TextField label={`${t('add.note')} (${t('common.optional')})`} value={note} onChangeText={setNote} maxLength={NOTE_MAX} testID={`${testID}-note`} />
 
-      {editing ? <ThemedText variant="caption" tone="secondary" style={styles.pad}>{t('add.editNote')}</ThemedText> : null}
+      {editing ? <ThemedText variant="caption" tone="secondary">{t('add.editNote')}</ThemedText> : null}
       {action.error ? <Banner tone="bad" message={t(editing && action.error === 'error.invalidData' ? 'tx.linked' : action.error)} testID={`${testID}-error`} /> : null}
       <Button
         label={editing ? t('add.saveEdit') : t('add.save')}
@@ -606,7 +607,6 @@ function ImpactRow({ label, before, after, currency, testID }: { label: string; 
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 8 },
   grow: { flex: 1 },
   impactRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   impactLabel: { flexGrow: 1, flexShrink: 1 },

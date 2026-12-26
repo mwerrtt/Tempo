@@ -33,7 +33,7 @@ export default function Activity() {
                 <Row
                   key={a.id}
                   label={describe(a)}
-                  detail={`${who(a.actorId)} · ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(a.at))}`}
+                  detail={`${who(a.actorId)}, ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(a.at))}`}
                   divider={i > 0}
                 />
               ))}

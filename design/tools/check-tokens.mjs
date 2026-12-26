@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gelgit token denetimi (bağımlılık yok):
+ * Ritim token denetimi (bağımlılık yok):
  *  1. Açık ve koyu temalar aynı anlamsal anahtarları taşır.
  *  2. Her renk değeri #RRGGBB biçimindedir (alfa yok; yarı saydamlık kompozit renk olarak verilir).
  *  3. a11y.pairs içindeki her gerçek ön plan/arka plan çifti her iki temada
@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const path = fileURLToPath(new URL('../tokens/gelgit.tokens.json', import.meta.url));
+const path = fileURLToPath(new URL('../tokens/ritim.tokens.json', import.meta.url));
 const tokens = JSON.parse(readFileSync(path, 'utf8'));
 const showTable = process.argv.includes('--table');
 

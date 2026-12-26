@@ -2,13 +2,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { themes, type AppearancePreference, type ColorScheme } from '../theme/theme';
 
+const BARS = [6, 11, 4, 9] as const;
+
 function Swatch({ scheme }: { scheme: ColorScheme }) {
   const { color, radius } = themes[scheme];
   return (
     <View style={[styles.half, { backgroundColor: color.bg.canvas }]}>
-      <View style={[styles.hero, { backgroundColor: color.bg.hero, borderRadius: radius.marker }]} />
-      <View style={[styles.line, { backgroundColor: color.bg.surface, borderRadius: radius.marker }]} />
-      <View style={[styles.dot, { backgroundColor: color.bg.accent }]} />
+      <View style={[styles.field, { backgroundColor: color.pace.calm, borderBottomStartRadius: radius.chip, borderBottomEndRadius: radius.chip }]}>
+        {BARS.map((height, i) => (
+          <View key={i} style={{ width: 2.5, height, backgroundColor: color.pace.ink }} />
+        ))}
+      </View>
+      <View style={[styles.line, { backgroundColor: color.text.primary }]} />
+      <View style={[styles.line, styles.short, { backgroundColor: color.text.secondary }]} />
     </View>
   );
 }
@@ -31,9 +37,9 @@ export function ThemePreview({ preference }: { preference: AppearancePreference 
 }
 
 const styles = StyleSheet.create({
-  frame: { width: 52, height: 52, flexDirection: 'row', overflow: 'hidden' },
-  half: { flex: 1, paddingTop: 8, paddingHorizontal: 5, gap: 4 },
-  hero: { height: 14 },
-  line: { height: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  frame: { width: 56, height: 56, flexDirection: 'row', overflow: 'hidden' },
+  half: { flex: 1, gap: 4 },
+  field: { height: 28, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, paddingBottom: 6 },
+  line: { height: 3, marginHorizontal: 5 },
+  short: { marginEnd: 12 },
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * design/tokens/gelgit.tokens.json → mobile/src/theme/tokens.generated.ts
+ * design/tokens/ritim.tokens.json → mobile/src/theme/tokens.generated.ts
  *
- * Token dosyası tek kaynaktır (ADR-025). Uygulama renk, yazı, ölçü ve hareket
+ * Token dosyası tek kaynaktır (ADR-055). Uygulama renk, yazı, ölçü ve hareket
  * değerlerini yalnızca bu üretilmiş modülden alır; ekranlar ham hex yazmaz.
  *
  *   node mobile/tools/generate-theme.mjs           # dosyayı yazar
@@ -13,13 +13,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const TOKENS_PATH = fileURLToPath(new URL('../../design/tokens/gelgit.tokens.json', import.meta.url));
+export const TOKENS_PATH = fileURLToPath(new URL('../../design/tokens/ritim.tokens.json', import.meta.url));
 export const OUTPUT_PATH = fileURLToPath(new URL('../src/theme/tokens.generated.ts', import.meta.url));
 
 /** Yüklenen yazı yüzlerinin adları (@expo-google-fonts paket dışa aktarımlarıyla aynı). */
 const FONT_FACES = {
-  Nunito: { 700: 'Nunito_700Bold', 800: 'Nunito_800ExtraBold' },
-  Onest: { 400: 'Onest_400Regular', 500: 'Onest_500Medium', 600: 'Onest_600SemiBold' },
+  'Barlow Condensed': { 600: 'BarlowCondensed_600SemiBold', 700: 'BarlowCondensed_700Bold' },
+  Barlow: { 400: 'Barlow_400Regular', 500: 'Barlow_500Medium', 600: 'Barlow_600SemiBold' },
 };
 
 const isToken = (node) => node !== null && typeof node === 'object' && '$value' in node;
@@ -98,7 +98,7 @@ export function renderThemeModule(tokens) {
   ];
   return [
     '// ÜRETİLMİŞ DOSYA — elle düzenlemeyin.',
-    `// Kaynak: design/tokens/gelgit.tokens.json (${meta.direction} ${meta.version}, ${meta.date})`,
+    `// Kaynak: design/tokens/ritim.tokens.json (${meta.direction} ${meta.version}, ${meta.date})`,
     '// Yeniden üretmek için: npm run theme -w @tempo/mobile',
     '',
     ...sections.flatMap(([name, value, doc]) => [`/** ${doc} */`, `export const ${name} = ${literal(value)} as const;`, '']),

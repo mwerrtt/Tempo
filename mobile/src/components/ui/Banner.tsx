@@ -16,7 +16,7 @@ interface Props {
 const ICON: Record<BannerTone, IconName> = { bad: 'alert', warn: 'alert', ok: 'check', info: 'info' };
 
 /**
- * Satır içi durum bildirimi (önizleme `.banner`). Hata ve uyarılar ekran
+ * Satır içi durum bildirimi. Hata ve uyarılar ekran
  * okuyucuya hemen duyurulur; renk tek başına anlam taşımaz, simge ve metin de var.
  */
 export function Banner({ tone, title, message, testID }: Props) {

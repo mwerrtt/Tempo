@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking } from 'react-native';
 
 import { toActionError, useAccount, useAuth } from '../../../auth/AuthProvider';
 import { APPEARANCE_LABEL } from '../../../components/AppearanceOption';
@@ -9,29 +9,17 @@ import { ThemedText } from '../../../components/ThemedText';
 import { Banner } from '../../../components/ui/Banner';
 import { Row, RowList } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
+import { Section } from '../../../components/ui/Section';
 import { supabaseConfig } from '../../../config';
 import { t, type MessageKey } from '../../../i18n';
 import { publisher } from '../../../legal/publisher';
 import { regionLabel, timezoneLabel } from '../../../preferences/options';
 import { reminderPref } from '../../../reminders/reminders';
 import { lockPref } from '../../../security/lock';
-import { useAppearancePreference, useTheme } from '../../../theme/ThemeProvider';
+import { useAppearancePreference } from '../../../theme/ThemeProvider';
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { space } = useTheme();
-  return (
-    <View style={{ gap: space[2] }}>
-      <ThemedText variant="label" tone="secondary" accessibilityRole="header" style={{ paddingHorizontal: space[2] }}>
-        {title}
-      </ThemedText>
-      {children}
-    </View>
-  );
-}
-
-/** Ayarlar (önizleme Ayarlar ekranı). Yalnızca çalışan satırlar dokunulabilir. */
+/** Ayarlar. Yalnızca çalışan satırlar dokunulabilir. */
 export default function Settings() {
-  const { space } = useTheme();
   const router = useRouter();
   const { session, signOut } = useAuth();
   const { profile, cycle } = useAccount();
@@ -84,7 +72,7 @@ export default function Settings() {
           <Row
             label={t('settings.preferences')}
             value={regionLabel(profile.region)}
-            detail={`${timezoneLabel(profile.timezone)} · ${profile.currency}`}
+            detail={`${timezoneLabel(profile.timezone)}, ${profile.currency}`}
             onPress={() => router.push('/settings/preferences')}
             divider
             testID="open-preferences"
@@ -96,8 +84,8 @@ export default function Settings() {
             divider
             testID="open-cycle"
           />
-          <Row label={t('reminder.setting')} icon="bell" value={reminders.enabled ? t('common.on') : t('common.off')} onPress={() => router.push('/settings/reminders')} divider testID="open-reminders" />
-          <Row label={t('lock.setting')} icon="lock" value={locked ? t('common.on') : t('common.off')} onPress={() => router.push('/settings/security')} divider testID="open-security" />
+          <Row label={t('reminder.setting')} value={reminders.enabled ? t('common.on') : t('common.off')} onPress={() => router.push('/settings/reminders')} divider testID="open-reminders" />
+          <Row label={t('lock.setting')} value={locked ? t('common.on') : t('common.off')} onPress={() => router.push('/settings/security')} divider testID="open-security" />
         </RowList>
       </Section>
 
@@ -131,7 +119,7 @@ export default function Settings() {
         </RowList>
       </Section>
 
-      <ThemedText variant="caption" tone="secondary" style={{ textAlign: 'center', paddingHorizontal: space[2] }}>
+      <ThemedText variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
         {t('settings.build', { version: Constants.expoConfig?.version ?? '0.0.0', server })}
       </ThemedText>
     </Screen>

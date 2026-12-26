@@ -93,7 +93,7 @@ ifReceivablesCollected = atCurrentPace + beklenen alacaklar      (ayrı satır, 
 
 ### 6.1 Günlük dönem serisi (`cycleSeries`)
 
-Bugün ekranındaki gelgit grafiği bu seriyi çizer; ara değer uydurulmaz. Her dönem günü için:
+Bugün ekranındaki bakiye grafiği (`BalanceChart`) bu seriyi çizer; ara değer uydurulmaz. Her dönem günü için:
 
 ```
 freeToday   = allowance.cashCapacityAfterToday                       (bugün sonu serbest nakit)
@@ -105,9 +105,18 @@ pace[d]     = freeToday − ortalama günlük harcama × (d − bugün)         
 
 - `plan`, `pace.expectedByNow` ile aynı eğriyi kullanır; gün ağırlıkları (`dayWeights`) varsa onlara uyar.
 - Her nokta `phase` taşır: `past`, `today` veya `future`. Arayüz geçmişi "gerçek", geleceği "tahmin" diye etiketler.
-- Negatif değerler kesilmez: grafik sıfırın altını `chart.negative` ile çizer ve tutarı `−₺…` diye yazar.
+- Negatif değerler kesilmez: grafik sıfır çizgisini ayrıca gösterir ve tutarı `−₺…` diye yazar.
 - `spendableCash` yoksa `null` döner.
 - Test: `series.test.ts` (7 test). Örnek senaryoda 21 Aralık planı +₺1.240,00, bu hızla −₺1.009,94'tür. Bu değerler `projection` çıktısıyla aynıdır.
+
+### 6.2 Günlük vuruş (`dailyRhythm`) ve hafta günü ortalaması (`weekdayAverages`)
+
+Bugün ve Analiz ekranlarındaki çubuklar bu işlevlerden gelir. Yeni kural getirmezler: `evaluateCycle` toplamlarını günlere bölerler ve nakit bilgisi gerektirmezler.
+
+- `days[]`: her dönem günü için `phase` (`past`, `today`, `future`), `judged` (tempoya sayılan harcama), `exempt` (tempo dışı) ve `plan` (birikimli plan eğrisinin o günkü adımı; yuvarlama farkı birikmez).
+- `todayLimit − bugünkü harcama = allowance.leftToday`; `fromTomorrow = allowance.dailyFromTomorrow`; `max` grafik ölçeğidir.
+- `weekdayAverages`: kaydedilen günlerin hafta gününe göre ortalaması. Harcamasız gün sıfır sayılır; hiç kaydedilmemiş hafta günü `null` döner.
+- Test: `rhythm.test.ts` (9 test).
 
 ### 6.2 Kur ve karışık para birimi (`fx`)
 

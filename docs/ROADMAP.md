@@ -20,9 +20,9 @@
 - [x] Üç özgün tasarım yönü, renk paletleri, tipografi, logo kavramları ([DESIGN_DIRECTIONS.md](DESIGN_DIRECTIONS.md))
 - [x] Beş çekirdek ekranın görsel prototipi — 3 yön × 5 ekran, rakamlar motor testiyle doğrulanmış
 - [x] Fontlarda ₺ ve Türkçe karakter doğrulaması
-- [x] **Yön seçimi: Gelgit** (2026-12-04, ürün sahibi; ADR-019 kapandı, ADR-025). Pusula ve Metronom arşivde.
+- [x] **Yön seçimi: Gelgit** (2026-12-04, ürün sahibi; ADR-019 kapandı, ADR-025). Pusula ve Metronom arşivde. **2026-12-25'te arayüz baştan yapıldı: Ritim (ADR-055); Gelgit de arşivde.**
 - [x] Gelgit tasarım sistemi ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), marka kuralları ([BRAND_GUIDELINES.md](BRAND_GUIDELINES.md)), açık/koyu anlamsal token'lar (`design/tokens/gelgit.tokens.json`)
-- [x] Kontrast denetimi: 100 çift (iki tema × 50), WCAG AA, `npm test` içinde
+- [x] Kontrast denetimi: 100 çift (iki tema × 50; Ritim ile 112), WCAG AA, `npm test` içinde
 - [x] Bağımsız önizleme (`design/preview/`): 5 çekirdek ekran + aylık özet, kategori analizi, cüzdanlar, borçlar, onboarding, ayarlar (tema seçici), bakiye alt sayfası; açık ve koyu; motorun günlük serisiyle grafik
 - [x] Gerçek ekran görüntüleri: 27 tarayıcı karesi + iOS Simulator (Safari) kareleri
 - [x] 38 ekranın düşük doğruluklu envanteri (önizlemenin "Envanter" görünümü, [SCREEN_INVENTORY.md](SCREEN_INVENTORY.md))

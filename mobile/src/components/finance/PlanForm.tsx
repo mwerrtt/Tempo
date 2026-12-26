@@ -21,6 +21,7 @@ import { PickerSheet } from '../ui/PickerSheet';
 import { Row, RowList } from '../ui/RowList';
 import { Section } from '../ui/Section';
 import { TextField } from '../ui/TextField';
+import { categoryIcon } from './categoryIcon';
 import { AmountField } from './AmountField';
 
 export const COMMITMENT_KINDS = ['rent', 'dues', 'bill', 'subscription', 'loan', 'installment', 'insurance', 'other'] as const;
@@ -242,6 +243,7 @@ export function PlanForm(props: Props) {
             <Chip
               key={c.id}
               label={categoryLabel(c)}
+              icon={categoryIcon(c)}
               selected={effectiveCategory === c.id}
               onPress={() => setCategoryId(c.id)}
               testID={`${testID}-category-${c.systemKey ?? c.id}`}
@@ -263,7 +265,7 @@ export function PlanForm(props: Props) {
               />
             ))}
           </ChipGroup>
-          <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+          <ThemedText variant="caption" tone="secondary">
             {t('plan.form.reminder.note')}
           </ThemedText>
         </Section>

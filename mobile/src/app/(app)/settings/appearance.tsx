@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppearanceOption } from '../../../components/AppearanceOption';
 import { ThemedText } from '../../../components/ThemedText';
 import { Banner } from '../../../components/ui/Banner';
+import { RowList } from '../../../components/ui/RowList';
 import { t } from '../../../i18n';
 import { useAppearancePreference, useAppearanceSaveFailed, useTheme } from '../../../theme/ThemeProvider';
 import { APPEARANCE_PREFERENCES } from '../../../theme/theme';
@@ -11,7 +12,7 @@ import { APPEARANCE_PREFERENCES } from '../../../theme/theme';
 /** Ayarlar › Görünüm: system | light | dark radyo grubu, her seçenek önizlemeli (DESIGN_SYSTEM §2). */
 export default function AppearanceScreen() {
   const theme = useTheme();
-  const { color, space, radius, borderWidth } = theme;
+  const { color, space } = theme;
   const insets = useSafeAreaInsets();
   const [preference, setPreference] = useAppearancePreference();
   const saveFailed = useAppearanceSaveFailed();
@@ -27,29 +28,21 @@ export default function AppearanceScreen() {
       }}
       testID="appearance-screen"
     >
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('settings.appearance.title')}
-        style={{
-          backgroundColor: color.bg.surface,
-          borderRadius: radius.card,
-          borderWidth: borderWidth.hairline,
-          borderColor: color.border.divider,
-          overflow: 'hidden',
-        }}
-      >
-        {APPEARANCE_PREFERENCES.map((value, index) => (
-          <AppearanceOption
-            key={value}
-            value={value}
-            selected={preference === value}
-            onSelect={() => setPreference(value)}
-            divider={index > 0}
-          />
-        ))}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.appearance.title')}>
+        <RowList>
+          {APPEARANCE_PREFERENCES.map((value, index) => (
+            <AppearanceOption
+              key={value}
+              value={value}
+              selected={preference === value}
+              onSelect={() => setPreference(value)}
+              divider={index > 0}
+            />
+          ))}
+        </RowList>
       </View>
       {saveFailed ? <Banner tone="warn" message={t('settings.appearance.saveFailed')} testID="appearance-save-failed" /> : null}
-      <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+      <ThemedText variant="caption" tone="secondary">
         {t('settings.appearance.note')}
       </ThemedText>
     </ScrollView>

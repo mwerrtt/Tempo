@@ -1,4 +1,4 @@
-import tokens from '../../../design/tokens/gelgit.tokens.json';
+import tokens from '../../../design/tokens/ritim.tokens.json';
 import { fontFaces, typography } from '../theme/tokens.generated';
 import { APPEARANCE_PREFERENCES, DEFAULT_APPEARANCE, isAppearancePreference, resolveScheme, themes } from '../theme/theme';
 
@@ -26,10 +26,10 @@ describe('tema', () => {
     expect([null, undefined, '', 'Dark', 'auto', 1].some(isAppearancePreference)).toBe(false);
   });
 
-  it('iki temada aynı 50 renk rolü var ve değerler token dosyasından gelir', () => {
+  it('iki temada aynı 60 renk rolü var ve değerler token dosyasından gelir', () => {
     const light = paths(themes.light.color).sort();
     expect(paths(themes.dark.color).sort()).toEqual(light);
-    expect(light).toHaveLength(50);
+    expect(light).toHaveLength(60);
     expect(themes.light.color.bg.canvas).toBe(tokens.color.light.bg.canvas.$value);
     expect(themes.dark.color.text.primary).toBe(tokens.color.dark.text.primary.$value);
     for (const scheme of ['light', 'dark'] as const) {

@@ -1,4 +1,4 @@
-import { allocate, evaluateCycle } from '@tempo/financial-engine';
+import { allocate, dailyRhythm, evaluateCycle } from '@tempo/financial-engine';
 
 import { analyzePeriod, cashBreakdown, csvAmount, csvFileName, csvText, ledgerCsv, periodAnchor, SHARE_TOTAL_BP, shareText } from '../data/analysis';
 import { buildCycleContext } from '../data/cycleInput';
@@ -18,7 +18,7 @@ const settings = { payday: 1, adjust: 'none' as const };
 function viewOf(ledger: LedgerRow[], today: string, isCurrent = true, wallets: Wallet[] = [wallet('bank', TL(14_200))]): CycleView {
   const ctx = buildCycleContext({ settings, today, currency: 'TRY', wallets, categories, plans: basePlans, ledger });
   const evaluation = evaluateCycle(ctx.input);
-  return { today, isCurrent, currency: 'TRY', ctx, evaluation, series: null, wallets, categories, plans: basePlans, goals: [], limits: [], debts: { debts: [], people: [] }, installmentPurchases: [] };
+  return { today, isCurrent, currency: 'TRY', ctx, evaluation, series: null, rhythm: dailyRhythm(ctx.input, evaluation), wallets, categories, plans: basePlans, goals: [], limits: [], debts: { debts: [], people: [] }, installmentPurchases: [] };
 }
 
 function scenario() {

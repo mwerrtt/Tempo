@@ -13,25 +13,29 @@ interface Slot {
   route: string;
   label: MessageKey;
   icon: IconName;
-  fab?: boolean;
+  /** Ortadaki ekleme tuşu. */
+  plus?: boolean;
 }
 
 /**
  * SCREEN_INVENTORY'deki beş öğe: Bugün · Analiz · + · Gruplar · Hedefler.
- * Yalnızca rotası olan öğeler dokunulabilir; diğerleri "henüz yok" diye
- * devre dışı görünür (CLAUDE.md: prototipte olup yapılmamış sekme devre dışı gösterilir).
+ * Yalnızca rotası olan öğeler dokunulabilir; diğerleri devre dışı görünür
+ * (CLAUDE.md: yapılmamış sekme devre dışı gösterilir).
  */
 export const TAB_SLOTS: readonly Slot[] = [
   { route: 'index', label: 'tabs.today', icon: 'today' },
   { route: 'analysis', label: 'tabs.analysis', icon: 'chart' },
-  { route: 'quick-add', label: 'tabs.add', icon: 'plus', fab: true },
+  { route: 'quick-add', label: 'tabs.add', icon: 'plus', plus: true },
   { route: 'groups', label: 'tabs.groups', icon: 'group' },
   { route: 'goals', label: 'tabs.goals', icon: 'goal' },
 ];
 
-/** Yüzen hap biçimli sekme çubuğu (önizleme `.tabbar`). */
+/**
+ * Alta oturan, içeriği örtmeyen sekme çubuğu. Seçili sekme mürekkep renginde ve
+ * üst kenarda kısa bir vuruş çizgisiyle belirtilir; ekleme tuşu ortadadır.
+ */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
-  const { color, space, radius, layout, minTarget } = useTheme();
+  const { color, space, radius, layout, borderWidth } = useTheme();
   const insets = useSafeAreaInsets();
   const { tabBar } = layout;
 
@@ -42,13 +46,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
       style={[
         styles.bar,
         {
-          start: tabBar.insetX,
-          end: tabBar.insetX,
-          bottom: tabBar.insetBottom + insets.bottom - space[4],
-          height: tabBar.height,
-          borderRadius: radius.pill,
+          height: tabBar.height + insets.bottom,
+          paddingBottom: insets.bottom,
+          paddingHorizontal: space[3],
           backgroundColor: color.bg.nav,
-          paddingHorizontal: space[2],
+          borderTopWidth: borderWidth.hairline,
+          borderTopColor: color.border.divider,
         },
       ]}
     >
@@ -64,7 +67,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           if (!selected && !event.defaultPrevented) navigateToTab(route.key);
         };
 
-        if (slot.fab) {
+        if (slot.plus) {
           return (
             <Pressable
               key={slot.route}
@@ -75,20 +78,15 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               disabled={!enabled}
               onPress={onPress}
               testID={`tab-${slot.route}`}
-              style={[styles.center, { width: tabBar.fabHitSize, height: tabBar.fabHitSize }]}
+              style={({ pressed }) => [styles.center, styles.tab, { opacity: pressed ? 0.8 : 1 }]}
             >
               <View
                 style={[
                   styles.center,
-                  {
-                    width: tabBar.fabSize,
-                    height: tabBar.fabSize,
-                    borderRadius: radius.pill,
-                    backgroundColor: enabled ? color.bg.accent : color.bg.disabled,
-                  },
+                  { width: tabBar.plusWidth, height: tabBar.plusHeight, borderRadius: radius.key, backgroundColor: enabled ? color.bg.accent : color.bg.disabled },
                 ]}
               >
-                <Icon name={slot.icon} color={enabled ? color.text.onAccent : color.text.disabled} size={24} />
+                <Icon name={slot.icon} color={enabled ? color.text.onAccent : color.text.disabled} size={26} strokeWidth={2.5} />
               </View>
             </Pressable>
           );
@@ -105,21 +103,14 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             disabled={!enabled}
             onPress={onPress}
             testID={`tab-${slot.route}`}
-            style={[
+            style={({ pressed }) => [
               styles.center,
               styles.tab,
-              {
-                minWidth: 56,
-                minHeight: minTarget.ios + space[3],
-                borderRadius: radius.pill,
-                paddingHorizontal: space[3],
-                gap: space[1],
-                backgroundColor: selected ? color.bg.navActive : 'transparent',
-                opacity: enabled ? 1 : 0.45,
-              },
+              { gap: 3, borderRadius: radius.control, backgroundColor: pressed ? color.bg.navActive : 'transparent', opacity: enabled ? 1 : 0.45 },
             ]}
           >
-            <Icon name={slot.icon} color={fg} size={20} />
+            {selected ? <View style={[styles.beat, { backgroundColor: color.text.onNav }]} /> : null}
+            <Icon name={slot.icon} color={fg} size={24} strokeWidth={selected ? 2.4 : 1.8} />
             <ThemedText variant="caption" numberOfLines={1} maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE} style={{ color: fg }} testID={`tab-${slot.route}-label`}>
               {label}
             </ThemedText>
@@ -131,7 +122,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
+  bar: { flexDirection: 'row', alignItems: 'stretch' },
   center: { alignItems: 'center', justifyContent: 'center' },
-  tab: { flexDirection: 'column' },
+  tab: { flex: 1 },
+  beat: { position: 'absolute', top: -1, width: 28, height: 3, borderBottomStartRadius: 3, borderBottomEndRadius: 3 },
 });

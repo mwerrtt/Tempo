@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useStackedLayout } from '../../theme/textScale';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -7,24 +7,38 @@ import { Chevron } from '../Chevron';
 import { Icon, type IconName } from '../Icon';
 import { ThemedText } from '../ThemedText';
 
-/** Satır grubu (önizleme `.rowlist`): yüzey zemini, kart köşesi; koyu temada ince çerçeve. */
+/**
+ * Satır grubu: kart değil, zeminde üst ve alt çizgiyle ayrılmış liste. Satır
+ * metni ekranın yazı hizasında başlar.
+ */
 export function RowList({ children, testID, accessibilityLabel }: { children: ReactNode; testID?: string; accessibilityLabel?: string }) {
-  const { color, radius, borderWidth, scheme } = useTheme();
+  const { color, borderWidth } = useTheme();
   return (
     <View
       testID={testID}
       accessibilityLabel={accessibilityLabel}
-      style={{
-        backgroundColor: color.bg.surface,
-        borderRadius: radius.card,
-        borderWidth: scheme === 'dark' ? borderWidth.hairline : 0,
-        borderColor: color.border.divider,
-        overflow: 'hidden',
-      }}
+      style={{ borderTopWidth: borderWidth.hairline, borderBottomWidth: borderWidth.hairline, borderColor: color.border.divider }}
     >
       {children}
     </View>
   );
+}
+
+/**
+ * Listedeki her satırın ortak ölçüsü. Ayırıcı çizgi listenin üst ve alt
+ * çizgisiyle aynı hizadadır. Yalnızca basılı satırın zemini metin hizasının
+ * dışına taşar; eksi kenar boşluğu iç boşlukla dengelendiği için içerik kaymaz.
+ */
+export function useRowStyle(): (pressed: boolean, divider?: boolean) => ViewStyle {
+  const { color, space, radius, borderWidth } = useTheme();
+  return (pressed, divider = false) => ({
+    minHeight: 60,
+    paddingVertical: space[4],
+    ...(pressed ? { marginHorizontal: -space[4], paddingHorizontal: space[4], borderRadius: radius.chip } : null),
+    backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent',
+    borderTopWidth: divider ? borderWidth.hairline : 0,
+    borderTopColor: color.border.divider,
+  });
 }
 
 interface RowProps {
@@ -44,9 +58,10 @@ interface RowProps {
   accessibilityHint?: string;
 }
 
-/** Ayar ve bilgi satırı (önizleme `.row`): en az 56 pt; dokunulabilirse sonda ileri işareti. */
+/** Ayar ve bilgi satırı: en az 60 pt; dokunulabilirse sonda ileri işareti. */
 export function Row({ label, value, detail, icon, onPress, divider = false, disabled = false, end, testID, tone = 'primary', accessibilityHint }: RowProps) {
-  const { color, space, borderWidth } = useTheme();
+  const { color, space } = useTheme();
+  const rowStyle = useRowStyle();
   // Büyük yazıda değer etiketin altına iner; yan yana kalırsa ikisi de satır ortasından bölünür.
   const stacked = useStackedLayout() && Boolean(value) && end === undefined;
   const labelColor = disabled ? color.text.disabled : tone === 'danger' ? color.text.danger : color.text.primary;
@@ -57,19 +72,9 @@ export function Row({ label, value, detail, icon, onPress, divider = false, disa
   );
   const content = (pressed: boolean) => (
     <View
-      style={[
-        styles.row,
-        {
-          minHeight: 56,
-          paddingVertical: space[3],
-          paddingHorizontal: space[5],
-          gap: space[4],
-          backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent',
-        },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
+      style={[styles.row, rowStyle(pressed, divider), { gap: space[4] }]}
     >
-      {icon && <Icon name={icon} color={labelColor} />}
+      {icon && <Icon name={icon} color={labelColor} size={22} strokeWidth={1.8} />}
       <View style={styles.grow}>
         <ThemedText variant="body" style={{ color: labelColor }}>
           {label}
@@ -81,7 +86,7 @@ export function Row({ label, value, detail, icon, onPress, divider = false, disa
         ) : null}
         {stacked ? valueText() : null}
       </View>
-      {end}
+      {end ? <View style={styles.end}>{end}</View> : null}
       {value && !stacked ? valueText(styles.value) : null}
       {onPress && !disabled && <Chevron color={color.text.secondary} />}
     </View>
@@ -112,5 +117,6 @@ export function Row({ label, value, detail, icon, onPress, divider = false, disa
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1, gap: 2 },
+  end: { alignSelf: 'center' },
   value: { maxWidth: '55%', textAlign: 'right' },
 });

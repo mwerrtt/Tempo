@@ -4,10 +4,10 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-0E4F4C?style=flat-square&logo=supabase&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-2A1733?style=flat-square&logo=supabase&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![Expo](https://img.shields.io/badge/Expo%20SDK%2058-000020?style=flat-square&logo=expo&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20development-F29B6B?style=flat-square)
+![Status](https://img.shields.io/badge/Status-In%20development-FFCF5C?style=flat-square)
 
 [Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Mobile demo](#running-the-mobile-demo-locally) · [Roadmap](#roadmap) · [Türkçe](#türkçe)
 
@@ -89,8 +89,8 @@ tempo/
 │   ├── migrations/        # PostgreSQL schema, RLS and RPCs
 │   └── tests/             # Database and consistency tests
 ├── design/
-│   ├── tokens/            # Gelgit design tokens (single source for the app theme)
-│   ├── preview/           # Standalone browser preview of the Gelgit screens
+│   ├── tokens/            # Ritim design tokens (single source for the app theme)
+│   ├── preview/           # Archived browser preview of the earlier Gelgit design
 │   ├── prototypes/        # Product design concepts
 │   └── tools/             # Design validation utilities
 ├── assets/                # README images
@@ -174,7 +174,7 @@ This generates `mobile/ios/` (`expo prebuild`; not committed), installs the Coco
 
 **What to try**
 
-1. **Hesap oluştur** (sign up) with any synthetic name, an address such as `demo@example.com` and a password of at least 8 characters. Local sign-up does not require e-mail confirmation.
+1. **Kayıt ol** (sign up) with any synthetic name, an address such as `demo@example.com` and a password of at least 8 characters. Local sign-up does not require e-mail confirmation.
 2. **Onboarding, step 1:** language (Turkish only; other languages are shown as "V2"), region, time zone and currency, suggested from the device.
 3. **Onboarding, step 2:** pick a payday and a weekend rule. The pay-cycle preview is calculated by the financial engine. Tap **Tamamla**.
 4. **Kurulum** (setup): add a monthly income, fixed costs such as rent, and a first wallet with its current balance. Every step can be skipped. If a payday or bill date has already passed in this cycle, the app asks whether it is already reflected in the balance.
@@ -191,13 +191,13 @@ For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug 
 
 ## Testing
 
-Latest local results (December 24, 2026), all run on the development machine:
+Latest local results (December 27, 2026), all run on the development machine:
 
-![164 engine, 139 database and 180 mobile tests; 493 passing in total, local results from December 24, 2026](assets/testing.svg)
+![173 engine, 139 database and 191 mobile tests; 513 passing in total, local results from December 27, 2026](assets/testing.svg)
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 100 contrast pairs and 10/10 design tests · engine 164/164 · mobile 180/180 · database (PGlite) 111 passed, 28 skipped (they need a real server) |
+| `npm test` | 112 contrast pairs and 10/10 design tests · engine 173/173 · mobile 191/191 · database (PGlite) 111 passed, 28 skipped (they need a real server) |
 | `npm run test:db:pg` (PostgreSQL 16 in Docker) | 114 passed, 25 skipped (HTTP tests) |
 | `npm run test:db:http` (local Supabase stack with Mailpit) | 139/139, including sign-up, password reset by e-mail code, groups, data export and account deletion through the app's own data layer |
 | `npm run typecheck` · `npm run lint` | No errors |
@@ -207,18 +207,18 @@ Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results
 
 ## Product design
 
-Three visual directions were explored: **Pusula** (compass), **Metronom** (rhythm) and **Gelgit** (tide). **Gelgit was selected** ([ADR-025](DECISIONS.md)). Its light and dark semantic tokens in [`design/tokens/gelgit.tokens.json`](design/tokens/gelgit.tokens.json) are the single source for the app theme. Pusula and Metronom are archived.
+The app uses the **Ritim** (rhythm) design ([ADR-055](DECISIONS.md)): every day is a beat. The top of the Today screen changes colour with your pace, and each day of the pay cycle is one bar. The light and dark semantic tokens in [`design/tokens/ritim.tokens.json`](design/tokens/ritim.tokens.json) are the single source for the app theme. The earlier directions Pusula, Metronom and Gelgit are archived.
 
-See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DESIGN_DIRECTIONS.md) and the standalone [Gelgit preview](design/preview/) (12 screens, `npm run preview:serve`). The preview is a browser mock-up with synthetic data, not the mobile app. iOS Simulator screenshots of the real app are in [`mobile/screenshots/ios/`](mobile/screenshots/ios/).
+See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DESIGN_DIRECTIONS.md) and the [brand guidelines](docs/BRAND_GUIDELINES.md). iOS Simulator screenshots of the real app are in [`mobile/screenshots/ios/`](mobile/screenshots/ios/).
 
-![Welcome, onboarding, Today and Settings screens in light and dark mode on the iOS Simulator](mobile/screenshots/ios/overview.png)
+![Welcome, Today, Analysis, group and goal screens in light mode and Today, Analysis and calendar in dark mode on the iOS Simulator](mobile/screenshots/ios/overview.png)
 
 ## Roadmap
 
 - [x] Product research, requirements and financial rules
 - [x] Financial engine and local database foundation
 - [x] Three visual design concepts
-- [x] Final design system (Gelgit, light and dark)
+- [x] Final design system (Ritim, light and dark)
 - [x] Mobile application foundation (Expo, theme, persistent appearance setting)
 - [x] Authentication, onboarding and navigation against a local Supabase stack
 - [x] Personal finance screens against a local Supabase stack (Phase 3)
@@ -244,7 +244,7 @@ Full details and acceptance criteria: [Roadmap](docs/ROADMAP.md).
 | [Group expenses](docs/GROUP_EXPENSES.md) | Shared finance logic |
 | [Security](docs/SECURITY.md) · [Privacy](docs/PRIVACY.md) | Data protection and planned controls |
 | [Test plan](docs/TEST_PLAN.md) · [Audit](docs/AUDIT_2026-12.md) | Test coverage and integrity audit |
-| [Design system](docs/DESIGN_SYSTEM.md) | Gelgit tokens, components and rules |
+| [Design system](docs/DESIGN_SYSTEM.md) | Ritim tokens, components and charts |
 | [Release plan](docs/RELEASE_PLAN.md) · [Store listing](docs/STORE_LISTING.md) | Remaining release steps and store forms |
 | [Decisions](DECISIONS.md) · [Changelog](CHANGELOG.md) | Engineering history |
 
@@ -258,7 +258,7 @@ Tempo is a budgeting and planning project, not a bank or investment advisory ser
 
 ## Türkçe
 
-**Ay boyu harcama temponu gör.**
+**Harcamanın temposunu tut.**
 
 Tempo, kişisel finans ve ortak harcama yönetimi için geliştirilen, iOS ve Türkçe öncelikli bir mobil uygulama projesidir. Yalnızca geçmiş harcamaları kaydetmek yerine bugün ne kadar harcayabileceğini, planına göre hangi hızda ilerlediğini ve yeni bir harcamanın bütçeni nasıl etkileyeceğini hesaplamayı amaçlar.
 
@@ -266,7 +266,7 @@ Finans motorunda günlük/haftalık harcama alanı, kategori bütçeleri, nakit 
 
 **Mevcut durum (24 Aralık 2026):** İlk sürümün özellikleri yazıldı: kişisel finans, kart taksiti, harcama planı, birikim hedefleri, borçlar, finansal takvim, gruplarda ortak gider ve hesaplaşma, uygulama kilidi, hatırlatıcılar, veri indirme ve hesap silme. Uygulama yalnızca **yerel** Supabase yığınında ve iOS Simulator'da denendi; **yayımlanmadı**. Barındırılan sunucu yok, Android çalıştırılmadı, yasal metinleri hukukçu incelemedi. Kalan adımlar: [yayın planı](docs/RELEASE_PLAN.md). Yerel test sonuçları:
 
-- `npm test`: motor 164/164, mobil 180/180, veritabanı (PGlite) 111 geçti, 28 atlandı, tasarım denetimleri geçti;
+- `npm test`: motor 173/173, mobil 191/191, veritabanı (PGlite) 111 geçti, 28 atlandı, tasarım denetimleri geçti;
 - yerel Supabase yığınında veritabanı ve HTTP testleri 139/139; Postgres 16'da 114 geçti, 25 atlandı.
 
 **Mobil demoyu çalıştırmak** için (macOS, Xcode ve iOS Simulator, Docker Desktop, Node.js 22.13+, 24.3+ ya da 26+): depo kökünde `npm ci`, yerel Supabase yığınını başlatma ve `npm run env:local -w @tempo/mobile`, sonra `mobile` klasöründe şu komut:

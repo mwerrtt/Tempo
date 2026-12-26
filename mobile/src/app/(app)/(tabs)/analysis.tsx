@@ -1,14 +1,22 @@
+import { sumMinor, weekdayAverages } from '@tempo/financial-engine';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAccount } from '../../../auth/AuthProvider';
+import { BeatStrip } from '../../../components/charts/BeatStrip';
+import { SplitBar } from '../../../components/charts/SplitBar';
+import { WeekdayBars } from '../../../components/charts/WeekdayBars';
+import { categoryIcon } from '../../../components/finance/categoryIcon';
+import { CategoryRow } from '../../../components/finance/CategoryRow';
 import { Loadable } from '../../../components/finance/Loadable';
+import { Icon } from '../../../components/Icon';
 import { ThemedText } from '../../../components/ThemedText';
 import { Banner } from '../../../components/ui/Banner';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
 import { IconButton, ProgressBar } from '../../../components/ui/Controls';
-import { Row, RowList } from '../../../components/ui/RowList';
+import { Row, RowList, useRowStyle } from '../../../components/ui/RowList';
 import { Screen } from '../../../components/ui/Screen';
 import { Section } from '../../../components/ui/Section';
 import { Segmented } from '../../../components/ui/Segmented';
@@ -26,113 +34,144 @@ import { useTheme } from '../../../theme/ThemeProvider';
 
 type View_ = 'month' | 'categories';
 
-function Card({ children, onPress, accessibilityLabel, accessibilityHint, testID }: { children: React.ReactNode; onPress?: () => void; accessibilityLabel?: string; accessibilityHint?: string; testID?: string }) {
-  const { color, space, radius, borderWidth } = useTheme();
-  const style = { backgroundColor: color.bg.surface, borderRadius: radius.card, borderWidth: borderWidth.hairline, borderColor: color.border.divider, padding: space[5], gap: space[1] };
-  if (!onPress) {
-    return (
-      <View style={style} testID={testID} accessible accessibilityLabel={accessibilityLabel}>
-        {children}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint={accessibilityHint}
-      testID={testID}
-      style={({ pressed }) => [style, pressed && { backgroundColor: color.bg.surfaceMuted }]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
-/** Plan karşısında gerçekleşen (önizleme `an.row.*`): etiket, "yapılan / plan · %" ve harcama çubuğu. */
-function PlanRow({ label, done, planned, currency, divider, testID }: { label: string; done: number; planned: number; currency: string; divider?: boolean; testID: string }) {
-  const { color, space, borderWidth } = useTheme();
+/** Plan karşısında gerçekleşen: etiket, "yapılan / plan · %" ve çubuk; `expected` bugüne kadar planlanan noktadır. */
+function PlanRow({ label, done, planned, expected, currency, divider, testID }: { label: string; done: number; planned: number; expected?: number; currency: string; divider?: boolean; testID: string }) {
+  const { space } = useTheme();
+  const rowStyle = useRowStyle();
   const stacked = useStackedLayout();
   const p = percentOf(done, planned);
   const text = planned > 0 ? t('analysis.ofPlan', { done: money(done, currency), planned: money(planned, currency), p }) : t('analysis.noPlan', { done: money(done, currency) });
+  const max = Math.max(planned, done, 1);
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityLabel={`${label}, ${text}`}
-      style={[
-        { paddingVertical: space[3], paddingHorizontal: space[5], gap: space[2] },
-        divider && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-      ]}
-    >
+    <View testID={testID} accessible accessibilityLabel={`${label}, ${text}`} style={[rowStyle(false, divider), { gap: space[2] }]}>
       {/* Etiket doğal genişliğinde: flex: 1 (taban 0) iken uzun tutar etiketi sıfır genişliğe itiyor,
           %200 yazıda "Sabit ödemeler" hiç görünmüyordu. Büyük yazıda alt alta, aksi hâlde sığmazsa tutar alta iner. */}
       <View style={[stacked ? styles.stack : styles.wrapLine, { columnGap: space[3], rowGap: 2 }]} testID={`${testID}-line`}>
-        <ThemedText variant="bodyStrong" style={!stacked && styles.wrapLabel} testID={`${testID}-label`}>
+        <ThemedText variant="body" style={!stacked && styles.wrapLabel} testID={`${testID}-label`}>
           {label}
         </ThemedText>
         <ThemedText variant="label" tone="secondary" style={!stacked && styles.wrapValue} testID={`${testID}-value`}>
           {text}
         </ThemedText>
       </View>
-      <ProgressBar value={Math.max(0, done)} max={Math.max(planned, done, 1)} label={text} tone="spend" />
+      <ProgressBar value={Math.max(0, done)} max={max} label={text} tone="spend" marker={expected !== undefined && planned > 0 ? expected / max : undefined} />
     </View>
   );
 }
 
+/** Haftanın günü ortalaması için en az iki haftalık kayıt gerekir; daha azı rastlantıdır. */
+const WEEKDAY_MIN_DAYS = 14;
+
 function MonthView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
-  const { space } = useTheme();
+  const { color, space } = useTheme();
   const router = useRouter();
-  const { currency } = view;
-  const range = { from: a.start, to: a.lastDay };
+  const { currency, rhythm } = view;
+  const hasIncome = a.receivedIncome > 0;
+  const essential = sumMinor([a.split.variable, a.split.exempt]);
+  const outflow = sumMinor([a.commitmentsPaid, a.spent]);
+  const weekdays = weekdayAverages(rhythm);
+  const recordedDays = weekdays.reduce((n, w) => n + w.days, 0);
   return (
     <>
-      <Card
-        onPress={() => router.push({ pathname: '/history', params: { kind: 'income', ...range } })}
-        accessibilityLabel={`${t('analysis.income')}, ${money(a.receivedIncome, currency)}`}
-        accessibilityHint={t('analysis.openIncome')}
-        testID="analysis-income"
-      >
-        <ThemedText variant="label" tone="secondary">
-          {t('analysis.income')}
+      <View accessible accessibilityLabel={`${t('analysis.kept')}, ${money(a.kept, currency)}. ${t('analysis.keptNote')}`} testID="analysis-kept">
+        <ThemedText>{t('analysis.kept')}</ThemedText>
+        <ThemedText variant="display" adjustsFontSizeToFit numberOfLines={1} testID="analysis-kept-amount">
+          {money(a.kept, currency)}
         </ThemedText>
-        <ThemedText variant="title" testID="analysis-income-amount">
-          {money(a.receivedIncome, currency)}
-        </ThemedText>
-        {a.isCurrent && a.expectedIncomeRemaining > 0 ? (
-          <ThemedText variant="caption" tone="secondary">
-            {t('analysis.expectedIncome', { amount: money(a.expectedIncomeRemaining, currency) })}
-          </ThemedText>
-        ) : null}
-        {a.receivedIncome === 0 ? (
-          <ThemedText variant="caption" tone="secondary">
-            {t('analysis.noIncome')}
-          </ThemedText>
-        ) : null}
-      </Card>
-
-      <View style={{ gap: space[2] }}>
-        <RowList>
-          <PlanRow label={t('analysis.row.fixed')} done={a.commitmentsPaid} planned={a.commitmentsTotal} currency={currency} testID="analysis-fixed" />
-          <PlanRow label={t('analysis.row.free')} done={a.spent} planned={Math.max(0, a.pool)} currency={currency} divider testID="analysis-free" />
-        </RowList>
-        <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }} testID="analysis-split">
-          {t('analysis.split', { v: money(a.split.variable, currency), d: money(a.split.discretionary, currency), e: money(a.split.exempt, currency) })}
+        <ThemedText variant="caption" tone="secondary" style={{ marginTop: space[2] }}>
+          {t('analysis.keptNote')}
         </ThemedText>
       </View>
 
-      <Card accessibilityLabel={`${t('analysis.kept')}, ${money(a.kept, currency)}. ${t('analysis.keptNote')}`} testID="analysis-kept">
-        <ThemedText variant="label" tone="secondary">
-          {t('analysis.kept')}
+      <Card>
+        <ThemedText variant="heading" accessibilityRole="header">
+          {hasIncome ? t('analysis.where') : t('analysis.whereSpent')}
         </ThemedText>
-        <ThemedText variant="title" testID="analysis-kept-amount">
-          {money(a.kept, currency)}
+        <Pressable
+          onPress={() => router.push({ pathname: '/history', params: { kind: 'income', from: a.start, to: a.lastDay } })}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('analysis.income')}, ${money(a.receivedIncome, currency)}`}
+          accessibilityHint={t('analysis.openIncome')}
+          testID="analysis-income"
+          style={({ pressed }) => [styles.line, { minHeight: 44, gap: space[3], opacity: pressed ? 0.6 : 1 }]}
+        >
+          <View style={styles.grow}>
+            <ThemedText variant="caption" tone="secondary">
+              {t('analysis.income')}
+            </ThemedText>
+            <ThemedText variant="title" adjustsFontSizeToFit numberOfLines={1} testID="analysis-income-amount">
+              {money(a.receivedIncome, currency)}
+            </ThemedText>
+            {a.isCurrent && a.expectedIncomeRemaining > 0 ? (
+              <ThemedText variant="caption" tone="secondary">
+                {t('analysis.expectedIncome', { amount: money(a.expectedIncomeRemaining, currency) })}
+              </ThemedText>
+            ) : null}
+            {a.receivedIncome === 0 ? (
+              <ThemedText variant="caption" tone="secondary">
+                {t('analysis.noIncome')}
+              </ThemedText>
+            ) : null}
+          </View>
+          <Icon name="forward" color={color.text.secondary} size={18} />
+        </Pressable>
+        {hasIncome || outflow > 0 ? (
+          <SplitBar
+            label={hasIncome ? t('analysis.where') : t('analysis.whereSpent')}
+            parts={[
+              { key: 'fixed', label: t('analysis.row.fixed'), amount: a.commitmentsPaid, value: money(a.commitmentsPaid, currency), tone: 'fixed' },
+              { key: 'essential', label: t('analysis.part.essential'), amount: essential, value: money(essential, currency), tone: 'variable' },
+              { key: 'free', label: t('analysis.part.free'), amount: a.split.discretionary, value: money(a.split.discretionary, currency), tone: 'discretionary' },
+              ...(hasIncome ? [{ key: 'rest', label: t('analysis.part.rest'), amount: a.kept, value: money(a.kept, currency), tone: 'rest' as const }] : []),
+            ]}
+            testID="analysis-split"
+          />
+        ) : null}
+        {a.split.exempt !== 0 ? (
+          <ThemedText variant="caption" tone="secondary" testID="analysis-exempt">
+            {t('analysis.exemptNote', { x: money(a.split.exempt, currency) })}
+          </ThemedText>
+        ) : null}
+      </Card>
+
+      <Section title={t('analysis.vsPlan')}>
+        <RowList>
+          <PlanRow label={t('analysis.row.fixed')} done={a.commitmentsPaid} planned={a.commitmentsTotal} currency={currency} testID="analysis-fixed" />
+          <PlanRow
+            label={t('analysis.row.free')}
+            done={a.spent}
+            planned={Math.max(0, a.pool)}
+            expected={a.isCurrent ? view.evaluation.pace.expectedByNow : undefined}
+            currency={currency}
+            divider
+            testID="analysis-free"
+          />
+        </RowList>
+        {a.isCurrent && a.pool > 0 ? (
+          <ThemedText variant="caption" tone="secondary">
+            {t('analysis.markerNote', { x: money(view.evaluation.pace.expectedByNow, currency) })}
+          </ThemedText>
+        ) : null}
+      </Section>
+
+      <Card testID="analysis-days">
+        <ThemedText variant="heading" accessibilityRole="header">
+          {t('analysis.days')}
         </ThemedText>
+        <BeatStrip rhythm={rhythm} currency={currency} surface="card" background={color.bg.surface} isCurrent={a.isCurrent} testID="analysis-beats" />
         <ThemedText variant="caption" tone="secondary">
-          {t('analysis.keptNote')}
+          {t(a.split.exempt !== 0 ? 'analysis.daysNoteExempt' : 'analysis.daysNote')}
         </ThemedText>
       </Card>
+
+      {recordedDays >= WEEKDAY_MIN_DAYS && weekdays.some((w) => (w.average ?? 0) > 0) ? (
+        <Card>
+          <ThemedText variant="heading" accessibilityRole="header">
+            {t('analysis.weekday')}
+          </ThemedText>
+          <WeekdayBars averages={weekdays} currency={currency} testID="analysis-weekdays" />
+        </Card>
+      ) : null}
 
       {a.freeRemaining !== null ? (
         <Section title={t('analysis.remaining')} testID="analysis-remaining">
@@ -147,11 +186,10 @@ function MonthView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
 }
 
 function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
-  const { color, space, borderWidth } = useTheme();
-  const stacked = useStackedLayout();
   const router = useRouter();
   const { currency, categories } = view;
-  const name = (id: string) => categoryLabel(categories.find((c) => c.id === id));
+  const find = (id: string) => categories.find((c) => c.id === id);
+  const name = (id: string) => categoryLabel(find(id));
   const open = (categoryId: string) => router.push({ pathname: '/history', params: { categoryId, from: a.start, to: a.lastDay } });
 
   if (a.categories.length === 0 && a.fixed.length === 0) {
@@ -159,14 +197,12 @@ function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
   }
   return (
     <>
-      <Card accessibilityLabel={`${t('analysis.judgedTotal')}, ${money(a.categoriesTotal, currency)}`} testID="analysis-judged">
-        <ThemedText variant="label" tone="secondary">
-          {t('analysis.judgedTotal')}
-        </ThemedText>
-        <ThemedText variant="title" testID="analysis-judged-amount">
+      <View accessible accessibilityLabel={`${t('analysis.judgedTotal')}, ${money(a.categoriesTotal, currency)}`} testID="analysis-judged">
+        <ThemedText>{t('analysis.judgedTotal')}</ThemedText>
+        <ThemedText variant="display" adjustsFontSizeToFit numberOfLines={1} testID="analysis-judged-amount">
           {money(a.categoriesTotal, currency)}
         </ThemedText>
-      </Card>
+      </View>
 
       {a.categories.length > 0 ? (
         <RowList testID="analysis-category-list">
@@ -174,38 +210,26 @@ function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
             const label = name(c.categoryId);
             const share = shareText(c.shareBp);
             return (
-              <Pressable
+              <CategoryRow
                 key={c.categoryId}
+                icon={categoryIcon(find(c.categoryId))}
+                name={label}
+                amount={money(c.amount, currency)}
+                share={t('analysis.share', { x: share })}
+                value={c.amount}
+                max={a.categories[0]!.amount}
+                divider={i > 0}
                 onPress={() => open(c.categoryId)}
-                accessibilityRole="button"
                 accessibilityLabel={t('analysis.categoryA11y', { name: label, amount: money(c.amount, currency), x: share })}
                 testID={`analysis-category-${c.categoryId}`}
-                style={({ pressed }) => [
-                  { paddingVertical: space[3], paddingHorizontal: space[5], gap: space[2], backgroundColor: pressed ? color.bg.surfaceMuted : 'transparent' },
-                  i > 0 && { borderTopWidth: borderWidth.hairline, borderTopColor: color.border.divider },
-                ]}
-              >
-                {/* Büyük yazıda ad tek başına üst satırda; tutar ve pay yanında kalınca ad "Çoc/uk…" diye bölünüyordu. */}
-                <View style={[stacked ? styles.stack : styles.line, { gap: stacked ? 2 : space[3] }]} testID={`analysis-category-${c.categoryId}-line`}>
-                  <ThemedText variant="bodyStrong" style={!stacked && styles.grow} numberOfLines={stacked ? 3 : 2} testID={`analysis-category-${c.categoryId}-name`}>
-                    {label}
-                  </ThemedText>
-                  <View style={[styles.line, { gap: space[3] }]}>
-                    <ThemedText variant="amount">{money(c.amount, currency)}</ThemedText>
-                    <ThemedText variant="caption" tone="secondary" testID={`analysis-category-${c.categoryId}-share`}>
-                      {t('analysis.share', { x: share })}
-                    </ThemedText>
-                  </View>
-                </View>
-                <ProgressBar value={c.shareBp} max={10_000} label={t('analysis.share', { x: share })} tone="spend" />
-              </Pressable>
+              />
             );
           })}
         </RowList>
       ) : null}
 
       {a.netRefunds.length > 0 ? (
-        <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }} testID="analysis-net-refunds">
+        <ThemedText variant="caption" tone="secondary" testID="analysis-net-refunds">
           {t('analysis.netRefunds', { list: a.netRefunds.map((r) => `${name(r.categoryId)} ${money(r.amount, currency)}`).join(', ') })}
         </ThemedText>
       ) : null}
@@ -217,6 +241,9 @@ function CategoriesView({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
               <Row key={f.categoryId} label={name(f.categoryId)} value={money(f.amount, currency)} divider={i > 0} onPress={() => open(f.categoryId)} testID={`analysis-fixed-${f.categoryId}`} />
             ))}
           </RowList>
+          <ThemedText variant="caption" tone="secondary">
+            {t('analysis.fixedNote')}
+          </ThemedText>
         </Section>
       ) : null}
     </>
@@ -249,7 +276,7 @@ function ExportSection({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
     <View style={{ gap: space[2] }}>
       {message ? <Banner tone={message.tone} message={t(message.key)} testID="analysis-export-message" /> : null}
       <Button variant="secondary" label={t('analysis.export')} onPress={() => void run()} loading={busy} testID="analysis-export" />
-      <ThemedText variant="caption" tone="secondary" style={{ paddingHorizontal: space[2] }}>
+      <ThemedText variant="caption" tone="secondary">
         {t('analysis.exportNote')}
       </ThemedText>
     </View>
@@ -257,7 +284,7 @@ function ExportSection({ a, view }: { a: PeriodAnalysis; view: CycleView }) {
 }
 
 /**
- * Analiz (önizleme "Aylık genel bakış" ve "Kategoriler"). Rakamlar dönemin
+ * Analiz: dönemin genel bakışı ve kategoriler. Rakamlar dönemin
  * motor değerlendirmesinden gelir; kategoriye dokununca o dönemin kayıtları
  * Geçmiş'te açılır. Önceki dönemlere geri gidilebilir; geçmiş dönemde kalan
  * bütçe ve beklenen gelir gösterilmez.
@@ -275,7 +302,7 @@ export default function Analysis() {
 
   return (
     <Screen aboveTabBar testID="analysis-screen">
-      <ThemedText variant="heading" accessibilityRole="header">
+      <ThemedText variant="title" accessibilityRole="header">
         {t('analysis.title')}
       </ThemedText>
       {!cycle ? (
@@ -302,7 +329,7 @@ export default function Analysis() {
           <Loadable state={data} testID="analysis">
             {() =>
               data.view && a ? (
-                <View style={{ gap: space[5] }}>
+                <View style={{ gap: space[8] }}>
                   {data.view.ctx.foreignWallets.length > 0 ? (
                     <Banner
                       tone="info"
