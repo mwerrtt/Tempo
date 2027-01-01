@@ -1,21 +1,17 @@
-<div align="center">
+<p align="center"><img src="assets/banner.svg" width="100%" alt="Tempo: Find your financial rhythm. Know what you can spend, before you spend it."></p>
 
-<img src="assets/banner.svg" width="100%" alt="Tempo — Find your financial rhythm. Know what you can spend, before you spend it." />
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-2A1733?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/PostgreSQL-2A1733?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Supabase-2A1733?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/Expo_SDK_58-2A1733?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 58">
+  <img src="https://img.shields.io/badge/Vitest-2A1733?style=flat-square&logo=vitest&logoColor=white" alt="Vitest">
+  <img src="https://img.shields.io/badge/In_development-2A1733?style=flat-square" alt="In development">
+</p>
 
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-2A1733?style=flat-square&logo=supabase&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
-![Expo](https://img.shields.io/badge/Expo%20SDK%2058-000020?style=flat-square&logo=expo&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20development-FFCF5C?style=flat-square)
-
-[Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Mobile demo](#running-the-mobile-demo-locally) · [Roadmap](#roadmap) · [Türkçe](#türkçe)
-
-</div>
-
----
-
-## Overview
+<p align="center">
+  <a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#running-the-mobile-demo-locally">Mobile demo</a> · <a href="#architecture">Architecture</a> · <a href="#roadmap">Roadmap</a> · <a href="#türkçe">Türkçe</a>
+</p>
 
 Tempo is an iOS-first, Turkish-first personal finance and shared expense management project. Instead of simply recording past expenses, Tempo is designed to help answer three everyday questions:
 
@@ -31,8 +27,6 @@ Its financial engine connects income, obligations, savings, debts and shared exp
 ## Features
 
 The following capabilities exist in the financial engine and are used by the iOS app's screens.
-
-![Six core financial engine capabilities](assets/features.svg)
 
 | Capability | Description |
 | --- | --- |
@@ -59,10 +53,10 @@ The following capabilities exist in the financial engine and are used by the iOS
 
 ```mermaid
 flowchart TD
-    M[Expo mobile app - foundation] -.->|planned| E[TypeScript financial engine]
-    M -.->|planned| S[Supabase integration]
+    M[Expo mobile app] --> E[TypeScript financial engine]
+    M --> S[Supabase Auth and API - local stack]
     M --> J[jest-expo component tests]
-    S -.-> D[PostgreSQL schema and RPCs]
+    S --> D[PostgreSQL schema and RPCs]
     E --> T[Vitest engine tests]
     D --> P[PGlite database tests]
     T --> V[Engine and SQL consistency checks]
@@ -78,7 +72,8 @@ flowchart TD
 | Mobile tests | jest-expo / React Native Testing Library | Implemented locally |
 | Authentication | Supabase Auth | Implemented locally |
 
-### Repository structure
+<details>
+<summary><b>Repository structure</b></summary>
 
 ```text
 tempo/
@@ -99,6 +94,8 @@ tempo/
 ├── DECISIONS.md
 └── CHANGELOG.md
 ```
+
+</details>
 
 ## Getting started
 
@@ -193,8 +190,6 @@ For development with live reload, `npm run ios -w @tempo/mobile` builds a Debug 
 
 Latest local results (December 27, 2026), all run on the development machine:
 
-![173 engine, 139 database and 191 mobile tests; 513 passing in total, local results from December 27, 2026](assets/testing.svg)
-
 | Command | Result |
 | --- | --- |
 | `npm test` | 112 contrast pairs and 10/10 design tests · engine 173/173 · mobile 191/191 · database (PGlite) 111 passed, 28 skipped (they need a real server) |
@@ -203,7 +198,7 @@ Latest local results (December 27, 2026), all run on the development machine:
 | `npm run typecheck` · `npm run lint` | No errors |
 | `npx expo-doctor` (in `mobile/`) | 20/20 checks |
 
-Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. A CI workflow exists but has not run on GitHub yet, and testing against a hosted Supabase project is still pending; every backend test so far ran against the local stack.
+Source: [PROJECT_STATUS.md](PROJECT_STATUS.md). These are recorded local results, not a live CI badge. CI runs the same checks on every push, except `test:db:http` and `expo-doctor`; its first run on GitHub passed on January 1, 2027. Testing against a hosted Supabase project is still pending; every backend test so far ran against the local stack.
 
 ## Product design
 
@@ -232,7 +227,8 @@ See the [design system](docs/DESIGN_SYSTEM.md), the [design directions](docs/DES
 
 Full details and acceptance criteria: [Roadmap](docs/ROADMAP.md).
 
-## Documentation
+<details>
+<summary><b>Documentation</b></summary>
 
 | Document | Purpose |
 | --- | --- |
@@ -248,13 +244,13 @@ Full details and acceptance criteria: [Roadmap](docs/ROADMAP.md).
 | [Release plan](docs/RELEASE_PLAN.md) · [Store listing](docs/STORE_LISTING.md) | Remaining release steps and store forms |
 | [Decisions](DECISIONS.md) · [Changelog](CHANGELOG.md) | Engineering history |
 
+</details>
+
 ## Feedback
 
 Suggestions and bug reports are welcome via [GitHub Issues](https://github.com/mwerrtt/Tempo/issues). Please use synthetic financial data and never share credentials or private financial records.
 
 Tempo is a budgeting and planning project, not a bank or investment advisory service.
-
----
 
 ## Türkçe
 
@@ -276,13 +272,3 @@ LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx expo run:ios --configuration Release --d
 ```
 
 Ayrıntılar ve denenecek adımlar yukarıdaki [Running the mobile demo locally](#running-the-mobile-demo-locally) bölümünde. Diğer belgeler: [proje durumu](PROJECT_STATUS.md), [yol haritası](docs/ROADMAP.md), [finans motoru](docs/FINANCIAL_ENGINE.md).
-
----
-
-<div align="center">
-
-Developed by [mwerrtt](https://github.com/mwerrtt)
-
-**Plan with clarity. Spend with intention.**
-
-</div>
