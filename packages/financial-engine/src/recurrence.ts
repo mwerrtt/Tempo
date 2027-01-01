@@ -89,17 +89,34 @@ function* rawOccurrences(rule: RecurrenceRule): Generator<LocalDate> {
   for (let k = 0; ; k++) yield clampDay(anchor.year + k * interval, anchor.month, anchor.day);
 }
 
-/** Occurrences (after business-day adjustment) within [rangeStart, rangeEndExclusive). */
-export function occurrences(
+/** Longest shift adjustBusinessDay can apply (its guard allows 32 steps). */
+const MAX_ADJUSTMENT_DAYS = 32;
+
+export interface OccurrenceDetail {
+  /** Date the rule produces before any business-day shift. Stable identity of the occurrence. */
+  scheduledOn: LocalDate;
+  /** Date the payment is actually due after the business-day shift. */
+  dueOn: LocalDate;
+}
+
+/**
+ * Occurrences within [rangeStart, rangeEndExclusive) by due date, each with
+ * its scheduled date. Two scheduled dates may share a due date (a weekend
+ * pair moved to Friday); they stay separate obligations. Store confirmations
+ * by `scheduledOn`, never by `dueOn`: the due date moves when the holiday
+ * calendar or the adjustment policy changes.
+ */
+export function occurrenceDetails(
   rule: RecurrenceRule,
   rangeStart: LocalDate,
   rangeEndExclusive: LocalDate,
   holidays?: ReadonlySet<LocalDate>,
-): LocalDate[] {
+): OccurrenceDetail[] {
   validateRule(rule);
-  const result: LocalDate[] = [];
-  // Adjustment can pull an occurrence a few days back into the range.
-  const hardStop = addDays(rangeEndExclusive, 7);
+  const result: OccurrenceDetail[] = [];
+  // A previous-business-day shift can pull an occurrence up to
+  // MAX_ADJUSTMENT_DAYS back into the range (e.g. a nine-day holiday).
+  const hardStop = addDays(rangeEndExclusive, rule.adjust === 'previous_business_day' ? MAX_ADJUSTMENT_DAYS + 1 : 1);
   let index = 0;
   for (const raw of rawOccurrences(rule)) {
     if (index >= MAX_ITERATIONS) throw invalidRule('recurrence expansion exceeded the iteration limit');
@@ -108,9 +125,19 @@ export function occurrences(
     if (compareDates(raw, hardStop) >= 0) break;
     index++;
     const adjusted = adjustBusinessDay(raw, rule.adjust, holidays);
-    if (isWithin(adjusted, rangeStart, rangeEndExclusive)) result.push(adjusted);
+    if (isWithin(adjusted, rangeStart, rangeEndExclusive)) result.push({ scheduledOn: raw, dueOn: adjusted });
   }
-  return result;
+  return result.sort((a, b) => compareDates(a.dueOn, b.dueOn) || compareDates(a.scheduledOn, b.scheduledOn));
+}
+
+/** Due dates (after business-day adjustment) within [rangeStart, rangeEndExclusive). */
+export function occurrences(
+  rule: RecurrenceRule,
+  rangeStart: LocalDate,
+  rangeEndExclusive: LocalDate,
+  holidays?: ReadonlySet<LocalDate>,
+): LocalDate[] {
+  return occurrenceDetails(rule, rangeStart, rangeEndExclusive, holidays).map((o) => o.dueOn);
 }
 
 /** First occurrence on or after `onOrAfter`, or null when the rule has ended. */

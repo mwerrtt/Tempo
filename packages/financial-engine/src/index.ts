@@ -1,6 +1,7 @@
 export * from './errors';
 export * from './currency';
 export * from './money';
+export * from './fx';
 export * from './date';
 export * from './recurrence';
 export * from './cycle';
@@ -16,4 +17,5 @@ export * from './groups';
 export * from './debts';
 export * from './simulator';
 export * from './calendar';
+export * from './series';
 export { renderInsightTr } from './i18n/tr';

@@ -1,0 +1,61 @@
+{
+  "name": "@tempo/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tempo mobil uygulaması (Expo, iOS öncelikli).",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "jest",
+    "theme": "node tools/generate-theme.mjs",
+    "doctor": "npx expo-doctor",
+    "env:local": "node tools/write-local-env.mjs",
+    "release:check": "node tools/release-check.mjs",
+    "legal:build": "node tools/build-legal-site.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/barlow": "^0.4.1",
+    "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tempo/financial-engine": "*",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.18",
+    "expo-local-authentication": "~58.0.3",
+    "expo-localization": "~58.0.5",
+    "expo-notifications": "~58.1.12",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-url-polyfill": "^4.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "30.0.0",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
+    "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "$description": "Tempo · Gelgit anlamsal tasarım token'ları. Renkler rol adıyla kullanılır; ekranlar hiçbir zaman ham hex yazmaz. Biçim W3C Design Tokens taslağına yakındır ($value/$type). Denetim: node design/tools/check-tokens.mjs",
+  "meta": {
+    "brand": "Tempo",
+    "direction": "Gelgit",
+    "version": "1.0.0",
+    "date": "2026-12-04",
+    "themes": ["light", "dark"],
+    "appearancePreference": {
+      "values": ["system", "light", "dark"],
+      "default": "system",
+      "rule": "Yalnızca system modunda cihaz değişikliği izlenir. Tercih kalıcı saklanır ve ilk çizimden önce okunur (tema yanıp sönmesi yok). Durum çubuğu, klavye, sayfa/diyalog, gezinme, grafik ve form denetimleri temaya uyar."
+    },
+    "decisions": ["ADR-019", "ADR-025", "ADR-026"]
+  },
+  "color": {
+    "light": {
+      "bg": {
+        "canvas": { "$type": "color", "$value": "#F2E8D8", "$description": "Kum. Uygulama zemini." },
+        "surface": { "$type": "color", "$value": "#FBF7F0", "$description": "Köpük. Liste ve form yüzeyi." },
+        "surfaceMuted": { "$type": "color", "$value": "#E9DFCF", "$description": "Gömük alan, ilerleme izi." },
+        "hero": { "$type": "color", "$value": "#0E4F4C", "$description": "Derin deniz. Gelgit kartı ve önemli bloklar." },
+        "accent": { "$type": "color", "$value": "#F29B6B", "$description": "Kayısı. Birincil eylem, + düğmesi." },
+        "selected": { "$type": "color", "$value": "#24705F", "$description": "Seçili gün, seçili segment." },
+        "highlight": { "$type": "color", "$value": "#F9D9C6", "$description": "Öneri kutusu." },
+        "dangerSoft": { "$type": "color", "$value": "#F6D5CF" },
+        "warningSoft": { "$type": "color", "$value": "#F6E7BF" },
+        "successSoft": { "$type": "color", "$value": "#D3EAE3" },
+        "disabled": { "$type": "color", "$value": "#E9DFCF" },
+        "nav": { "$type": "color", "$value": "#0E4F4C", "$description": "Yüzen hap sekme çubuğu." },
+        "navActive": { "$type": "color", "$value": "#2F6663", "$description": "Etkin sekme hapı (köpük %14 kompoziti)." }
+      },
+      "text": {
+        "primary": { "$type": "color", "$value": "#143533" },
+        "secondary": { "$type": "color", "$value": "#56645F" },
+        "onHero": { "$type": "color", "$value": "#FBF7F0" },
+        "onHeroMuted": { "$type": "color", "$value": "#CFE3DE" },
+        "onAccent": { "$type": "color", "$value": "#0B3D3B" },
+        "onSelected": { "$type": "color", "$value": "#FBF7F0" },
+        "onHighlight": { "$type": "color", "$value": "#5E2A12" },
+        "link": { "$type": "color", "$value": "#0E4F4C" },
+        "danger": { "$type": "color", "$value": "#A44A24", "$description": "Kil. Aşım, eksi bakiye. Her zaman simge veya sözcükle birlikte." },
+        "warning": { "$type": "color", "$value": "#7D5D00" },
+        "success": { "$type": "color", "$value": "#1F6B5E" },
+        "onDangerSoft": { "$type": "color", "$value": "#7A2416" },
+        "onWarningSoft": { "$type": "color", "$value": "#5E4600" },
+        "onSuccessSoft": { "$type": "color", "$value": "#174F45" },
+        "disabled": { "$type": "color", "$value": "#6B7570" },
+        "onNav": { "$type": "color", "$value": "#FBF7F0" },
+        "onNavMuted": { "$type": "color", "$value": "#CFE3DE" }
+      },
+      "border": {
+        "divider": { "$type": "color", "$value": "#E2D6C3", "$description": "Süs çizgisi; tek başına sınır göstermez." },
+        "control": { "$type": "color", "$value": "#7C8A84", "$description": "Giriş alanı kenarı (3:1)." },
+        "focus": { "$type": "color", "$value": "#0E4F4C" },
+        "focusOnHero": { "$type": "color", "$value": "#F5A97F" }
+      },
+      "chart": {
+        "flow": { "$type": "color", "$value": "#6CC3B5", "$description": "Gerçekleşen nakit alanı (su)." },
+        "plan": { "$type": "color", "$value": "#FBF7F0", "$description": "Plan çizgisi, düz." },
+        "pace": { "$type": "color", "$value": "#F5A97F", "$description": "Bu hızla çizgisi, kesikli." },
+        "negative": { "$type": "color", "$value": "#FFC7A6", "$description": "Sıfırın altındaki değer etiketi (kart üstünde)." },
+        "barFill": { "$type": "color", "$value": "#C2602F" },
+        "barTrack": { "$type": "color", "$value": "#E9DFCF" },
+        "goalWater": { "$type": "color", "$value": "#2E8577" },
+        "goalVessel": { "$type": "color", "$value": "#0E4F4C" }
+      },
+      "calendar": {
+        "waterCycle": { "$type": "color", "$value": "#A9D8CE", "$description": "Bu dönemdeki günün su seviyesi." },
+        "waterNext": { "$type": "color", "$value": "#CFE6E0", "$description": "Sonraki dönem." },
+        "selected": { "$type": "color", "$value": "#24705F" },
+        "today": { "$type": "color", "$value": "#0E4F4C", "$description": "Bugün halkası." }
+      },
+      "marker": {
+        "bill": { "$type": "color", "$value": "#8E3B1A", "$description": "Fatura · yuvarlatılmış kare." },
+        "savings": { "$type": "color", "$value": "#0E4F4C", "$description": "Birikim · dolu nokta." },
+        "payday": { "$type": "color", "$value": "#1F6B5E", "$description": "Maaş günü · 10px hap." },
+        "receivable": { "$type": "color", "$value": "#56645F", "$description": "Alacak · içi boş halka." }
+      }
+    },
+    "dark": {
+      "bg": {
+        "canvas": { "$type": "color", "$value": "#0B2624", "$description": "Gece denizi." },
+        "surface": { "$type": "color", "$value": "#12332F", "$description": "Derin lagün. Zeminden farkı küçük; yüzeyler 1px divider kenar alır." },
+        "surfaceMuted": { "$type": "color", "$value": "#1C403B" },
+        "hero": { "$type": "color", "$value": "#174B45", "$description": "Değerlendirildi ve seçildi: #12332F yüzeyle birleşiyordu." },
+        "accent": { "$type": "color", "$value": "#F5A97F", "$description": "Gün batımı." },
+        "selected": { "$type": "color", "$value": "#6CC3B5" },
+        "highlight": { "$type": "color", "$value": "#4A2A1C" },
+        "dangerSoft": { "$type": "color", "$value": "#4A2419" },
+        "warningSoft": { "$type": "color", "$value": "#3D2E12" },
+        "successSoft": { "$type": "color", "$value": "#163F38" },
+        "disabled": { "$type": "color", "$value": "#1C403B" },
+        "nav": { "$type": "color", "$value": "#174B45" },
+        "navActive": { "$type": "color", "$value": "#36625B" }
+      },
+      "text": {
+        "primary": { "$type": "color", "$value": "#F3EEE4", "$description": "Ay ışığı." },
+        "secondary": { "$type": "color", "$value": "#A9B8B3", "$description": "Sis." },
+        "onHero": { "$type": "color", "$value": "#F3EEE4" },
+        "onHeroMuted": { "$type": "color", "$value": "#C9DAD5" },
+        "onAccent": { "$type": "color", "$value": "#0B2624" },
+        "onSelected": { "$type": "color", "$value": "#0B2624" },
+        "onHighlight": { "$type": "color", "$value": "#F7D3C4" },
+        "link": { "$type": "color", "$value": "#6CC3B5" },
+        "danger": { "$type": "color", "$value": "#FF9B85" },
+        "warning": { "$type": "color", "$value": "#E8C27A" },
+        "success": { "$type": "color", "$value": "#86D6C7" },
+        "onDangerSoft": { "$type": "color", "$value": "#F7D3C4" },
+        "onWarningSoft": { "$type": "color", "$value": "#F3DDB4" },
+        "onSuccessSoft": { "$type": "color", "$value": "#CDEDE6" },
+        "disabled": { "$type": "color", "$value": "#8FA39E" },
+        "onNav": { "$type": "color", "$value": "#F3EEE4" },
+        "onNavMuted": { "$type": "color", "$value": "#C9DAD5" }
+      },
+      "border": {
+        "divider": { "$type": "color", "$value": "#24453F" },
+        "control": { "$type": "color", "$value": "#6E8A84" },
+        "focus": { "$type": "color", "$value": "#F5A97F" },
+        "focusOnHero": { "$type": "color", "$value": "#F5A97F" }
+      },
+      "chart": {
+        "flow": { "$type": "color", "$value": "#6CC3B5" },
+        "plan": { "$type": "color", "$value": "#F3EEE4" },
+        "pace": { "$type": "color", "$value": "#F5A97F" },
+        "negative": { "$type": "color", "$value": "#FFB896" },
+        "barFill": { "$type": "color", "$value": "#E08A5A" },
+        "barTrack": { "$type": "color", "$value": "#24453F" },
+        "goalWater": { "$type": "color", "$value": "#6CC3B5" },
+        "goalVessel": { "$type": "color", "$value": "#A9B8B3" }
+      },
+      "calendar": {
+        "waterCycle": { "$type": "color", "$value": "#1F5F56" },
+        "waterNext": { "$type": "color", "$value": "#183F3A" },
+        "selected": { "$type": "color", "$value": "#6CC3B5" },
+        "today": { "$type": "color", "$value": "#F5A97F" }
+      },
+      "marker": {
+        "bill": { "$type": "color", "$value": "#F5A97F" },
+        "savings": { "$type": "color", "$value": "#F3EEE4" },
+        "payday": { "$type": "color", "$value": "#86D6C7" },
+        "receivable": { "$type": "color", "$value": "#A9B8B3" }
+      }
+    }
+  },
+  "overlay": {
+    "light": { "scrim": { "$type": "color", "$value": "rgba(20, 53, 51, 0.40)", "$description": "Alt sayfa ve diyalog arkası." } },
+    "dark": { "scrim": { "$type": "color", "$value": "rgba(0, 0, 0, 0.55)" } }
+  },
+  "typography": {
+    "family": {
+      "display": { "$type": "fontFamily", "$value": ["Nunito", "system-ui", "sans-serif"], "$description": "Başlık ve rakamlar. ₺ ve Türkçe glif denetimi geçti (2026-12-03)." },
+      "text": { "$type": "fontFamily", "$value": ["Onest", "system-ui", "sans-serif"], "$description": "Gövde metni. ₺ ve Türkçe glif denetimi geçti (2026-12-03)." },
+      "fallbackPlanned": {
+        "$type": "fontFamily",
+        "$value": { "arab": ["Noto Sans Arabic"], "deva": ["Noto Sans Devanagari"], "hans": ["Noto Sans SC"] },
+        "$description": "V2 adayları (OFL). Glif, ₺ ve satır yüksekliği denetimi YAPILMADI; uluslararası sürümden önce doğrulanacak."
+      }
+    },
+    "numerals": { "$value": "tabular-nums", "$description": "Tutarlar sabit genişlikli rakamla; eksi işareti U+2212." },
+    "scale": {
+      "display": { "$type": "typography", "$value": { "fontFamily": "display", "fontWeight": 800, "fontSize": 40, "lineHeight": 44, "letterSpacing": -0.5 }, "$description": "Yalnızca günlük harcama alanı gibi tek ana rakam." },
+      "title": { "$type": "typography", "$value": { "fontFamily": "display", "fontWeight": 800, "fontSize": 24, "lineHeight": 30, "letterSpacing": -0.2 } },
+      "heading": { "$type": "typography", "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 18, "lineHeight": 24, "letterSpacing": 0 } },
+      "amount": { "$type": "typography", "$value": { "fontFamily": "display", "fontWeight": 700, "fontSize": 16, "lineHeight": 22, "letterSpacing": 0 } },
+      "body": { "$type": "typography", "$value": { "fontFamily": "text", "fontWeight": 400, "fontSize": 16, "lineHeight": 22, "letterSpacing": 0 } },
+      "bodyStrong": { "$type": "typography", "$value": { "fontFamily": "text", "fontWeight": 600, "fontSize": 16, "lineHeight": 22, "letterSpacing": 0 } },
+      "label": { "$type": "typography", "$value": { "fontFamily": "text", "fontWeight": 500, "fontSize": 14, "lineHeight": 18, "letterSpacing": 0 } },
+      "caption": { "$type": "typography", "$value": { "fontFamily": "text", "fontWeight": 500, "fontSize": 12, "lineHeight": 16, "letterSpacing": 0.1 } }
+    },
+    "textScaling": { "$value": { "min": 0.85, "max": 2.0 }, "$description": "Dynamic Type / yazı boyutu 200%'e kadar; ana rakam satırı kırılır, kesilmez." }
+  },
+  "space": {
+    "0": { "$type": "dimension", "$value": 0 },
+    "1": { "$type": "dimension", "$value": 2 },
+    "2": { "$type": "dimension", "$value": 4 },
+    "3": { "$type": "dimension", "$value": 8 },
+    "4": { "$type": "dimension", "$value": 12 },
+    "5": { "$type": "dimension", "$value": 16 },
+    "6": { "$type": "dimension", "$value": 20 },
+    "7": { "$type": "dimension", "$value": 24 },
+    "8": { "$type": "dimension", "$value": 32 },
+    "9": { "$type": "dimension", "$value": 40 },
+    "10": { "$type": "dimension", "$value": 48 },
+    "screenX": { "$type": "dimension", "$value": 20, "$description": "Ekran yatay kenar boşluğu." }
+  },
+  "radius": {
+    "marker": { "$type": "dimension", "$value": 3, "$description": "Fatura işareti karesi." },
+    "chip": { "$type": "dimension", "$value": 8 },
+    "control": { "$type": "dimension", "$value": 12, "$description": "Giriş alanı, segment." },
+    "card": { "$type": "dimension", "$value": 18 },
+    "hero": { "$type": "dimension", "$value": 24 },
+    "sheet": { "$type": "dimension", "$value": 28, "$description": "Alt sayfanın üst köşeleri." },
+    "pill": { "$type": "dimension", "$value": 999, "$description": "Sekme çubuğu, birincil düğme, maaş işareti." }
+  },
+  "borderWidth": {
+    "hairline": { "$type": "dimension", "$value": 1 },
+    "control": { "$type": "dimension", "$value": 1.5 },
+    "focus": { "$type": "dimension", "$value": 2, "$description": "+2 dış boşluk (offset)." },
+    "selected": { "$type": "dimension", "$value": 2 }
+  },
+  "elevation": {
+    "$description": "Gelgit düzdür: gölge ve cam efekti yok. Katman ayrımı renk ve 1px kenarla yapılır; yalnızca alt sayfa ve diyaloglar scrim kullanır."
+  },
+  "motion": {
+    "duration": {
+      "instant": { "$type": "duration", "$value": "0ms" },
+      "quick": { "$type": "duration", "$value": "120ms", "$description": "Basma, seçim." },
+      "standard": { "$type": "duration", "$value": "220ms", "$description": "Sayfa geçişi, sayfa açılışı." },
+      "tide": { "$type": "duration", "$value": "480ms", "$description": "Su seviyesi değişimi; ekran başına en fazla bir kez." }
+    },
+    "easing": {
+      "standard": { "$type": "cubicBezier", "$value": [0.2, 0, 0, 1] },
+      "tide": { "$type": "cubicBezier", "$value": [0.45, 0, 0.55, 1] }
+    },
+    "reducedMotion": { "$value": "Konum ve ölçek animasyonları kapatılır; yerlerine en fazla 120ms opaklık geçişi gelir. Dalga/su animasyonu oynatılmaz, son durum doğrudan çizilir." }
+  },
+  "layout": {
+    "referenceScreen": { "$value": { "width": 390, "height": 844 }, "$description": "Tasarım tuvali; gerçek cihazda güvenli alanlar sistemden okunur." },
+    "tabBar": {
+      "$value": { "height": 64, "insetX": 16, "insetBottom": 20, "radius": "pill", "fabSize": 52, "fabHitSize": 56 },
+      "$description": "Yüzen hap çubuk. Alt güvenli alan insetBottom'a eklenir."
+    },
+    "scrollBottomInset": { "$value": "tabBar.height + tabBar.insetBottom + 16 + safeArea.bottom", "$description": "Son satır sekme çubuğunun altında kalmaz (100pt + güvenli alan)." }
+  },
+  "a11y": {
+    "minTarget": { "$value": { "ios": 44, "android": 48 }, "$description": "pt / dp. Görsel olarak küçük öğelerin dokunma alanı genişletilir." },
+    "contrast": { "$value": { "text": 4.5, "largeText": 3, "nonText": 3 } },
+    "rules": {
+      "$value": [
+        "Finansal durum yalnızca renkle anlatılmaz: eksi tutarda − işareti ve 'açık' sözcüğü, aşımda simge ve etiket bulunur.",
+        "Grafiklerin metin alternatifi vardır: başlık + son değer + plan/hız farkı tek cümlede (erişilebilirlik etiketi).",
+        "Gerçekleşen ve tahmin edilen değerler her zaman ayrı etiketlenir ('gerçek', 'tahmin').",
+        "Takvim işaretleri renk + şekil ile ayrılır (kare/nokta/hap/halka) ve gün ayrıntısında yazıyla tekrarlanır.",
+        "Odak göstergesi 2px kenar + 2px boşluk; hero üzerinde focusOnHero kullanılır.",
+        "Ekran okuyucu sırası görsel sırayla aynıdır; sekme çubuğu tablist rolündedir."
+      ]
+    },
+    "pairs": [
+      { "fg": "text.primary", "bg": "bg.canvas", "min": 4.5, "use": "Gövde metni / zemin" },
+      { "fg": "text.primary", "bg": "bg.surface", "min": 4.5, "use": "Gövde metni / yüzey" },
+      { "fg": "text.secondary", "bg": "bg.canvas", "min": 4.5, "use": "İkincil metin / zemin" },
+      { "fg": "text.secondary", "bg": "bg.surface", "min": 4.5, "use": "İkincil metin / yüzey" },
+      { "fg": "text.onHero", "bg": "bg.hero", "min": 4.5, "use": "Gelgit kartı metni" },
+      { "fg": "text.onHeroMuted", "bg": "bg.hero", "min": 4.5, "use": "Gelgit kartı ikincil metni" },
+      { "fg": "text.onAccent", "bg": "bg.accent", "min": 4.5, "use": "Birincil düğme etiketi" },
+      { "fg": "text.onSelected", "bg": "bg.selected", "min": 4.5, "use": "Seçili segment" },
+      { "fg": "text.onHighlight", "bg": "bg.highlight", "min": 4.5, "use": "Öneri kutusu" },
+      { "fg": "text.link", "bg": "bg.canvas", "min": 4.5, "use": "Bağlantı / zemin" },
+      { "fg": "text.link", "bg": "bg.surface", "min": 4.5, "use": "Bağlantı / yüzey" },
+      { "fg": "text.danger", "bg": "bg.canvas", "min": 4.5, "use": "Aşım, eksi / zemin" },
+      { "fg": "text.danger", "bg": "bg.surface", "min": 4.5, "use": "Aşım, eksi / yüzey" },
+      { "fg": "text.warning", "bg": "bg.surface", "min": 4.5, "use": "Uyarı metni" },
+      { "fg": "text.success", "bg": "bg.surface", "min": 4.5, "use": "Olumlu metin" },
+      { "fg": "text.onDangerSoft", "bg": "bg.dangerSoft", "min": 4.5, "use": "Hata bandı" },
+      { "fg": "text.onWarningSoft", "bg": "bg.warningSoft", "min": 4.5, "use": "Uyarı bandı" },
+      { "fg": "text.onSuccessSoft", "bg": "bg.successSoft", "min": 4.5, "use": "Başarı bandı" },
+      { "fg": "text.disabled", "bg": "bg.disabled", "min": 3, "use": "Devre dışı (WCAG muaf; okunur kalsın)" },
+      { "fg": "text.onNav", "bg": "bg.nav", "min": 4.5, "use": "Sekme etiketi" },
+      { "fg": "text.onNavMuted", "bg": "bg.nav", "min": 4.5, "use": "Pasif sekme etiketi" },
+      { "fg": "text.onNav", "bg": "bg.navActive", "min": 4.5, "use": "Etkin sekme etiketi" },
+      { "fg": "text.primary", "bg": "calendar.waterCycle", "min": 4.5, "use": "Gün numarası / bu dönem suyu" },
+      { "fg": "text.primary", "bg": "calendar.waterNext", "min": 4.5, "use": "Gün numarası / sonraki dönem" },
+      { "fg": "text.onSelected", "bg": "calendar.selected", "min": 4.5, "use": "Seçili gün numarası" },
+      { "fg": "chart.pace", "bg": "bg.hero", "min": 4.5, "use": "Bu hızla çizgisi ve etiketi" },
+      { "fg": "chart.negative", "bg": "bg.hero", "min": 4.5, "use": "Eksi değer etiketi" },
+      { "fg": "chart.plan", "bg": "bg.hero", "min": 3, "use": "Plan çizgisi" },
+      { "fg": "chart.flow", "bg": "bg.hero", "min": 3, "use": "Gerçekleşen su alanı" },
+      { "fg": "chart.barFill", "bg": "chart.barTrack", "min": 3, "use": "Kategori çubuğu / iz" },
+      { "fg": "chart.barFill", "bg": "bg.surface", "min": 3, "use": "Kategori çubuğu / yüzey" },
+      { "fg": "chart.goalWater", "bg": "bg.surface", "min": 3, "use": "Hedef kabı suyu" },
+      { "fg": "chart.goalVessel", "bg": "bg.surface", "min": 3, "use": "Hedef kabı çizgisi" },
+      { "fg": "border.control", "bg": "bg.surface", "min": 3, "use": "Giriş alanı kenarı" },
+      { "fg": "border.focus", "bg": "bg.canvas", "min": 3, "use": "Odak halkası / zemin" },
+      { "fg": "border.focus", "bg": "bg.surface", "min": 3, "use": "Odak halkası / yüzey" },
+      { "fg": "border.focusOnHero", "bg": "bg.hero", "min": 3, "use": "Odak halkası / kart" },
+      { "fg": "bg.accent", "bg": "bg.nav", "min": 3, "use": "+ düğmesi / sekme çubuğu" },
+      { "fg": "calendar.selected", "bg": "calendar.waterCycle", "min": 3, "use": "Seçili gün / su" },
+      { "fg": "calendar.today", "bg": "calendar.waterCycle", "min": 3, "use": "Bugün halkası / su" },
+      { "fg": "marker.bill", "bg": "calendar.waterCycle", "min": 3, "use": "Fatura işareti / su" },
+      { "fg": "marker.savings", "bg": "calendar.waterCycle", "min": 3, "use": "Birikim işareti / su" },
+      { "fg": "marker.payday", "bg": "calendar.waterCycle", "min": 3, "use": "Maaş işareti / su" },
+      { "fg": "marker.receivable", "bg": "calendar.waterCycle", "min": 3, "use": "Alacak işareti / su" },
+      { "fg": "marker.bill", "bg": "calendar.waterNext", "min": 3, "use": "Fatura işareti / sonraki dönem" },
+      { "fg": "marker.savings", "bg": "calendar.waterNext", "min": 3, "use": "Birikim işareti / sonraki dönem" },
+      { "fg": "marker.payday", "bg": "calendar.waterNext", "min": 3, "use": "Maaş işareti / sonraki dönem" },
+      { "fg": "marker.receivable", "bg": "calendar.waterNext", "min": 3, "use": "Alacak işareti / sonraki dönem" },
+      { "fg": "marker.bill", "bg": "bg.surface", "min": 3, "use": "Fatura işareti / yüzey" },
+      { "fg": "marker.payday", "bg": "bg.surface", "min": 3, "use": "Maaş işareti / yüzey" }
+    ]
+  }
+}

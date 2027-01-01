@@ -1,5 +1,5 @@
 import type { Allowance, CategoryBudgetStatus, CyclePlan, SpendingBreakdown } from './budget';
-import type { Minor } from './money';
+import { mulDiv, type Minor } from './money';
 import type { PaceResult } from './pace';
 
 /**
@@ -72,7 +72,8 @@ export function buildInsights(
     } else if (c.state === 'warning') {
       insights.push({
         code: 'category.warning', tone: 'neutral', priority: 45,
-        params: { categoryId: c.categoryId, percent: Math.round(c.usedRatio * 100), remaining: c.remaining },
+        // Integer percent, half up (90,5 % → 91 %), same rule the UI uses for budget bars.
+        params: { categoryId: c.categoryId, percent: c.limit > 0 ? mulDiv(c.spent, 100, c.limit, 'half_up') : 100, remaining: c.remaining },
       });
     }
   }

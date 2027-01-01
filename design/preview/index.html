@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tempo · Gelgit önizleme</title>
+<script>
+  // İlk çizimden önce görünüm tercihini uygula: tema yanıp sönmesi olmaz.
+  (function () {
+    var q = new URLSearchParams(location.search).get('theme');
+    var saved = null;
+    try { saved = localStorage.getItem('tempo.appearance'); } catch (e) {}
+    var v = q || saved;
+    document.documentElement.setAttribute('data-theme', v === 'light' || v === 'dark' ? v : 'system');
+  })();
+</script>
+<!-- Nunito + Onest (SIL OFL). Çevrimdışıysa sistem yazı tipine düşer; Faz 2'de uygulamaya gömülür. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Onest:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tokens.css?v=6">
+<link rel="stylesheet" href="app.css?v=6">
+</head>
+<body>
+<noscript>Bu önizleme JavaScript gerektirir.</noscript>
+<div id="app"></div>
+<script src="preview-data.js?v=6"></script>
+<script src="app.js?v=6"></script>
+</body>
+</html>

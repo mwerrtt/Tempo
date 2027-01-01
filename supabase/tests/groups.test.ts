@@ -83,9 +83,14 @@ describe('invites', () => {
 describe('privacy between members', () => {
   it('outsiders and former members see nothing of the group', async () => {
     for (const table of ['groups', 'group_members', 'group_expenses', 'group_settlements', 'audit_events']) {
-      expect(await rpc(outsider, `select * from public.${table}`)).toHaveLength(0);
+      expect(await rpc(outsider, `select id from public.${table}`)).toHaveLength(0);
     }
     expect(await rpc(outsider, 'select * from public.group_balances($1)', [groupId])).toHaveLength(0);
+  });
+
+  it('üyenin gruba ayırdığı kişisel bütçe okunamaz ve yazılamaz (sütun yetkisi yok)', async () => {
+    await expect(rpc(memberB, 'select personal_budget from public.group_members')).rejects.toThrow(/permission denied/);
+    await expect(rpc(memberB, 'update public.group_members set personal_budget = 1 where user_id = $1', [memberB])).rejects.toThrow(/permission denied/);
   });
 
   it("members never see each other's personal data", async () => {

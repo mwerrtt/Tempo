@@ -8,7 +8,7 @@
 
 - Tempo para tutmaz, para transferi yapmaz; bir **planlama ve kayıt aracıdır**.
 - Banka bağlantısı olmadan tüm çekirdek işlevler çalışır. Doğrulanmamış banka entegrasyonu, banka şifresi toplama yoktur.
-- İlk sürüm Türkçedir; tüm metinler i18n anahtarlarıyla yazılır (sonra İngilizce).
+- İlk sürüm Türkçedir; tüm metinler i18n anahtarlarıyla yazılır. Uzun vadeli hedef altı dil (`tr`, `en`, `zh-Hans`, `hi`, `es`, `ar`) ve ayrı bir uluslararası sürümdür (ADR-028).
 - Kullanıcının kendi finansal kayıtlarına erişim hiçbir zaman ücretli olmaz.
 - Örnek kişi adları (şartnamedeki Ahmet, Oğuz vb.) yalnızca senaryodur; kodda sabit değer olarak yer almaz.
 
@@ -141,9 +141,26 @@ Ayrıntılar: [GROUP_EXPENSES.md](GROUP_EXPENSES.md).
 |---|---|---|
 | NFR-1 | Doğruluk | Her hesaplama kuralı için otomatik test; rastgele değişmez (invariant) testleri. |
 | NFR-2 | Performans | Soğuk açılış < 2 sn (orta seviye cihaz), hızlı ekleme sayfası < 300 ms, 60 fps liste kaydırma. |
-| NFR-3 | Erişilebilirlik | WCAG 2.2 AA kontrast, Dynamic Type, VoiceOver/TalkBack etiketleri, 44×44 pt dokunma alanı, hareket azaltma. |
+| NFR-3 | Erişilebilirlik | WCAG 2.2 AA kontrast (açık ve koyu temada, token denetimiyle), Dynamic Type, VoiceOver/TalkBack etiketleri, 44×44 pt / 48 dp dokunma alanı, hareket azaltma, grafiklerde metin alternatifi; renk tek başına anlam taşımaz. |
 | NFR-4 | Güvenlik | [SECURITY.md](SECURITY.md); RLS her tabloda; service role anahtarı istemcide yok. |
 | NFR-5 | Gizlilik | [PRIVACY.md](PRIVACY.md); finansal veri üçüncü taraf yapay zekâya gönderilmez (açık rıza olmadan). |
-| NFR-6 | Yerelleştirme | tr-TR biçimleri: `₺1.234,56`, `03.12.2026`, haftanın ilk günü pazartesi. |
+| NFR-6 | Yerelleştirme | İlk sürüm tr-TR: `₺1.234,56`, `03.12.2026`, hafta pazartesi başlar. Mimari BCP 47 ve RTL'ye hazırdır; ayrıntı §15. |
 | NFR-7 | Platform | iOS öncelikli; Android uyumlu (Expo SDK 58, yeni mimari). |
 | NFR-8 | Sürdürülebilirlik | TypeScript strict; motor ve DB testleri CI'da; sürümlü migration'lar. |
+| NFR-9 | Görünüm | Açık, koyu ve sistem tercihi; varsayılan sistem, kalıcı, ilk karede doğru tema (ADR-026). |
+
+## 15. Uluslararasılaştırma ve çok para birimi (devam brifi 02)
+
+| ID | Gereksinim | Kabul ölçütü | Faz |
+|---|---|---|---|
+| FR-I18N-1 | Kullanıcı metinleri anahtarlı katalogdan gelir; ilk katalog Türkçedir. | Bileşenlerde sabit Türkçe metin yok (lint); motor içgörü ve hataları kod + parametre döndürür. | 2 |
+| FR-I18N-2 | Dil, bölge, saat dilimi ve raporlama para birimi ayrı ayarlardır. | Dil değişince para birimi değişmez; `profiles.locale` BCP 47 alt kümesini kabul eder (`zh-Hans`, `es-419`). | 2 |
+| FR-I18N-3 | Tutar, tarih, sayı, çoğul ve rakam sistemi yerel ayara göre biçimlenir; ayrıştırma float kullanmaz. | Arapça-Hint rakamı, Hint gruplaması ve virgül/nokta ondalık testleri. | 2 (altyapı), 7 (matris) |
+| FR-I18N-4 | Yerleşim RTL'ye hazırdır. | Mantıksal `start`/`end` stiller; yön simgeleri aynalanır; Arapça RTL ekran görüntüsü incelemesi. | 2 (altyapı), V2-i18n |
+| FR-I18N-5 | Altı hedef dil: `tr`, `en`, `zh-Hans`, `hi`, `es`, `ar`. | Çeviri kapsamı %100, anadili konuşan kişinin incelemesi, glif denetimi. | V2-i18n |
+| FR-CUR-1 | Yalnızca ISO 4217 aktif itibari paralar seçilebilir; hassasiyet kayıttan gelir. | Bilinmeyen kod reddedilir; 0/2/3 haneli paralar doğru; SQL ve motor kaydı aynı (test). | ✅ motor/DB |
+| FR-CUR-2 | Her dönüşüm kur kaydı taşır: yön, kur, zaman, kaynak; kaydedilmiş değer sonradan değişmez. | Tarihî değişmezlik testi; kur değişince eski kayıt aynı. | 🧪 motor · 3 (şema) |
+| FR-CUR-3 | Farklı para birimleri ham toplanmaz; konsolide değer "gösterge" etiketli, değerleme zamanlı; eksik kur toplamı boş bırakır. | `valueHoldings` testleri; arayüzde eksik/eski kur etiketi. | 🧪 motor · 6 (ekran) |
+| FR-CUR-4 | Raporlama para birimi cüzdan, gider, grup, borç, hedef ve dil ayarlarından bağımsız seçilir; varsayılan TRY. | Değiştirmek hiçbir kaydı yeniden yazmaz. | 3 |
+| FR-CUR-5 | Grup kendi para biriminde hesaplaşır; giderler farklı para birimlerinde olabilir. | TRY + EUR + MKD gezi senaryosu: bakiyeler kesin, toplam 0 (test). | 🧪 motor · 5 (ekran) |
+| FR-CUR-6 | Kur sağlayıcısı yalnızca değerlendirme ve onaydan sonra eklenir; planlama kuru ile işlem kotasyonu ayrıdır. | Karşılaştırma belgesi (kapsam, MKD, sıklık, lisans, atıf, yedek). | 6–7 |

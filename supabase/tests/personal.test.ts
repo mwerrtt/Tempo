@@ -114,8 +114,10 @@ describe('ledger', () => {
     ]));
     expect(unbalanced).toMatchObject({ code: '23514' });
     expect(unbalanced.message).toMatch(/unbalanced/);
+    // Faz 3: tek satırlı kayıt artık anlamsal doğrulamada, işlem sonuna varmadan reddedilir.
     const single = await pgError(post([{ account_type: 'wallet', wallet_id: wallet, amount: 10_000, currency: 'TRY' }]));
-    expect(single.message).toMatch(/at least two entries/);
+    expect(single).toMatchObject({ code: '22023' });
+    expect(single.message).toMatch(/two to four entries/);
   });
 
   it('is idempotent by id and by idempotency key (offline replays)', async () => {
@@ -146,16 +148,20 @@ describe('ledger', () => {
     ]) {
       expect((await pgError(asUser(db, userA, (tx) => tx.query(sql, [t.id])))).code).toBe('42501');
     }
-    const fix = reverseTransaction(t, crypto.randomUUID(), '2026-12-02');
+    // Faz 3: ters kayıt başka bir tarihe atılamaz; aslının gününde netleşir.
+    const lateFix = await pgError(asUser(db, userA, (tx) => postTx(tx, reverseTransaction(t, crypto.randomUUID(), '2026-12-02'))));
+    expect(lateFix).toMatchObject({ code: '22023', message: 'a reversal is dated on the date of the original' });
+    const fix = reverseTransaction(t, crypto.randomUUID(), '2026-12-01');
     await asUser(db, userA, (tx) => postTx(tx, fix));
-    const secondFix = await pgError(asUser(db, userA, (tx) => postTx(tx, reverseTransaction(t, crypto.randomUUID(), '2026-12-02'))));
+    const secondFix = await pgError(asUser(db, userA, (tx) => postTx(tx, reverseTransaction(t, crypto.randomUUID(), '2026-12-01'))));
     expect(secondFix.code).toBe('23505');
     const net = await asUser(db, userA, async (tx) =>
       (await tx.query<{ s: string }>('select sum(amount)::text as s from public.transaction_entries where wallet_id = $1', [wallet])).rows[0]!.s,
     );
     expect(Number(net)).toBe(0);
-    const voided = await asUser(db, userA, (tx) => tx.query('update public.transactions set voided_at = now() where id = $1', [t.id]));
-    expect(voided.affectedRows).toBe(1);
+    // Faz 1 denetimi (A2): ters kayıt dışında iptal yolu yok.
+    expect((await pgError(asUser(db, userA, (tx) => tx.query('update public.transactions set voided_at = now() where id = $1', [t.id])))).code)
+      .toBe('42501');
   });
 
   it("cannot post against another user's wallet or category", async () => {

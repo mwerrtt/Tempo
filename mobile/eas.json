@@ -1,0 +1,8 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "preview": { "distribution": "internal", "environment": "preview", "ios": { "simulator": true }, "android": { "buildType": "apk" } },
+    "production": { "environment": "production", "autoIncrement": true, "env": { "TEMPO_RELEASE": "1" } }
+  },
+  "submit": { "production": {} }
+}

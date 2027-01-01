@@ -1,7 +1,7 @@
 import { isWithin } from './date';
 import { sumObligations, type Allowance, type CycleInput, type CyclePlan, type SpendingBreakdown } from './budget';
 import { dayOfCycle } from './cycle';
-import { mulDiv, sumMinor, type Minor } from './money';
+import { add, mulDiv, sub, sumMinor, type Minor } from './money';
 
 /**
  * End-of-cycle projection of FREE cash: money in spendable wallets that is
@@ -36,22 +36,23 @@ export function projectCycleEnd(
 ): CycleProjection | null {
   if (input.spendableCash === undefined) return null;
   const obligationsRemaining = sumObligations(input);
-  const base =
-    input.spendableCash + plan.expectedIncomeRemaining - plan.commitmentsRemainingCash - plan.savingsRemaining - obligationsRemaining;
-  const remainingDiscretionary = Math.max(0, allowance.effectiveRemaining - breakdown.spentToday);
+  const base = sumMinor([
+    input.spendableCash, plan.expectedIncomeRemaining, -plan.commitmentsRemainingCash, -plan.savingsRemaining, -obligationsRemaining,
+  ]);
+  const remainingDiscretionary = Math.max(0, sub(allowance.effectiveRemaining, breakdown.spentToday));
   const elapsed = dayOfCycle(input.cycle, input.today);
   const averageDailySpend = mulDiv(Math.max(0, breakdown.pacedThroughToday), 1, elapsed, 'half_even');
-  const atCurrentPace = base - averageDailySpend * allowance.daysAfterToday;
+  const atCurrentPace = sub(base, mulDiv(averageDailySpend, allowance.daysAfterToday, 1));
   const receivablesExpected = sumMinor(
     (input.receivables ?? []).filter((r) => isWithin(r.date, input.cycle.start, input.cycle.end)).map((r) => r.amount),
   );
   return {
     actualCash: input.spendableCash,
-    atPlan: base - remainingDiscretionary,
+    atPlan: sub(base, remainingDiscretionary),
     atCurrentPace,
-    withEstimatedIncome: atCurrentPace + plan.estimatedIncomeRemaining,
+    withEstimatedIncome: add(atCurrentPace, plan.estimatedIncomeRemaining),
     receivablesExpected,
-    ifReceivablesCollected: atCurrentPace + receivablesExpected,
+    ifReceivablesCollected: add(atCurrentPace, receivablesExpected),
     averageDailySpend,
     components: {
       confirmedIncomeRemaining: plan.expectedIncomeRemaining,

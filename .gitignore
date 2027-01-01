@@ -48,3 +48,6 @@ test-results/
 
 # vitest json reports
 .vitest/
+
+# İnceleme paketi (ZIP ve demo videosu) — depo geçmişine girmez
+review/
